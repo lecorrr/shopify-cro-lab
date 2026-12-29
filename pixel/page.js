@@ -7,12 +7,15 @@ import vm from 'node:vm';
 const SOURCE = readFileSync(new URL('./pixel.js', import.meta.url), 'utf8');
 export const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Mobile/15E148 Safari/604.1';
+// What a browser agrees to send on after the page is gone.
+const MOST_KEPT_ALIVE = 64 * 1024;
 
 /** As customers have it whose phone is a few years old. */
 class OldURL extends URL {
   static canParse = undefined;
 }
 
+/** `status` is what the desk answers. With 0 there is no network, and a promise makes it wait. */
 export function openPage({ storage = new Map(), status = 200, allowed = true, ...page } = {}) {
   const listeners = {};
   const batches = [];
@@ -28,10 +31,11 @@ export function openPage({ storage = new Map(), status = 200, allowed = true, ..
         setItem: async (key, value) => void storage.set(key, value),
       },
     },
-    fetch: async (_address, { body }) => {
-      if (status === 0) throw new TypeError('Failed to fetch');
+    fetch: async (_address, { body, keepalive = false }) => {
+      const isTooMuch = keepalive && Buffer.byteLength(body) > MOST_KEPT_ALIVE;
+      if (status === 0 || isTooMuch) throw new TypeError('Failed to fetch');
       batches.push(JSON.parse(body).hits);
-      return { status };
+      return { status: await status };
     },
   });
   const { userAgent = IPHONE, referrer = '', search = '', pathname = '/' } = page;

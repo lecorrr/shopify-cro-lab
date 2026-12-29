@@ -15,7 +15,7 @@
 |---|---|
 | Hangwell | 1,600 counted visits, 5,400 hits and 53 orders a day |
 | Its busiest minute | 39 hits, in the evening of a campaign |
-| The collector | 500 page views a second, one in each request, 99 of 100 within 15 ms |
+| The collector | 500 hits a second, each in a request of its own, 99 of 100 within 15 ms |
 | Eight weeks in the database | 310,000 hits, 162 MB. Visits built anew in 4 s, the page in 0.2 s |
 | Ten times that | 3,100,000 hits, 1.8 GB. Visits built anew in a minute, the page in 1 s |
 | Memory | 500 MB for everything together, at the most |
@@ -66,11 +66,11 @@ from it, and the pipeline fails if the two differ.
 
 | What | What happens then | Seen in |
 |---|---|---|
-| The browser closes or loses the network while it sends | A hit is written down before it is sent, and goes out with the next page. Up to 100 of them, for 7 days | `pixel.test.js` |
+| The browser closes or loses the network while it sends | A hit is written down when it happens, and crossed out when the desk has answered. What is left goes out with the next page. Up to 100 of them, for 7 days | `pixel.test.js`, `test_purchase.py` |
 | The answer gets lost, so the same hits are sent twice | They are known by their id, and count once | `test_collect.py`, and 1 % of the invented hits |
 | A customer opens the page of an old order, and Shopify tells of the purchase again | The order stays with the first visit that ended with it | `test_visits.py` |
 | Two windows send the same hits at once | Rows are written in the order of their ids, so neither waits for the other for ever | `test_at_once.py` |
-| The desk is down | Browsers keep what they have. Whoever does not come back within 7 days is lost | |
+| The desk is down, or takes a request and never answers | Its hits stay written down, and no other hit waits for the answer. Whoever does not come back within 7 days is lost | `pixel.test.js` |
 | Somebody sends nonsense to `/collect` | Every hit is checked by itself, and the good ones are saved. No more than 500 at once, or 512 KB | `test_collect.py` |
 | Shopify is slow, down or has had enough | Five attempts, each after a longer pause, or after the one that Shopify asks for | `test_admin.py` |
 | Shopify retires the version of the API | It would go on with another one and say so only in a header. The desk reads the header and stops | `test_admin.py` |

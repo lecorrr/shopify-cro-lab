@@ -79,23 +79,37 @@ test('a visitor who refused is not even listened to', () => {
   assert.deepEqual(openPage({ allowed: false }).listeners, {});
 });
 
-test('what a dead network held back goes out with the next page', async () => {
-  const { storage, publish } = openPage({ status: 0 });
-  await publish(...told('page_viewed', 'product_viewed'));
-  const next = openPage({ storage });
-  await next.publish(...told('cart_viewed'));
-  assert.deepEqual(
-    next.batches.map((batch) => batch.map((hit) => hit.name)),
-    [['page_viewed', 'product_viewed', 'cart_viewed']],
-  );
-  assert.equal(storage.get('crolab_unsent'), '[]');
+const NEVER = new Promise(() => {});
+const namesOf = (batches) => batches.map((batch) => batch.map((hit) => hit.name));
+
+test('a hit goes out by itself, whatever became of the one before', async () => {
+  const page = openPage({ status: NEVER });
+  await page.publish(...told('checkout_started'));
+  await page.publish(...told('checkout_completed'));
+  assert.deepEqual(namesOf(page.batches), [['checkout_started'], ['checkout_completed']]);
 });
 
-for (const [status, kept] of [[200, 0], [400, 0], [503, 1]]) {
-  test(`after an answer of ${status} the hit is ${kept ? 'kept' : 'done with'}`, async () => {
+for (const [what, status] of [
+  ['a dead network', 0],
+  ['a desk that is down', 503],
+  ['a page that closed before the answer', NEVER],
+]) {
+  test(`what ${what} held back goes out with the next page`, async () => {
+    const { storage, publish } = openPage({ status });
+    await publish(...told('page_viewed', 'product_viewed'));
+    await publish(...told('cart_viewed'));
+    const next = openPage({ storage });
+    await next.publish();
+    assert.deepEqual(namesOf(next.batches), [['page_viewed', 'product_viewed', 'cart_viewed']]);
+    assert.equal(storage.get('crolab_unsent'), '[]');
+  });
+}
+
+for (const status of [200, 400]) {
+  test(`after an answer of ${status} the hits are done with`, async () => {
     const page = openPage({ status });
-    await page.publish(...told('page_viewed'));
-    assert.equal(JSON.parse(page.storage.get('crolab_unsent')).length, kept);
+    await page.publish(...told('page_viewed', 'product_viewed'));
+    assert.equal(page.storage.get('crolab_unsent'), '[]');
   });
 }
 
@@ -104,6 +118,31 @@ test('a desk that is down for long does not fill up the browser', async () => {
   for (let n = 0; n < 130; n += 1) await page.publish(...told('page_viewed'));
   assert.equal(JSON.parse(page.storage.get('crolab_unsent')).length, 100);
 });
+
+test('what was held back goes out also when it is more than a closed page may send', async () => {
+  const { storage, publish } = openPage({ status: 0, search: `?utm_campaign=${'a'.repeat(700)}` });
+  await publish(...Array(100).fill(told('page_viewed')).flat());
+  const next = openPage({ storage });
+  await next.publish();
+  assert.equal(next.batches.flat().length, 100);
+});
+
+test('a browser that keeps nothing still sends', async () => {
+  const blocked = () => {
+    throw new Error('storage is blocked');
+  };
+  const page = openPage({ storage: { size: 0, get: blocked, set: blocked } });
+  await page.publish(...told('page_viewed', 'product_viewed'));
+  assert.deepEqual(namesOf(page.batches), [['page_viewed'], ['product_viewed']]);
+});
+
+for (const unreadable of ['', '[{"id":"sh-', 'null', '{}']) {
+  test(`"${unreadable}" where hits should be written down does no harm`, async () => {
+    const page = openPage({ storage: new Map([['crolab_unsent', unreadable]]), status: 503 });
+    await page.publish(...told('page_viewed'));
+    assert.equal(JSON.parse(page.storage.get('crolab_unsent')).length, 1);
+  });
+}
 
 test('a sum in floating point is sent in cents', async () => {
   const page = openPage();

@@ -23,7 +23,12 @@ def playwright() -> Iterator[Playwright]:
 
 @pytest.fixture(scope="session")
 def browser(playwright: Playwright) -> Iterator[Browser]:
-    browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
+    browser = playwright.chromium.launch(
+        executable_path=os.environ.get("CHROMIUM"),
+        # Otherwise the pixel's frame is a process of its own, and on a busy machine Playwright
+        # comes too late to some of them: it neither notes nor stops what they send.
+        args=["--disable-site-isolation-trials"],
+    )
     yield browser
     browser.close()
 

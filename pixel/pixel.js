@@ -5,7 +5,6 @@
 
 const COLLECTOR = 'http://localhost:8941/collect';
 const STORAGE = 'crolab_unsent';
-// A browser sends at most 64 KB after the page is gone, and a hit has about 400 bytes.
 const MOST_UNSENT = 100;
 
 /**
@@ -105,56 +104,70 @@ function toHit(event, name, details) {
   };
 }
 
-/** @type {Hit[]} */
-let waiting = [];
-let isSending = false;
+/**
+ * The hits that the desk has not confirmed, of this page and of those before it.
+ *
+ * @returns {Promise<Hit[]>}
+ */
+async function writtenDown() {
+  try {
+    const hits = JSON.parse((await browser.localStorage.getItem(STORAGE)) ?? '[]');
+    return Array.isArray(hits) ? hits : [];
+  } catch {
+    return [];
+  }
+}
 
-/** @returns {Promise<Hit[]>} */
-async function unsent() {
-  return JSON.parse((await browser.localStorage.getItem(STORAGE)) || '[]');
+// The storage answers later, so one change has to wait for the one before.
+let lastChange = Promise.resolve();
+
+/** @param {(hits: Hit[]) => Hit[]} change */
+function rewrite(change) {
+  lastChange = lastChange
+    .then(async () => {
+      const hits = change(await writtenDown()).slice(-MOST_UNSENT);
+      await browser.localStorage.setItem(STORAGE, JSON.stringify(hits));
+    })
+    .catch(() => {
+      // A browser that keeps nothing. Its hits still go out, once.
+    });
 }
 
 /**
- * Hits are written down before they are sent, and crossed out once the desk has answered. So those
- * that a closed tab or a dead network held back go out with the next page. The desk knows a hit by
- * its id, and does not count it twice.
+ * Crosses the hits out as soon as the desk has answered. The desk knows a hit by its id, so it does
+ * no harm to send one again whose answer got lost.
+ *
+ * @param {Hit[]} hits @param {RequestInit} [how]
  */
-async function send() {
-  if (isSending) return;
-  isSending = true;
-  try {
-    while (waiting.length > 0) {
-      const batch = [...(await unsent()), ...waiting].slice(-MOST_UNSENT);
-      waiting = [];
-      await browser.localStorage.setItem(STORAGE, JSON.stringify(batch));
-      const answer = await fetch(COLLECTOR, {
-        method: 'POST',
-        keepalive: true,
-        body: JSON.stringify({ hits: batch }),
-      });
-      if (answer.status >= 500) return;
-      // Whatever the desk refuses today, it would refuse tomorrow.
-      const sent = new Set(batch.map((hit) => hit.id));
-      const left = (await unsent()).filter((hit) => !sent.has(hit.id));
-      await browser.localStorage.setItem(STORAGE, JSON.stringify(left));
-    }
-  } catch {
-    // No network. The batch stays written down.
-  } finally {
-    isSending = false;
-  }
+async function send(hits, how) {
+  const request = { method: 'POST', body: JSON.stringify({ hits }), ...how };
+  const answer = await fetch(COLLECTOR, request).catch(() => null);
+  if (!answer || answer.status >= 500) return;
+  // Whatever the desk refuses today, it would refuse tomorrow.
+  const sent = new Set(hits.map((hit) => hit.id));
+  rewrite((all) => all.filter((hit) => !sent.has(hit.id)));
+}
+
+/** A closed tab, a dead network and a desk that is down all leave their hits to the next page. */
+async function sendWhatIsLeft() {
+  const hits = await writtenDown();
+  // Without `keepalive`, which takes 64 KB at most. If this page closes too soon, the next one tries.
+  if (hits.length > 0) await send(hits);
 }
 
 /** @template {Hit['name']} Name @param {Name} name */
 function listen(name) {
   analytics.subscribe(name, (event) => {
     const { data } = /** @type {PixelEvents[Name]} */ (event);
-    waiting.push(toHit(/** @type {StandardEvent} */ (event), name, DETAILS[name](data)));
-    void send();
+    const hit = toHit(/** @type {StandardEvent} */ (event), name, DETAILS[name](data));
+    rewrite((hits) => [...hits, hit]);
+    // The browser finishes this even if the page is gone by then.
+    void send([hit], { keepalive: true });
   });
 }
 
 // Shopify has checked this already, unless somebody sets the permission to "Not required".
 if (init.customerPrivacy.analyticsProcessingAllowed) {
+  void sendWhatIsLeft();
   /** @type {Hit['name'][]} */ (Object.keys(DETAILS)).forEach((name) => listen(name));
 }
