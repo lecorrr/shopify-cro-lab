@@ -28,6 +28,7 @@ as what it was copied from. So here is what the code takes for granted, and wher
 |---|---|
 | `checkout_completed` can [come a second time](https://community.shopify.com/t/meta-pixel-fires-purchase-twice-when-customer-returns-from-a-payment-redirect-paytrail-shop-pay-mobilepay-1-34-events-per-order/662047), with another id, when a customer comes back from the bank or opens the page of the order again. Shopify says that it does not | An order counts for the first visit that ended with it, and for no other |
 | [Shop Pay, PayPal and Google Pay](https://community.shopify.dev/t/no-checkout-webhooks-or-pixel-events-for-express-checkout-shop-pay-paypal-google-pay-what-is-the-recommended-way-to-track-them/40223) can leave out the events between the cart and the order | A visit counts for every step up to the furthest it reached |
+| An order that was made or changed is found by the search [some minutes later](https://community.shopify.dev/t/consistency-delay-for-graphql-orders-queries/38219), and Shopify promises no limit | Every run reads the last hour again, and says of no moment in it that all orders are there |
 
 ## Taken for granted, and still to be seen on a real store
 

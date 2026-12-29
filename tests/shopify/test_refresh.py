@@ -16,7 +16,7 @@ from crolab.db.hits import count_visits, save_hits
 from crolab.db.orders import OrdersRead, find_orders_read
 from crolab.refresh import refresh
 from crolab.shopify.admin import AdminApi, ShopifyError
-from lab.shopify.store import Store
+from lab.shopify.store import Store, stamp
 from tests.builders import hit
 from tests.killed import Killed, killed_after
 from tests.shopify.orders import MONDAY, client, new_order
@@ -24,6 +24,8 @@ from tests.shopify.orders import MONDAY, client, new_order
 pytestmark = pytest.mark.integration
 
 FRIDAY = MONDAY + timedelta(days=4)
+# What was read on Friday is sure to be complete until then.
+HOUR = timedelta(hours=1)
 
 
 class Dying(AdminApi):
@@ -52,7 +54,30 @@ def test_whoever_reads_to_the_end_knows_all_orders_until_then(
     store.add_orders([new_order(1)])
     assert refresh(AdminApi(client(store)), connection, MONDAY, FRIDAY) == 1
     first = MONDAY + timedelta(minutes=1)
-    assert find_orders_read(connection) == OrdersRead(MONDAY, first, complete_until=FRIDAY)
+    assert find_orders_read(connection) == OrdersRead(MONDAY, first, complete_until=FRIDAY - HOUR)
+
+
+def test_an_order_that_shopify_finds_later_than_a_newer_one_is_read_all_the_same(
+    store: Store, connection: Connection
+) -> None:
+    store.add_orders([new_order(100)])
+    refresh(AdminApi(client(store)), connection, MONDAY, FRIDAY)
+    store.add_orders([new_order(41)])
+    assert refresh(AdminApi(client(store)), connection, MONDAY, FRIDAY) == 2
+    last = MONDAY + timedelta(minutes=100)
+    assert find_orders_read(connection) == OrdersRead(MONDAY, last, complete_until=FRIDAY - HOUR)
+
+
+def test_whoever_stops_while_reading_the_last_hour_again_forgets_nothing(
+    store: Store, connection: Connection
+) -> None:
+    changes = [MONDAY + timedelta(seconds=10 * n) for n in range(250)]
+    store.add_orders([new_order(n, updated_at=stamp(at)) for n, at in enumerate(changes)])
+    refresh(AdminApi(client(store)), connection, MONDAY, FRIDAY)
+    everything = find_orders_read(connection)
+    with pytest.raises(Killed):
+        refresh(Dying(client(store), pages=1), connection, MONDAY, FRIDAY)
+    assert find_orders_read(connection) == everything
 
 
 @pytest.mark.parametrize("pages", [1, 2, 3])
@@ -69,7 +94,7 @@ def test_a_run_that_was_killed_goes_on_where_it_stopped(
     count, total = connection.execute("SELECT count(*), sum(subtotal) FROM orders").fetchone() or ()
     assert (count, total) == (250, Decimal("14975.00"))
     last = MONDAY + timedelta(minutes=249)
-    assert find_orders_read(connection) == OrdersRead(MONDAY, last, complete_until=FRIDAY)
+    assert find_orders_read(connection) == OrdersRead(MONDAY, last, complete_until=FRIDAY - HOUR)
 
 
 def test_without_shopify_the_visits_are_counted_all_the_same(
