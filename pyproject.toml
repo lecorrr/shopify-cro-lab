@@ -77,7 +77,9 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Form"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S608", "PLR0913", "FBT"]
 "src/crolab/cli.py" = ["T20", "FBT", "PLR0913"]
-"lab/**" = ["S311"]  # what is invented here has to be the same every time, not hard to guess
+# What is invented has to be the same every time, not hard to guess.
+"lab/**" = ["S311"]
+"tests/shoppers/**" = ["S311"]
 "lab/__main__.py" = ["T20", "S311"]
 "scripts/**" = ["T20"]
 
@@ -116,7 +118,7 @@ skip_covered = true
 exclude_also = ["if TYPE_CHECKING:"]
 
 [tool.importlinter]
-root_packages = ["crolab"]
+root_packages = ["crolab", "lab"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -124,6 +126,12 @@ name = "The core has no files, network, database or web in it"
 type = "forbidden"
 source_modules = ["crolab.core", "crolab.contracts"]
 forbidden_modules = ["alembic", "fastapi", "httpx2", "jinja2", "psycopg", "sqlalchemy", "typer"]
+
+[[tool.importlinter.contracts]]
+name = "The desk knows nothing of the stand-in, and cannot look up what really happened"
+type = "forbidden"
+source_modules = ["crolab"]
+forbidden_modules = ["lab"]
 
 [tool.mutmut]
 source_paths = ["src/"]
