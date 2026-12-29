@@ -2,8 +2,9 @@
 
 ## What must never happen
 
-1. A number of one source is divided by a number of another. Shopify knows every order, and the pixel
-   knows only visitors who agreed to be counted. Revenue divided by visits would look like a number.
+1. What covers everybody is divided by what covers some. Shopify knows every order, and the pixel knows
+   only visitors who agreed to be counted. All revenue divided by the counted visits would look like a
+   number.
 2. Anything is recorded about a visitor who did not agree.
 3. A hit or an order is lost or counted twice, whatever is switched off in the middle.
 4. A report lacks something and does not say so.
@@ -52,7 +53,7 @@ flowchart LR
 | `src/crolab/core/` | The rules: steps, channels, rates, what moved, what is worth mending | `contracts` |
 | `src/crolab/db/` | The tables, and how hits become visits | `contracts`, `core` |
 | `src/crolab/shopify/` | Reading orders from the Admin API | `contracts` |
-| `src/crolab/web/` | The collector and the pages | `contracts`, `core`, `db` |
+| `src/crolab/web/` | The collector and the pages | `config`, `contracts`, `core`, `db` |
 | `src/crolab/cli.py`, `refresh.py`, `config.py` | Putting it together | Everything above |
 | `lab/` | The stand-in for Shopify, its customers, and the truth | Everything. Nothing may use it |
 
@@ -120,4 +121,5 @@ from it, and the pipeline fails if the two differ.
   `pixel.js`, a migration for the constraint. A test or a type fails for each one that is missing.
 - **A rule for a channel:** `core/channels.py` and a line in `test_channels.py`.
 - **Another shop:** its name, the first Monday of its baseline, the address of its Admin API, a token
-  and a database. See `config.py`.
+  and a database, see `config.py`. The address of the desk stands at the top of `pixel.js`. The report
+  speaks of euros and of prints, in `web/words.py` and in its template.

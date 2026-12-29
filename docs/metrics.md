@@ -10,11 +10,12 @@ For whoever has to explain one of them. The words for the client are in the
 | Orders, revenue, average order | Shopify, through the Admin API | Everybody |
 | Visits, steps, every rate | Hits of the pixel | Visitors who agreed to be counted and block nothing |
 
-A number of one is never divided by a number of the other. The report has one figure that knows both,
-and it says so: how many of Shopify's orders the pixel has seen.
+What covers everybody is never divided by what covers some. How many of Shopify's orders the pixel has
+seen is a figure of its own, for all weeks and for each of them.
 
 The amount in a hit is stored but never added up, because anybody can send one. The money of a visit
-is looked up in Shopify by the token of its checkout.
+is looked up in Shopify by the token of its checkout. So the revenue per visit of a channel is right:
+what its counted visits have paid, divided by these visits.
 
 ## Visits
 
@@ -22,7 +23,8 @@ A visit is a row of hits of one browser. It ends when 30 minutes pass without a 
 UTC. This is Shopify's rule for a session.
 
 - It has the channel and the device of its first hit. Whoever goes on after a longer break comes from
-  a page of the shop itself, so the second visit is Direct.
+  a page of the shop itself, so the second visit is Direct. If they load a page again that still has
+  the tags of a campaign in its address, it is a visit from that campaign.
 - Its country is that of the delivery address, so it is unknown before the step "Gave an address".
 - A hit that arrives late can join two visits. So they are all built anew with every refresh.
 
@@ -65,8 +67,10 @@ eight weeks.
 
 ## How sure a rate is
 
-Behind every rate stands where the true one lies, 95 times out of 100, by Wilson's formula. The usual
-one says "exactly 0 %" when none of 30 visits bought.
+By week, by channel and by country the page draws where the true rate lies, 95 times out of 100, by
+Wilson's formula. The usual one says "exactly 0 %" when none of 30 visits bought. For phones and
+computers it shows as soon as the pointer is on a row. The conversion rate of the whole shop stands
+alone, because it is sure to a tenth of a point.
 
 A report compares about 25 pairs of rates. At 95 % one of them would differ by chance alone. So it
 speaks of a difference only if chance makes one like it **once in a thousand times**, to one side or
@@ -124,4 +128,8 @@ Next to the client's own GA4 the rows will be alike and not equal:
 - The device comes from the browser. Most iPads say that they are a Mac, and count as computers.
 - A hit that is more than 5 minutes in the future is refused, and so is one older than 7 days. A
   clock that is wrong by less stays unnoticed.
+- Hits can be up to 7 days late, so a report from the day after its last week may still gain a few
+  visits.
+- An order that somebody deletes in Shopify stays in the sums. Shopify no longer tells of it. One that
+  is cancelled is taken out, unless it is older than 60 days by then.
 - The same hit sent twice counts once, by its id.

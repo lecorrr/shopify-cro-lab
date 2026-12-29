@@ -38,6 +38,7 @@ Part 5 runs on a development store and settles these.
 |---|---|
 | Whoever agrees to be counted is told the events of the page they are on as well, and not only those of the next | The way to the shop would be missing for everybody who agrees on the first page |
 | `payment_info_submitted` comes when somebody presses the button to pay, also where the bank takes over | The last two steps would say something else |
+| Every event of a checkout has its token. The types allow `null`, and nothing says when | The desk would refuse the hit, and the steps after the cart would lack visits |
 | Orders older than 60 days are left out without an error | The refresh would stop, with the message of the error |
 | An order that is cancelled when it is older than that still counts, because the desk is not told | The desk would hear of it, and count right |
 | No pixel runs on the page for signing in, and `checkout_started` comes after it | Customers who leave there would show one step later |

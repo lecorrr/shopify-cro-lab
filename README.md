@@ -37,7 +37,7 @@ Whether that is the reason is for part 2 to show.
 
 ## See it work
 
-It needs Docker 25 or newer with Compose, `make`, 500 MB of free memory and 2 GB of disk. No account, no
+It needs Docker 25 and Compose 2.24 or newer, `make`, 500 MB of free memory and 2 GB of disk. No account, no
 key, and nothing leaves your machine.
 
 ```bash
@@ -91,8 +91,8 @@ The [theme](theme) is the shop, written in Liquid. In it runs a [custom pixel](p
 [desk](src/crolab) what visitors do, if they have agreed. The desk also reads the orders from Shopify's Admin
 API, puts hits together to visits by Shopify's rule, and writes the report.
 
-- **Money comes from Shopify, rates come from the pixel, and one is never divided by the other.** Shopify knows
-  every order. The pixel knows six of ten.
+- **Money comes from Shopify, rates come from the pixel, and the orders of everybody are never divided by the
+  visits of some.** Shopify knows every order. The pixel knows six of ten.
 - **A difference is mentioned only if chance makes one like it once in a thousand times.** A report compares
   about 25 pairs of numbers. With the usual one in twenty, one of them would be nothing, in every report.
 - **A change is split into who visited and what they did,** so that a campaign does not look like a broken shop.
@@ -152,9 +152,9 @@ make install
 make check
 ```
 
-runs what the pipeline runs: format, lint, import rules, types, tests against a real PostgreSQL, coverage, and
-Shopify's own tools on the pixel and the theme. `make help` has the rest, among them `make browser`, which buys
-a print in a real browser on a phone and on a computer.
+looks at format, lint, import rules, types, tests against a real PostgreSQL, coverage, and runs Shopify's own
+tools on the pixel and the theme. The pipeline does the same, and then `make mutate`, `make audit`, `make demo`,
+`make drill` and `make browser`, which buys a print in a real browser, on a phone and on a computer.
 
 ## Licence
 

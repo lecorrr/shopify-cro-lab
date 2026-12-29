@@ -39,8 +39,9 @@ tried. For each we report how many of those who reached the step before went on.
 **What visitors do comes from a small script in the shop**, a custom pixel. It sees those who agree
 to be counted and whose browser does not block it. We expect that to be about six of ten customers.
 
-These two are never mixed. Your revenue divided by the visits of the pixel looks like a number, but it
-is the money of everybody divided by the visits of some.
+What covers everybody is never divided by what covers some. Your revenue divided by the visits that
+the script saw looks like a number, but it is none. Where we report revenue per visit, it is the
+money of the counted visits only.
 
 Those who say no may not behave like those who say yes, and nobody can find out. For a comparison of
 before and after that does no harm, as long as the question about cookies stays the same. So please
@@ -48,9 +49,14 @@ tell us before you change the banner.
 
 ## What is not recorded
 
-The script does not read names, e-mail addresses or street addresses. What it sends is a random
-number for the browser, the kind of device, the pages, the prints and the prices, and the country once
-somebody has given an address for the delivery. Whoever says no leaves nothing at all.
+The script does not read names, e-mail addresses or street addresses, and it does not send the
+address of a page that only one customer may open. Whoever says no leaves nothing at all.
+
+Of those who say yes it sends a random number for the browser, the kind of device, the time, the
+pages, the prints and the prices, the site they came from and the tags of its link, the country once
+they have given an address for the delivery, and the number of their checkout. That number is how we
+find the order that belongs to a visit. In your Shopify it leads to a customer, so all of this is
+personal data, and your privacy notice has to name it. We read no names from Shopify either.
 
 ## How your links have to be marked
 
@@ -66,8 +72,9 @@ Without these tags a click in a newsletter looks like somebody who typed your ad
 ## How the counting is accepted
 
 We go through this list on a phone and on a computer, with the live view of the desk open beside the
-shop. Every line has to hold on both. Then you sign, and the first week begins. Whatever we try out
-in the shop after that, we do without agreeing to be counted.
+shop. Every line has to hold on both. For this the desk counts from Monday 31 August. Then you sign,
+and on 7 September it begins anew. Whatever we try out in the shop after that, we do without agreeing
+to be counted.
 
 | | Do this | This has to show |
 |---|---|---|
@@ -82,8 +89,8 @@ in the shop after that, we do without agreeing to be counted.
 | 9 | Pay with a card that is declined | `payment_info_submitted`, and no `checkout_completed` |
 | 10 | Pay with a card that works | `checkout_completed`, once, with the checkout of line 6 |
 | 11 | Load the last page again | No second `checkout_completed` |
-| 12 | Look at a print without a network, then at another one with it | Both, the first one late |
-| 13 | On the next morning compare the desk with Shopify | The same number of orders and the same sum, without our test orders |
+| 12 | Switch the desk off, look at a print, switch it on, and look at another one | Both, the first one late |
+| 13 | On the next morning compare the orders since Monday with Shopify | The same number and the same sum, without our test orders |
 
 ## When
 
@@ -93,7 +100,7 @@ in the shop after that, we do without agreeing to be counted.
 | Fri 4 September | The script is in the shop, and the list above has been gone through | Agency |
 | Sat 5 September | The list is signed | Hangwell |
 | Mon 7 September to Sun 1 November | Eight whole weeks are counted | |
-| Every Monday | Orders in Shopify against orders on the desk, and how many of them the script saw | Agency |
+| Every Monday | Orders in Shopify against orders on the desk, and how many of them the script saw, week by week | Agency |
 | Tue 3 November | The report, and a call about it | Both |
 
 **Why eight weeks.** We expect to see about 1,500 visits a day, and an order from two in a hundred.
