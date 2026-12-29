@@ -109,7 +109,7 @@ def quiet_shop(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def desk_for(database: Database, oldest_hit_days: int) -> TestClient:
     settings = Desk(
-        database_url=SecretStr(database.program),
+        database_url=SecretStr(database.desk),
         shop_name="Hangwell",
         baseline_from=MONDAY,
         oldest_hit_days=oldest_hit_days,

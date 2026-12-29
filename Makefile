@@ -38,6 +38,7 @@ secret = $$(head -c 24 /dev/urandom | od -An -vtx1 | tr -d ' \n')
 	@umask 077 && printf '%s\n' \
 		"POSTGRES_PASSWORD=$(secret)" \
 		"CROLAB_DATABASE_PASSWORD=$(secret)" \
+		"CROLAB_DESK_PASSWORD=$(secret)" \
 		"SHOPIFY_ADMIN_TOKEN=shpat_$(secret)" > .env
 	@echo "wrote .env with new passwords"
 

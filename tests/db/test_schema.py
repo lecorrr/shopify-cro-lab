@@ -82,6 +82,44 @@ def test_the_database_knows_the_same_words_as_the_program(connection: Connection
             insert(connection, "hits", change)
 
 
+def test_nobody_may_do_more_than_they_need(connection: Connection) -> None:
+    rights = connection.execute("""
+        SELECT grantee::regrole::text, relname,
+               string_agg(privilege_type, ', ' ORDER BY privilege_type)
+        FROM pg_class, aclexplode(relacl)
+        WHERE relnamespace = 'public'::regnamespace AND grantee <> relowner
+        GROUP BY grantee, relname
+    """).fetchall()
+    assert {(who, table): what for who, table, what in rights} == {
+        ("crolab_desk", "hits"): "INSERT, SELECT",
+        ("crolab_desk", "orders"): "SELECT",
+        ("crolab_desk", "orders_read"): "SELECT",
+        ("crolab_desk", "visits"): "SELECT",
+        ("crolab", "hits"): "SELECT",
+        ("crolab", "orders"): "INSERT, SELECT, UPDATE",
+        ("crolab", "orders_read"): "INSERT, SELECT, UPDATE",
+        ("crolab", "visits"): "MAINTAIN, SELECT",
+    }
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE orders SET subtotal = 0",
+        "UPDATE orders_read SET complete_until = now()",
+        "REFRESH MATERIALIZED VIEW visits",
+    ],
+)
+def test_whoever_gets_in_through_the_desk_changes_no_order(
+    database: Database, statement: str
+) -> None:
+    with (
+        psycopg.connect(database.desk) as desk,
+        pytest.raises(errors.InsufficientPrivilege),
+    ):
+        desk.execute(statement)
+
+
 @pytest.mark.parametrize(
     "statement",
     [

@@ -24,7 +24,7 @@ pytestmark = pytest.mark.integration
 @pytest.fixture
 def desk(database: Database) -> Iterator[TestClient]:
     settings = Desk(
-        database_url=database.program,  # type: ignore[arg-type]
+        database_url=database.desk,  # type: ignore[arg-type]
         shop_name="Hangwell",
         baseline_from=date(2026, 9, 7),
     )

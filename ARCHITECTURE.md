@@ -87,7 +87,7 @@ from it, and the pipeline fails if the two differ.
 |---|---|---|
 | Any browser in the world to `/collect` | Invented hits | No amount in a hit is ever money. Invented visits do count, as in all web analytics, because a pixel has no secret that a visitor could not read |
 | | A script in a path or a referrer | Every value is escaped, and the pages allow no script at all |
-| | Rewriting what is there | The user of the program can add hits, not change or delete them. The database enforces it |
+| | Rewriting what is there | The desk signs in to the database as a user that reads and adds hits, and does nothing else. No hit and no order can be changed through it |
 | People who work on the shop, to the pages | Anybody else reads them | They have no sign-in and listen on this machine only. See below |
 | The pixel to the desk | An address with a key in it: to a checkout, an order, or an account whose password was forgotten | It sends the whole path only of pages that everybody can open, and of all others the first word |
 | The desk to Shopify | The token leaks | It can read orders and nothing else. It is not in the image, in git or in a log. The query asks for no name and no address |
@@ -101,7 +101,7 @@ from it, and the pipeline fails if the two differ.
 | Step and channel are worked out when a hit arrives | The rules are in Python, tested without a database, and exist once | If a rule changes, old hits have to be worked out again by a migration |
 | The report has no script | It opens from a mail, prints, and needs no permission from a browser | Nothing can be filtered. The counts are in tables behind every figure |
 | A difference counts only if chance makes one like it once in a thousand times | About 25 comparisons in every report | Small differences are not mentioned |
-| The program signs in as a user that cannot change tables | Whoever gets in through the collector cannot get further | A second password, and migrations in a container of their own |
+| The desk, the commands and the owner of the tables are three users of the database | Whoever gets in through the collector gets no further than adding hits | Three passwords, and migrations in a container of their own |
 | The stand-in renders the theme itself, with a Liquid library for Python | `shopify theme dev` needs an account, and nobody could try this without one | It knows only what this theme uses, and stops at anything else |
 | What really happened is counted by other code, from the customers and not from their hits | If both agree, one would have to make the mistake of the other | The rules for a visit are written twice |
 | The shop of the invented customers is not mended by hand | Its mistakes are what part 2 has to find | A visitor sees a shop that is worse than it could be |

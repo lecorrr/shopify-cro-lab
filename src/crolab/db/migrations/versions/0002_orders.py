@@ -29,3 +29,4 @@ def upgrade() -> None:
     op.execute("CREATE INDEX orders_by_update ON orders (updated_at)")
     op.execute("CREATE INDEX orders_by_creation ON orders (created_at)")
     op.execute("GRANT SELECT, INSERT, UPDATE ON orders TO crolab")
+    op.execute("GRANT SELECT ON orders TO crolab_desk")

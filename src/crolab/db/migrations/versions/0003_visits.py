@@ -71,3 +71,4 @@ def upgrade() -> None:
     op.execute("CREATE UNIQUE INDEX visits_once ON visits (visitor_id, number)")
     op.execute("CREATE INDEX visits_by_begin ON visits (began_at)")
     op.execute("GRANT SELECT, MAINTAIN ON visits TO crolab")
+    op.execute("GRANT SELECT ON visits TO crolab_desk")

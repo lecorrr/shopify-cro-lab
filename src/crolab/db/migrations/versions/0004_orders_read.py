@@ -21,3 +21,4 @@ def upgrade() -> None:
     """)
     # Empty, also where there are orders already. The next refresh then reads all of them again.
     op.execute("GRANT SELECT, INSERT, UPDATE ON orders_read TO crolab")
+    op.execute("GRANT SELECT ON orders_read TO crolab_desk")

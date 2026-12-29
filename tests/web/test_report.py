@@ -236,7 +236,7 @@ def test_the_file_for_the_client_needs_nothing_but_itself(shop: Report) -> None:
 @pytest.fixture
 def settings(database: Database) -> Desk:
     return Desk(
-        database_url=database.program,  # type: ignore[arg-type]
+        database_url=database.desk,  # type: ignore[arg-type]
         shop_name="Hangwell",
         baseline_from=date(2026, 9, 7),
         baseline_weeks=2,

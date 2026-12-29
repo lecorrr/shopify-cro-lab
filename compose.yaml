@@ -36,6 +36,7 @@ services:
       POSTGRES_DB: crolab
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env first}
       CROLAB_DATABASE_PASSWORD: ${CROLAB_DATABASE_PASSWORD}
+      CROLAB_DESK_PASSWORD: ${CROLAB_DESK_PASSWORD}
     volumes:
       - database:/var/lib/postgresql
       - ./deploy/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
@@ -60,7 +61,9 @@ services:
   desk:
     <<: *program
     build: { context: ., target: program }
-    environment: *desk-settings
+    environment:
+      <<: *desk-settings
+      CROLAB_DATABASE_URL: postgresql://crolab_desk:${CROLAB_DESK_PASSWORD:?run make env first}@postgres/crolab
     ports: ["127.0.0.1:${DESK_PORT:-8941}:8941"]
     depends_on:
       migrate: { condition: service_completed_successfully }

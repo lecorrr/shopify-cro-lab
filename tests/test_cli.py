@@ -40,7 +40,7 @@ def test_a_setting_that_is_wrong_is_named(changes: dict[str, str], message: str)
 def refresh(database: Database, **more: str) -> tuple[int, str]:
     return run(
         "refresh",
-        CROLAB_DATABASE_URL=database.program,
+        CROLAB_DATABASE_URL=database.commands,
         CROLAB_SHOP_NAME="Hangwell",
         CROLAB_BASELINE_FROM=MONDAY,
         CROLAB_SHOP_URL="http://127.0.0.1:9",
@@ -80,7 +80,7 @@ def test_the_refresh_is_told_how_old_the_orders_are_that_shopify_shows(
 def test_the_report_is_printed_and_nothing_else_with_it(database: Database) -> None:
     code, output = run(
         "report",
-        CROLAB_DATABASE_URL=database.program,
+        CROLAB_DATABASE_URL=database.commands,
         CROLAB_SHOP_NAME="Hangwell",
         CROLAB_BASELINE_FROM=MONDAY,
     )

@@ -14,8 +14,13 @@ from crolab.db.schema import migrate
 
 @dataclass(frozen=True)
 class Database:
+    """One address for each of those who sign in."""
+
     owner: str
-    program: str
+    commands: str
+    desk: str
+    # Both of the last two in one, which only the tests are.
+    tests: str
 
 
 @pytest.fixture(scope="session")
@@ -30,20 +35,26 @@ def server() -> str:
 
 @pytest.fixture(scope="session")
 def migrated(server: str) -> Iterator[Database]:
-    """A database of its own for every run, with the user that the program signs in as."""
-    name = f"crolab_{os.getpid()}"
+    """A database of its own for every run, with the users of deploy/roles.sql."""
+    name, roles = f"crolab_{os.getpid()}", "crolab, crolab_desk, crolab_tests"
     with psycopg.connect(server, autocommit=True) as admin:
-        admin.execute("DROP ROLE IF EXISTS crolab")
+        admin.execute(f"DROP ROLE IF EXISTS {roles}")
         admin.execute("CREATE ROLE crolab LOGIN PASSWORD 'crolab'")
+        admin.execute("CREATE ROLE crolab_desk LOGIN PASSWORD 'crolab'")
+        admin.execute(
+            "CREATE ROLE crolab_tests LOGIN PASSWORD 'crolab' IN ROLE crolab, crolab_desk"
+        )
         admin.execute(f"CREATE DATABASE {name}")
         base = server.rsplit("/", 1)[0]
         migrate(f"{base}/{name}")
         yield Database(
             owner=make_conninfo(server, dbname=name),
-            program=make_conninfo(server, dbname=name, user="crolab", password="crolab"),
+            commands=make_conninfo(server, dbname=name, user="crolab", password="crolab"),
+            desk=make_conninfo(server, dbname=name, user="crolab_desk", password="crolab"),
+            tests=make_conninfo(server, dbname=name, user="crolab_tests", password="crolab"),
         )
         admin.execute(f"DROP DATABASE {name} WITH (FORCE)")
-        admin.execute("DROP ROLE crolab")
+        admin.execute(f"DROP ROLE {roles}")
 
 
 @pytest.fixture
@@ -56,6 +67,6 @@ def database(migrated: Database) -> Database:
 
 @pytest.fixture
 def connection(database: Database) -> Iterator[Connection]:
-    """Signed in as the program, which may do less than the owner of the tables."""
-    with psycopg.connect(database.program, autocommit=True) as connection:
+    """May do what the desk or the commands may do, and so less than the owner of the tables."""
+    with psycopg.connect(database.tests, autocommit=True) as connection:
         yield connection

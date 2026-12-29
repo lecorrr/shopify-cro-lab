@@ -50,4 +50,5 @@ def upgrade() -> None:
     op.execute("CREATE INDEX hits_completed ON hits (checkout_token) WHERE step = 8")
     op.execute("CREATE INDEX hits_by_receipt ON hits (received_at, happened_at, hit_id)")
     # A browser can only add. Nobody who gets in through the collector can rewrite what was there.
-    op.execute("GRANT SELECT, INSERT ON hits TO crolab")
+    op.execute("GRANT SELECT, INSERT ON hits TO crolab_desk")
+    op.execute("GRANT SELECT ON hits TO crolab")

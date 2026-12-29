@@ -21,12 +21,12 @@ ROWS = 400
 
 
 def save_in_both_orders(
-    database: Database, save: Callable[[Connection, Any], object], rows: list[Any]
+    url: str, save: Callable[[Connection, Any], object], rows: list[Any]
 ) -> list[object]:
     both = Barrier(2)
 
     def write(some: list[Any]) -> object:
-        with psycopg.connect(database.program, autocommit=True) as connection:
+        with psycopg.connect(url, autocommit=True) as connection:
             both.wait()
             return save(connection, some)
 
@@ -43,7 +43,7 @@ def rows_in(database: Database, table: str) -> int:
 
 def test_the_same_hits_sent_twice_at_once_are_saved_once(database: Database) -> None:
     for _ in range(ROUNDS):
-        first, second = save_in_both_orders(database, save_hits, [hit() for _ in range(ROWS)])
+        first, second = save_in_both_orders(database.desk, save_hits, [hit() for _ in range(ROWS)])
         assert (first, second) in {(ROWS, 0), (0, ROWS)}
     assert rows_in(database, "hits") == ROUNDS * ROWS
 
@@ -51,5 +51,5 @@ def test_the_same_hits_sent_twice_at_once_are_saved_once(database: Database) -> 
 def test_two_refreshes_at_once_do_not_stop_each_other(database: Database) -> None:
     orders = [order(order_id=5000 + n, name=f"#{1000 + n}") for n in range(ROWS)]
     for _ in range(ROUNDS):
-        save_in_both_orders(database, save_orders, orders)
+        save_in_both_orders(database.commands, save_orders, orders)
     assert rows_in(database, "orders") == ROWS
