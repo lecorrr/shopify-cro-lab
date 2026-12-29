@@ -1,16 +1,12 @@
 """From the cart to an order, and what the pixel hears on the way."""
 
-from datetime import UTC, datetime
-
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
 from crolab.shopify.admin import AdminApi
-from tests.shopify.conftest import TOKEN
 from tests.shopify.customer import ADDRESS, CARD, Customer
-
-MONDAY = datetime(2026, 9, 7, tzinfo=UTC)
+from tests.shopify.orders import MONDAY, TOKEN
 
 
 def test_a_customer_signs_in_before_anything_else(customer: Customer) -> None:

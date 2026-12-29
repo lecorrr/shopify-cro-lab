@@ -2,52 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from pathlib import Path
 
 import httpx2
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from psycopg import Connection
 
 from crolab.contracts import Order
-from crolab.db.orders import OrdersRead, find_orders_read
-from crolab.refresh import refresh
 from crolab.shopify.admin import AdminApi, ShopifyError
-from lab.shopify.admin import Bucket, admin_api
-from lab.shopify.store import NewOrder, Store, stamp
-from tests.killed import Killed, killed_after
-
-MONDAY = datetime(2026, 9, 7, tzinfo=UTC)
-TOKEN = "shpat_test"
-
-
-def new_order(number: int, **changes: object) -> NewOrder:
-    at = stamp(MONDAY + timedelta(minutes=number))
-    usual = {
-        "created_at": at,
-        "updated_at": at,
-        "cancelled_at": None,
-        "test": False,
-        "checkout_token": f"checkout-{number:04}",
-        "subtotal": "59.90",
-        "delivery": "5.95",
-    }
-    return NewOrder(**usual | changes)  # type: ignore[arg-type]
-
-
-@pytest.fixture
-def store(tmp_path: Path) -> Store:
-    return Store(tmp_path / "shop.sqlite")
-
-
-def client(store: Store, bucket: Bucket | None = None, token: str = TOKEN) -> httpx2.Client:
-    app = FastAPI()
-    app.include_router(admin_api(store, TOKEN, bucket or Bucket(20_000, 1_000)))
-    return TestClient(app, headers={"X-Shopify-Access-Token": token})
+from lab.shopify.admin import Bucket
+from lab.shopify.store import Store, stamp
+from tests.shopify.orders import MONDAY, client, new_order
 
 
 def read(api: AdminApi, since: datetime = MONDAY) -> list[Order]:
@@ -193,40 +159,3 @@ def test_what_cannot_be_used_says_why(shop: Callable[[], httpx2.Client], message
 def test_a_wrong_token_is_refused_by_the_stand_in_too(store: Store) -> None:
     with pytest.raises(ShopifyError, match="refused the access token"):
         read(AdminApi(client(store, token="shpat_other")))
-
-
-class Dying(AdminApi):
-    """Reads some pages, and then the power goes."""
-
-    def __init__(self, shop: httpx2.Client, pages: int) -> None:
-        super().__init__(shop)
-        self._pages = pages
-
-    def orders_changed_since(self, moment: datetime) -> Iterator[list[Order]]:
-        return killed_after(super().orders_changed_since(moment), self._pages)
-
-
-@pytest.mark.integration
-@pytest.mark.parametrize("pages", [1, 2, 3])
-def test_a_run_that_was_killed_goes_on_where_it_stopped(
-    store: Store, connection: Connection, pages: int
-) -> None:
-    store.add_orders([new_order(n) for n in range(250)])
-    with pytest.raises(Killed):
-        refresh(Dying(client(store), pages), connection, MONDAY)
-    refresh(AdminApi(client(store)), connection, MONDAY)
-    count, total = connection.execute("SELECT count(*), sum(subtotal) FROM orders").fetchone() or ()
-    assert (count, total) == (250, Decimal("14975.00"))
-    assert find_orders_read(connection) == OrdersRead(MONDAY, MONDAY + timedelta(minutes=249))
-
-
-@pytest.mark.integration
-def test_a_baseline_that_begins_earlier_reads_the_earlier_orders_too(
-    store: Store, connection: Connection
-) -> None:
-    store.add_orders([new_order(n) for n in range(250)])
-    refresh(AdminApi(client(store)), connection, MONDAY + timedelta(minutes=200))
-    with pytest.raises(Killed):
-        refresh(Dying(client(store), pages=1), connection, MONDAY)
-    refresh(AdminApi(client(store)), connection, MONDAY)
-    assert connection.execute("SELECT count(*) FROM orders").fetchone() == (250,)

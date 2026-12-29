@@ -11,10 +11,16 @@ from pydantic import SecretStr
 
 from lab.shopify.app import Shop, create_app
 from lab.shopify.catalogue import BY_HANDLE
+from lab.shopify.store import Store
 from tests.shopify.customer import Customer
+from tests.shopify.orders import TOKEN
 
 NOW = datetime(2026, 9, 7, 12, tzinfo=UTC)
-TOKEN = "shpat_test"
+
+
+@pytest.fixture
+def store(tmp_path: Path) -> Store:
+    return Store(tmp_path / "shop.sqlite")
 
 
 @pytest.fixture

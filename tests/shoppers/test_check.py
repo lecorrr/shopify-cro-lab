@@ -26,7 +26,7 @@ from lab.shoppers.history import Person, everybody
 from lab.shoppers.truth import Kind, count
 from lab.shoppers.world import Reached, Tags
 from tests.conftest import Database
-from tests.shopify.conftest import TOKEN
+from tests.shopify.orders import TOKEN
 
 MONDAY, SUNDAY = date(2026, 9, 7), date(2026, 11, 1)
 EVENING = datetime(2026, 9, 9, 23, 20, tzinfo=UTC)
