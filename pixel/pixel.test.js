@@ -130,6 +130,7 @@ for (const [referrer, site] of [
   ['https://www.google.com/search?q=mila+jansen', 'www.google.com'],
   ['https://hangwell.example/collections/all', null],
   ['', null],
+  ['no address at all', null],
 ]) {
   test(`of the way here, "${referrer}", only the other site is told`, async () => {
     const page = openPage({ referrer });

@@ -77,8 +77,13 @@ function deviceOf(userAgent) {
  *
  * @param {string} referrer @param {string} own @returns {string | null} */
 function otherSite(referrer, own) {
-  const site = URL.canParse(referrer) ? new URL(referrer).hostname : '';
-  return site && site !== own ? site : null;
+  try {
+    const site = new URL(referrer).hostname;
+    return site && site !== own ? site : null;
+  } catch {
+    // Most of the time there is none. `URL.canParse` is missing in browsers from before 2024.
+    return null;
+  }
 }
 
 /** @param {StandardEvent} event @param {Hit['name']} name @param {Details} details @returns {Hit} */

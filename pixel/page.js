@@ -8,12 +8,17 @@ const SOURCE = readFileSync(new URL('./pixel.js', import.meta.url), 'utf8');
 export const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Mobile/15E148 Safari/604.1';
 
+/** As customers have it whose phone is a few years old. */
+class OldURL extends URL {
+  static canParse = undefined;
+}
+
 export function openPage({ storage = new Map(), status = 200, allowed = true, ...page } = {}) {
   const listeners = {};
   const batches = [];
   let count = storage.size * 1000;
   vm.runInNewContext(SOURCE, {
-    URL,
+    URL: OldURL,
     URLSearchParams,
     init: { customerPrivacy: { analyticsProcessingAllowed: allowed } },
     analytics: { subscribe: (name, listener) => (listeners[name] = listener) },
