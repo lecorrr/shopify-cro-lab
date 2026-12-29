@@ -28,7 +28,9 @@ lab = [
     "graphql-core>=3.2.7,<3.3",
     "numpy>=2.3,<3",
     "python-liquid>=3.0,<4",
+    "pillow>=12.0,<14",
     "python-multipart>=0.0.20",
+    "resvg-py>=0.3,<1",
 ]
 dev = [
     "coverage[toml]>=7.13,<8",
@@ -75,7 +77,8 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Form"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S608", "PLR0913", "FBT"]
 "src/crolab/cli.py" = ["T20", "FBT", "PLR0913"]
-"lab/__main__.py" = ["T20"]
+"lab/**" = ["S311"]  # what is invented here has to be the same every time, not hard to guess
+"lab/__main__.py" = ["T20", "S311"]
 "scripts/**" = ["T20"]
 
 [tool.mypy]

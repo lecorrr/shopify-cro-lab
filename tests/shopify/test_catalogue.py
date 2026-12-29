@@ -2,7 +2,12 @@ from decimal import Decimal
 
 import pytest
 
+from lab.pictures.prints import PRINTS
 from lab.shopify.catalogue import BY_HANDLE, BY_VARIANT, COLLECTIONS, PRODUCTS, delivery_cost
+
+
+def test_every_print_that_is_sold_has_a_picture() -> None:
+    assert set(PRINTS) == set(BY_HANDLE)
 
 
 def test_every_print_comes_in_three_sizes_with_and_without_a_frame() -> None:
