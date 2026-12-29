@@ -1,0 +1,204 @@
+# Shopify's Admin API 2026-10, cut down by scripts/shopify_schema.py.
+
+schema {
+  query: QueryRoot
+}
+
+"""
+The currency codes that represent the world currencies throughout the Admin API. Currency codes include
+[standard ISO 4217 codes](https://en.wikipedia.org/wiki/ISO_4217), legacy codes, non-standard codes,
+digital currency codes.
+"""
+enum CurrencyCode {
+  """Euro (EUR)."""
+  EUR
+}
+
+"""
+Represents an [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601)-encoded date and time string.
+For example, 3:50 pm on September 7, 2019 in the time zone of UTC (Coordinated Universal Time) is
+represented as `"2019-09-07T15:50:00Z`".
+"""
+scalar DateTime
+
+"""
+A signed decimal number, which supports arbitrary precision and is serialized as a string.
+
+Example values: `"29.99"`, `"29.999"`.
+"""
+scalar Decimal
+
+"""
+A collection of monetary values in their respective currencies. Used throughout
+the API for multi-currency pricing and transactions, when an amount in the
+shop's currency is converted to the customer's currency of choice. The
+`presentmentMoney` field contains the amount in the customer's selected
+currency. The `shopMoney` field contains the equivalent in the shop's base currency.
+"""
+type MoneyBag {
+  """Amount in shop currency."""
+  shopMoney: MoneyV2!
+}
+
+"""
+A precise monetary value and its associated currency. Combines a decimal amount
+with a three-letter currency code to express prices, costs, and other financial
+values throughout the API. For example, 12.99 USD.
+"""
+type MoneyV2 {
+  """
+  A monetary value in decimal format, allowing for precise representation of cents or fractional
+  currency. For example, 12.99.
+  """
+  amount: Decimal!
+
+  """
+  The three-letter currency code that represents a world currency used in a store. Currency codes
+  include standard [standard ISO 4217 codes](https://en.wikipedia.org/wiki/ISO_4217), legacy codes,
+  and non-standard codes. For example, USD.
+  """
+  currencyCode: CurrencyCode!
+}
+
+"""
+The `Order` object represents a customer's request to purchase one or more
+products from a store. Use the `Order` object to handle the complete purchase
+lifecycle from checkout to fulfillment.
+
+Use the `Order` object when you need to:
+
+- Display order details on customer account pages or admin dashboards.
+- Create orders for phone sales, wholesale customers, or subscription services.
+- Update order information like shipping addresses, notes, or fulfillment status.
+- Process returns, exchanges, and partial refunds.
+- Generate invoices, receipts, and shipping labels.
+
+The `Order` object serves as the central hub connecting customer information,
+product details, payment processing, and fulfillment data within the GraphQL
+Admin API schema.
+
+> Note:
+> Only the last 60 days' worth of orders from a store are accessible from the
+`Order` object by default. If you want to access older records,
+> then you need to [request access to all
+orders](https://shopify.dev/docs/api/usage/access-scopes#orders-permissions). If
+your app is granted
+> access, then you can add the `read_all_orders`, `read_orders`, and `write_orders` scopes.
+
+> Caution:
+> Only use orders data if it's required for your app's functionality. Shopify
+will restrict [access to scopes](https://shopify.dev/docs/api/usage/access-scopes#requesting-specific-permissions)
+for apps that don't have a legitimate use for the associated data.
+
+Learn more about [building apps for orders and fulfillment](https://shopify.dev/docs/apps/build/orders-fulfillment).
+"""
+type Order {
+  """
+  The date and time in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601) when an order was canceled.
+  Returns `null` if the order hasn't been canceled.
+  """
+  cancelledAt: DateTime
+
+  """
+  The token associated with the checkout that was used to create the order.
+  Useful for correlating an order with the checkout it originated from,
+  including in web pixels and analytics workflows.
+  """
+  checkoutToken: String
+
+  """
+  The date and time in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601)
+  when an order was created. This timestamp is set when the customer completes
+  checkout and remains unchanged throughout an order's lifecycle.
+  """
+  createdAt: DateTime!
+
+  """A globally-unique ID."""
+  id: ID!
+
+  """
+  The unique identifier for the order that appears on the order page in the Shopify admin and the **Order status** page.
+  For example, "#1001", "EN1001", or "1001-A".
+  This value isn't unique across multiple stores. Use this field to identify
+  orders in the Shopify admin and for order tracking.
+  """
+  name: String!
+
+  """
+  The sum of the prices for all line items after discounts and before returns, in shop and presentment currencies.
+  If `taxesIncluded` is `true`, then the subtotal also includes tax.
+  """
+  subtotalPriceSet: MoneyBag
+
+  """
+  Whether the order is a test.
+  Test orders are made using the Shopify Bogus Gateway or a payment provider with test mode enabled.
+  A test order can't be converted into a real order and vice versa.
+  """
+  test: Boolean!
+
+  """
+  The total shipping costs returned to the customer, in shop and presentment
+  currencies. This includes fees and any related discounts that were refunded.
+  """
+  totalShippingPriceSet: MoneyBag!
+
+  """
+  The date and time in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601) when the order was last modified.
+  """
+  updatedAt: DateTime!
+}
+
+"""An auto-generated type for paginating through multiple Orders."""
+type OrderConnection {
+  """
+  A list of nodes that are contained in OrderEdge. You can fetch data about an
+  individual node, or you can follow the edges to fetch data about a collection
+  of related nodes. At each node, you specify the fields that you want to retrieve.
+  """
+  nodes: [Order!]!
+
+  """
+  An object that’s used to retrieve [cursor
+  information](https://shopify.dev/api/usage/pagination-graphql) about the current page.
+  """
+  pageInfo: PageInfo!
+}
+
+"""The set of valid sort keys for the Order query."""
+enum OrderSortKeys {
+  """Sorts by the date and time the order was created."""
+  CREATED_AT
+
+  """Sorts by the date and time the order was last updated."""
+  UPDATED_AT
+}
+
+"""
+Returns information about pagination in a connection, in accordance with the
+[Relay specification](https://relay.dev/graphql/connections.htm#sec-undefined.PageInfo).
+For more information, please read our [GraphQL Pagination Usage Guide](https://shopify.dev/api/usage/pagination-graphql).
+"""
+type PageInfo {
+  """The cursor corresponding to the last node in edges."""
+  endCursor: String
+
+  """Whether there are more pages to fetch following the current page."""
+  hasNextPage: Boolean!
+}
+
+"""
+The schema's entry-point for queries. This acts as the public, top-level API from which all queries must start.
+"""
+type QueryRoot {
+  """
+  Returns a list of
+  [orders](https://shopify.dev/api/admin-graphql/latest/objects/Order) placed in
+  the store, including data such as order status, customer, and line item details.
+  Use the `orders` query to build reports, analyze sales performance, or
+  automate fulfillment workflows. The `orders` query supports
+  [pagination](https://shopify.dev/docs/api/usage/pagination-graphql),
+  [sorting](https://shopify.dev/docs/api/admin-graphql/latest/queries/orders#arguments-sortKey), and [filtering](https://shopify.dev/docs/api/admin-graphql/latest/queries/orders#arguments-query).
+  """
+  orders(after: String, first: Int, query: String, sortKey: OrderSortKeys): OrderConnection!
+}

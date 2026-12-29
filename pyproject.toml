@@ -9,7 +9,7 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     "alembic>=1.18,<2",
     "fastapi>=0.165,<0.169",
-    "httpx>=0.28,<0.30",
+    "httpx2>=2.17,<3",
     "jinja2>=3.1.6,<4",
     "psycopg[binary,pool]>=3.3,<4",
     "pydantic>=2.13,<3",
@@ -118,7 +118,7 @@ include_external_packages = true
 name = "The core has no files, network, database or web in it"
 type = "forbidden"
 source_modules = ["crolab.core", "crolab.contracts"]
-forbidden_modules = ["alembic", "fastapi", "httpx", "jinja2", "psycopg", "sqlalchemy", "typer"]
+forbidden_modules = ["alembic", "fastapi", "httpx2", "jinja2", "psycopg", "sqlalchemy", "typer"]
 
 [tool.mutmut]
 source_paths = ["src/"]

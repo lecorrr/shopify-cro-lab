@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install check lint types test test-database format mutate audit
+.PHONY: help install check lint types test test-database format mutate audit schema
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages ahead
 # of the virtual environment's.
@@ -15,6 +15,7 @@ help:
 	@echo "  format         format and auto-fix lint findings"
 	@echo "  mutate         break the core on purpose, line by line, and see if a test notices"
 	@echo "  audit          look for known vulnerabilities in the dependencies"
+	@echo "  schema         cut the Admin API's schema again, out of what Shopify publishes"
 
 install:
 	uv sync --locked
@@ -52,3 +53,6 @@ mutate:
 audit:
 	uv export --quiet --locked --no-default-groups --no-emit-project --output-file .audit.txt
 	uvx pip-audit==2.10.1 --disable-pip --require-hashes --requirement .audit.txt
+
+schema:
+	uv run python scripts/shopify_schema.py
