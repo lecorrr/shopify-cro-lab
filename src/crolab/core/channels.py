@@ -1,6 +1,6 @@
 """Where a visit came from, by the rules of Google Analytics 4 as far as a shop needs them.
 
-The same names and the same order of rules, so that a client who looks into GA4 finds the same rows.
+The names are the same, and so is the order of the rules. The lists of sites are short ones.
 """
 
 from __future__ import annotations
@@ -30,46 +30,43 @@ class Arrival:
     medium: str | None = None
 
 
-_SEARCH = re.compile(r"(^|\.)(google|bing|duckduckgo|ecosia|yahoo|qwant|startpage)(\.|$)")
+# The search itself, and not the mail or the documents of the same company.
+_SEARCH = re.compile(
+    r"^(www\.)?(google|bing|duckduckgo|ecosia|qwant|startpage)(\.[a-z]{2,3}){0,2}$"
+    r"|^yahoo$|(^|\.)search\.yahoo\.com$"
+)
 _SOCIAL = re.compile(
     r"(^|\.)(facebook|fb|instagram|ig|pinterest|tiktok|reddit|youtube|linkedin|threads)(\.|$)"
 )
 _PAID = re.compile(r"^(.*cp.*|ppc|retargeting|paid.*)$")
-_BY_MEDIUM = {
-    "email": Channel.EMAIL,
-    "e-mail": Channel.EMAIL,
-    "newsletter": Channel.EMAIL,
-    "organic": Channel.ORGANIC_SEARCH,
-    "social": Channel.ORGANIC_SOCIAL,
-    "referral": Channel.REFERRAL,
-}
+_SOCIAL_MEDIA = re.compile(r"^(social|social[- ]network|social[- ]media|sm)$")
+_EMAIL = re.compile(r"^e[-_ ]?mail$")
 
 
 def channel_of(arrival: Arrival) -> Channel:
-    medium = (arrival.medium or "").lower()
-    origin = (arrival.source or arrival.referrer or "").lower()
-    if _PAID.match(medium):
-        return _paid(origin)
-    if medium in _BY_MEDIUM:
-        return _BY_MEDIUM[medium]
-    if medium:
-        return Channel.OTHER
-    return _untagged(origin)
+    source, medium = (arrival.source or "").lower(), (arrival.medium or "").lower()
+    if not source and not medium:
+        if not arrival.referrer:
+            return Channel.DIRECT
+        source, medium = arrival.referrer.lower(), "referral"
+    return _paid(source) if _PAID.match(medium) else _unpaid(source, medium)
 
 
-def _paid(origin: str) -> Channel:
-    if _SEARCH.search(origin):
+def _paid(source: str) -> Channel:
+    if _SEARCH.search(source):
         return Channel.PAID_SEARCH
-    if _SOCIAL.search(origin):
+    if _SOCIAL.search(source):
         return Channel.PAID_SOCIAL
     return Channel.OTHER
 
 
-def _untagged(origin: str) -> Channel:
-    if not origin:
-        return Channel.DIRECT
-    if _SEARCH.search(origin):
-        return Channel.ORGANIC_SEARCH
-    if _SOCIAL.search(origin):
+def _unpaid(source: str, medium: str) -> Channel:
+    if _SOCIAL.search(source) or _SOCIAL_MEDIA.match(medium):
         return Channel.ORGANIC_SOCIAL
-    return Channel.REFERRAL
+    if _SEARCH.search(source) or medium == "organic":
+        return Channel.ORGANIC_SEARCH
+    if medium in ("referral", "app", "link"):
+        return Channel.REFERRAL
+    if _EMAIL.match(source) or _EMAIL.match(medium):
+        return Channel.EMAIL
+    return Channel.OTHER

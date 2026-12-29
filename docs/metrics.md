@@ -105,9 +105,16 @@ and not as people who suddenly do something else.
 
 ## Channels
 
-The names and the rules of Google Analytics 4, as far as a shop needs them. Tags win over the
-referrer. A paid medium (`cpc`, `ppc`, `paid…`) needs a source that is a search engine or a social
-network, otherwise the visit is "Other".
+The names of Google Analytics 4, and its rules in the same order. Tags win over the referrer. A paid
+medium (`cpc`, `ppc`, `paid…`) needs a source that is a search engine or a social network. A visit with
+tags that fit no rule is "Other".
+
+Next to the client's own GA4 the rows will be alike and not equal:
+
+- The lists of search engines and social networks are short, those of Google have hundreds of names.
+- GA4 has channels of their own for videos, display ads, shopping sites and affiliates. YouTube counts
+  as social here, and the rest as "Referral" or "Other".
+- GA4 needs a consent of its own, and does not count the same visitors.
 
 ## Days, devices and other small print
 
