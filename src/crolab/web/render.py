@@ -53,10 +53,13 @@ class Report:
 
 def load_report(connection: Connection, desk: Desk) -> Report:
     period = desk.baseline
-    baseline = build_baseline(
-        period, count_visits(connection, period), count_orders(connection, period)
-    )
-    return Report(desk.shop_name, baseline, find_orders_read(connection))
+    with connection.transaction():
+        # All three as they were at one moment, because a refresh may be under way.
+        connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        visits = count_visits(connection, period)
+        orders = count_orders(connection, period)
+        read = find_orders_read(connection)
+    return Report(desk.shop_name, build_baseline(period, visits, orders), read)
 
 
 def render_report(report: Report, *, style: str | None = None) -> str:

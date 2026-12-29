@@ -77,7 +77,7 @@ from it, and the pipeline fails if the two differ.
 | Shopify sends an order that the desk cannot use | The run stops, and names the order and the field. The orders before it are saved | `test_admin.py` |
 | `crolab refresh` is killed | Each page of orders is saved together with how far it goes. The next run goes on from there | `test_admin.py`, `make drill` |
 | The baseline is moved to an earlier Monday | The desk notes from when to when it has read. It reads again from the new beginning, and until then the page says what is missing | `test_admin.py`, `test_report.py` |
-| Somebody reads the page during a refresh | They see the old visits until the new ones are complete | |
+| Somebody reads the page during a refresh | They see visits and orders as both were when they asked. Nobody waits for anybody | `test_report.py` |
 | The database is killed | PostgreSQL recovers by itself. What was answered as saved is on the disk | `make drill` |
 
 ## Who can do harm

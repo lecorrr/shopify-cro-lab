@@ -8,6 +8,7 @@ from decimal import Decimal
 from html.parser import HTMLParser
 from typing import Any
 
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from psycopg import Connection
@@ -15,11 +16,13 @@ from psycopg import Connection
 from crolab.config import Desk
 from crolab.contracts import Device, HitName
 from crolab.core.channels import Channel
+from crolab.core.counts import DayOfOrders
 from crolab.core.funnel import Step
+from crolab.core.periods import Period
 from crolab.db.hits import rebuild_visits, save_hits
-from crolab.db.orders import OrdersRead, save_orders
+from crolab.db.orders import OrdersRead, count_orders, note_orders_read, save_orders
 from crolab.web.app import create_app
-from crolab.web.render import Report, render_report, standalone_style
+from crolab.web.render import Report, load_report, render_report, standalone_style
 from tests.builders import CHECKOUT, NOON, hit, order
 from tests.conftest import Database
 from tests.core.builders import build, orders, visits
@@ -217,13 +220,17 @@ def test_the_file_for_the_client_needs_nothing_but_itself(shop: Report) -> None:
 
 
 @pytest.fixture
-def desk(database: Database) -> Iterator[TestClient]:
-    settings = Desk(
+def settings(database: Database) -> Desk:
+    return Desk(
         database_url=database.program,  # type: ignore[arg-type]
         shop_name="Hangwell",
         baseline_from=date(2026, 9, 7),
         baseline_weeks=2,
     )
+
+
+@pytest.fixture
+def desk(settings: Desk) -> Iterator[TestClient]:
     with TestClient(create_app(settings, now=lambda: NOON)) as client:
         yield client
 
@@ -241,6 +248,24 @@ def test_the_desk_shows_what_was_saved(desk: TestClient, connection: Connection)
     # The browser refuses whatever is written into the page itself, see the headers.
     assert "style-src 'self'" in response.headers["Content-Security-Policy"]
     assert page.loads == ["/static/icon.svg", "/static/desk.css", "/", "/live"]
+
+
+@pytest.mark.integration
+def test_a_refresh_in_the_middle_of_a_report_does_not_show_in_it(
+    settings: Desk, connection: Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It would have the orders of after, and the visits of before."""
+
+    def count_later(reader: Connection, period: Period) -> list[DayOfOrders]:
+        save_orders(connection, [order()])
+        note_orders_read(connection, ALL)
+        return count_orders(reader, period)
+
+    monkeypatch.setattr("crolab.web.render.count_orders", count_later)
+    with psycopg.connect(settings.database_url.get_secret_value(), autocommit=True) as reader:
+        report = load_report(reader, settings)
+    assert report.baseline.whole.sales.orders == 0
+    assert report.read is None
 
 
 @pytest.mark.integration
