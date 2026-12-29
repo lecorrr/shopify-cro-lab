@@ -95,7 +95,7 @@
         <td class="n"><strong>{{ funnel.share(step) | of_a_thousand }}</strong></td>
         <td class="wide figure" tabindex="0">
           {% if funnel.visits %}
-          <svg aria-hidden="true"><rect class="bar" width="{{ all_of_it.place(funnel.share(step).value) }}" height="16" y="12" rx="4"/><rect class="bar" width="4" height="16" y="12"/></svg>
+          <svg aria-hidden="true"><rect class="bar" width="{{ all_of_it.place(funnel.share(step).value) }}" height="16" y="50%" rx="4"/><rect class="bar" width="4" height="16" y="50%"/></svg>
           {% endif %}
           <span class="tip"><strong>{{ funnel.reached(step) | number }}</strong> of {{ funnel.visits | number }} visits</span>
         </td>

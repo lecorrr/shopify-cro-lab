@@ -165,6 +165,7 @@ tbody td { height: 2.75rem; padding: 0; border-top: 1px solid var(--grid); }
 svg { display: block; width: 100%; overflow: visible; }
 .figure svg { height: 2.5rem; }
 .bar { fill: var(--all); }
+.figure .bar { transform: translateY(-8px); }
 .dot { fill: var(--dot); stroke: var(--page); stroke-width: 2; }
 .likely { stroke: var(--dot); stroke-width: 2; opacity: 0.45; }
 .all { --dot: var(--all); }
@@ -322,7 +323,12 @@ code { font: 0.875em ui-monospace, 'SFMono-Regular', Consolas, monospace; }
   .figure:nth-last-child(-n + 2) .tip { left: auto; right: 0; transform: none; }
 }
 
+@page { size: A4; margin: 16mm 15mm; }
+
 @media print {
+  :root { font-size: 10pt; }
+  tbody :is(th, td) { height: 2.25rem; }
+  .figure svg { height: 2rem; }
   .top,
   summary { display: none; }
   main { max-width: none; padding: 0; }
