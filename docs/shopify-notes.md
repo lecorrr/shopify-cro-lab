@@ -1,0 +1,53 @@
+# What this relies on about Shopify
+
+Shopify brings out a new version of its interfaces every three months, and a stand-in is worth as much
+as what it was copied from. So here is what the code takes for granted, and where that is from.
+
+## Read in what Shopify publishes
+
+| What | Where |
+|---|---|
+| A session ends after 30 minutes without activity and at midnight UTC. The conversion rate is the share of sessions with a completed checkout | [Help, behaviour reports](https://help.shopify.com/en/manual/reports-and-analytics/shopify-reports/report-types/default-reports/behaviour-reports) |
+| The query for the orders, its fields and its types | The schema of the Admin API 2026-10, from the package `@shopify/dev-mcp`. `make schema` downloads it again and cuts out what is used |
+| `checkoutToken` is there to tie an order to the events of a pixel | The same schema |
+| `subtotalPriceSet` is after discounts and before returns, with tax if the prices have it | The same schema |
+| An app reads the orders of the last 60 days, unless it is allowed `read_all_orders` | The same schema. The eight weeks of the baseline are 56 days |
+| A query may cost 1,000 points, and what a shop gets back every second depends on its plan | [API limits](https://shopify.dev/docs/api/usage/limits). The desk takes the numbers from the answer |
+| Shopify answers for a retired version of the API with the oldest one it still has, and names it in `X-Shopify-API-Version` | [API versioning](https://shopify.dev/docs/api/usage/versioning) |
+| A custom pixel runs in a frame with `sandbox="allow-scripts allow-forms"`, so it has no origin | [Web Pixels API](https://shopify.dev/docs/api/web-pixels-api) |
+| The events of a pixel and everything in them | The types in `@shopify/web-pixels-extension`. The pixel and the events of the stand-in are both compiled against them |
+| `checkout_started` comes every time somebody enters the checkout | The same types. A visit counts it once |
+| `checkout_completed` comes once for a checkout, and never if the page that says thank you does not open | [checkout_completed](https://shopify.dev/docs/api/web-pixels-api/standard-events/checkout_completed) |
+| A shop can ask for an account before the checkout. Then the cart has no buttons for Apple Pay and the like | [Help, checkout options](https://help.shopify.com/en/manual/checkout-settings/checkout-form-options) |
+| What the theme may use | `@shopify/theme-check-node`, Shopify's own linter, with all of its rules |
+
+## Told by developers, and not documented
+
+| What | What the desk does |
+|---|---|
+| `checkout_completed` can [come a second time](https://community.shopify.com/t/meta-pixel-fires-purchase-twice-when-customer-returns-from-a-payment-redirect-paytrail-shop-pay-mobilepay-1-34-events-per-order/662047), with another id, when a customer comes back from the bank or opens the page of the order again. Shopify says that it does not | An order counts for the first visit that ended with it, and for no other |
+| [Shop Pay, PayPal and Google Pay](https://community.shopify.dev/t/no-checkout-webhooks-or-pixel-events-for-express-checkout-shop-pay-paypal-google-pay-what-is-the-recommended-way-to-track-them/40223) can leave out the events between the cart and the order | A visit counts for every step up to the furthest it reached |
+
+## Taken for granted, and still to be seen on a real store
+
+Part 5 runs on a development store and settles these.
+
+| What | If it is wrong |
+|---|---|
+| Whoever agrees to be counted is told the events of the page they are on as well, and not only those of the next | The way to the shop would be missing for everybody who agrees on the first page |
+| `payment_info_submitted` comes when somebody presses the button to pay, also where the bank takes over | The last two steps would say something else |
+| No pixel runs on the page for signing in, and `checkout_started` comes after it | Customers who leave there would show one step later |
+
+## What the stand-in does not do
+
+- It takes no payment. Card number 1 pays, 2 is declined and 3 breaks, as with Shopify's test gateway.
+- It sends no e-mail. The code for signing in stands on the page.
+- It has no discount codes. The cart asks for one, and whatever is typed there is ignored.
+- It throws away what is typed into the newsletter form.
+- It answers one query of the Admin API, the one for orders. It does not hide orders older than 60 days.
+- It tells the pixel about a payment on the page that follows, and not at the moment of the click.
+- It has no admin and no theme editor. The theme is read from its files.
+
+The invented customers do not click through the pages, because ten weeks of that would take days. They
+send what the pixel would have sent. A test buys a print in the shop, lets the real pixel listen, and
+checks that an invented visit leaves the same hits.

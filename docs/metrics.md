@@ -1,0 +1,112 @@
+# What the numbers mean
+
+For whoever has to explain one of them. The words for the client are in the
+[measurement plan](client/measurement-plan.md), the code in `src/crolab/core`.
+
+## Two sources
+
+| | Comes from | Covers |
+|---|---|---|
+| Orders, revenue, average order | Shopify, through the Admin API | Everybody |
+| Visits, steps, every rate | Hits of the pixel | Visitors who agreed to be counted and block nothing |
+
+A number of one is never divided by a number of the other. The report has one figure that knows both,
+and it says so: how many of Shopify's orders the pixel has seen.
+
+The amount in a hit is stored but never added up, because anybody can send one. The money of a visit
+is looked up in Shopify by the token of its checkout.
+
+## Visits
+
+A visit is a row of hits of one browser. It ends when 30 minutes pass without a hit, and at midnight
+UTC. This is Shopify's rule for a session.
+
+- It has the channel and the device of its first hit. Whoever goes on after a longer break comes from
+  a page of the shop itself, so the second visit is Direct.
+- Its country is that of the delivery address, so it is unknown before the step "Gave an address".
+- A hit that arrives late can join two visits. So they are all built anew with every refresh.
+
+## Steps
+
+| | Step | Reached with |
+|---|---|---|
+| 1 | Came to the shop | any hit |
+| 2 | Looked at a product | `product_viewed` |
+| 3 | Had something in the cart | `product_added_to_cart`, or `cart_viewed` with something in it |
+| 4 | Were in the checkout | `checkout_started`, `checkout_contact_info_submitted` |
+| 5 | Gave an address | `checkout_address_info_submitted` |
+| 6 | Chose the delivery | `checkout_shipping_info_submitted` |
+| 7 | Tried to pay | `payment_info_submitted` |
+| 8 | Ordered | `checkout_completed` |
+
+A visit counts for every step up to the furthest it reached. Whoever comes back to a full cart has
+"looked at a product", although no product was opened this time. Counted by single events instead, a
+step could have more visits than the one before it, and express checkouts such as Shop Pay would leave
+holes.
+
+An order counts for the first visit that ended with it. Whoever opens the page of the order again a
+week later has not bought again.
+
+## Rates
+
+| Rate | How |
+|---|---|
+| Went on | visits that reached a step ÷ visits that reached the step before |
+| Conversion | visits with an order ÷ all visits. Two orders in one visit count once |
+| Carts left behind | 1 − visits with an order ÷ visits with something in the cart |
+| Average order | subtotal ÷ orders. After discounts, with VAT, without delivery |
+
+Money leaves out test orders and cancelled ones. A visit that ended with a cancelled order still
+counts as one with an order, because somebody did buy. Refunds are not taken off: they come weeks
+later, and an old report would change.
+
+Rates are made from sums. They are never averaged: the mean of eight weekly rates is not the rate of
+eight weeks.
+
+## How sure a rate is
+
+Behind every rate stands where the true one lies, 95 times out of 100, by Wilson's formula. The usual
+one says "exactly 0 %" when none of 30 visits bought.
+
+A report compares about 25 pairs of rates. At 95 % one of them would differ by chance alone. So it
+speaks of a difference only from **3.29 standard errors** on, which chance reaches once in a thousand
+times. The price: a real but small difference is not mentioned. In the baseline of Hangwell that
+happens to Belgium. One in ten cannot pay there, and the 323 visits that got so far are too few to
+show it.
+
+## What it could bring at most
+
+"+32 % orders at most" for a step where phones fall behind computers is
+
+    share of the orders that come from phones × (rate of computers ÷ rate of phones − 1)
+
+This is a ceiling and not a forecast. People on a phone may be less ready to buy for reasons that no
+shop can mend, and whoever is won at one step can still leave at the next. It is made for ranking.
+
+## Other visits, or other behaviour
+
+A campaign that brings many people who only look pulls down the conversion of the whole shop, while
+nobody buys less than before. So the change from the first half of the weeks to the second one is
+split over all pairs of channel and device:
+
+    from who visited    Σ (share after − share before) × mean of the two rates
+    from what they did  Σ (rate after − rate before) × mean of the two shares
+
+The two add up to the whole change. The second one has a standard error, and the page says whether it
+is more than chance.
+
+## Channels
+
+The names and the rules of Google Analytics 4, as far as a shop needs them. Tags win over the
+referrer. A paid medium (`cpc`, `ppc`, `paid…`) needs a source that is a search engine or a social
+network, otherwise the visit is "Other".
+
+## Days, devices and other small print
+
+- Days are days in UTC, as in Shopify's sessions. In summer an order at half past one at night in
+  Amsterdam belongs to the day before.
+- Weeks begin on a Monday, and a period has whole weeks only.
+- The device comes from the browser. Most iPads say that they are a Mac, and count as computers.
+- A hit that is more than 5 minutes in the future is refused, and so is one older than 7 days. A
+  clock that is wrong by less stays unnoticed.
+- The same hit sent twice counts once, by its id.
