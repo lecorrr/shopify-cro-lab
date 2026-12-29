@@ -1,7 +1,8 @@
 """Hits put together to visits, by Shopify's rule for a session.
 
 It ends after 30 minutes without a hit, and at midnight UTC. A visit has the channel and the device
-of its first hit, and the money of the orders it ended with, if Shopify knows them.
+of its first hit, and the money of the orders it ended with, if Shopify knows them. A checkout ends
+in an order only once, however often the page that says so is opened.
 """
 
 from alembic import op
@@ -13,13 +14,25 @@ down_revision = "0002"
 def upgrade() -> None:
     op.execute("""
         CREATE MATERIALIZED VIEW visits AS
-        WITH in_order AS (
+        WITH reached AS (
+            SELECT
+                hit_id, happened_at, visitor_id, device, channel, country, checkout_token,
+                -- Whoever opens the page of an old order again has not ordered again.
+                CASE WHEN step = 8 AND EXISTS (
+                    SELECT FROM hits earlier
+                    WHERE earlier.step = 8
+                      AND earlier.checkout_token = hits.checkout_token
+                      AND (earlier.happened_at, earlier.hit_id) < (hits.happened_at, hits.hit_id)
+                ) THEN 1 ELSE step END AS step
+            FROM hits
+        ),
+        in_order AS (
             SELECT
                 *,
                 lag(happened_at) OVER (
                     PARTITION BY visitor_id ORDER BY happened_at, hit_id
                 ) AS previous_at
-            FROM hits
+            FROM reached
         ),
         numbered AS (
             SELECT
@@ -33,12 +46,9 @@ def upgrade() -> None:
         ),
         paid AS (
             SELECT visitor_id, number, sum(subtotal) AS revenue
-            FROM (
-                SELECT DISTINCT n.visitor_id, n.number, o.order_id, o.subtotal
-                FROM numbered n
-                JOIN orders o USING (checkout_token)
-                WHERE n.step = 8 AND NOT o.is_test AND o.cancelled_at IS NULL
-            ) each_order_once
+            FROM numbered
+            JOIN orders USING (checkout_token)
+            WHERE step = 8 AND NOT is_test AND cancelled_at IS NULL
             GROUP BY visitor_id, number
         )
         SELECT

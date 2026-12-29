@@ -118,6 +118,27 @@ def test_a_reloaded_thank_you_page_is_not_a_second_order(connection: Connection)
     assert row == replace(BOUGHT, revenue=Decimal("59.90"))
 
 
+def test_an_order_page_opened_again_days_later_is_not_a_second_order(
+    connection: Connection,
+) -> None:
+    save_orders(connection, [order()])
+    two_days, three_days = 2 * 24 * 60, 3 * 24 * 60
+    rows = visits(
+        connection,
+        [
+            completed(minutes=two_days),
+            completed(),
+            completed(minutes=three_days, visitor="visitor-0002"),
+        ],
+    )
+    found = [(row.day.day, row.furthest_step, row.revenue) for row in rows]
+    assert sorted(found) == [
+        (9, Step.ORDER, Decimal("59.90")),
+        (11, Step.VISIT, Decimal(0)),
+        (12, Step.VISIT, Decimal(0)),
+    ]
+
+
 @pytest.mark.parametrize("nothing", [{"is_test": True}, {"cancelled_at": NOON}])
 def test_test_orders_and_cancelled_ones_bring_nothing(
     connection: Connection, nothing: dict[str, object]
