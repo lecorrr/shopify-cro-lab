@@ -40,10 +40,10 @@ dev = [
     "hypothesis>=6.150,<7",
     "import-linter>=2.5,<3",
     "mypy>=2.0,<3",
+    "playwright>=1.55,<2",
     "pytest>=9.0,<10",
     "ruff>=0.15,<0.18",
 ]
-browser = ["playwright>=1.55,<2"]
 mutation = ["mutmut>=3.3,<4"]
 
 [build-system]

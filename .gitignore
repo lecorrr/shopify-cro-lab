@@ -1,6 +1,5 @@
 .env
 .venv/
-.browsers/
 node_modules/
 __pycache__/
 *.pyc

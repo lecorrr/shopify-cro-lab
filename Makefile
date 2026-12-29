@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 .PHONY: help env demo up shoppers refresh truth report down destroy \
-	install check lint types test test-database pixel theme format mutate audit schema
+	install check lint types test test-database pixel theme browser format mutate audit schema
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages ahead
 # of the virtual environment's.
@@ -22,6 +22,7 @@ help:
 	@echo "To change it"
 	@echo "  install        install the dependencies from the lock files"
 	@echo "  check          format, lint, import rules, types, tests, coverage, pixel, theme"
+	@echo "  browser        buy a print in a real browser and look for it on the desk (after demo)"
 	@echo "  format         format and auto-fix lint findings"
 	@echo "  mutate         break the core on purpose, line by line, and see if a test notices"
 	@echo "  audit          look for known vulnerabilities in the dependencies"
@@ -95,6 +96,11 @@ pixel: node_modules
 
 theme: node_modules
 	node scripts/check-theme.js
+
+# With CHROMIUM=/usr/bin/chromium it takes that browser instead of downloading one.
+browser:
+	@test -n "$$CHROMIUM" || uv run playwright install chromium
+	uv run pytest -m browser tests/browser
 
 format:
 	uv run ruff format .

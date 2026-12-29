@@ -977,14 +977,12 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
-browser = [
-    { name = "playwright" },
-]
 dev = [
     { name = "coverage" },
     { name = "hypothesis" },
     { name = "import-linter" },
     { name = "mypy" },
+    { name = "playwright" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -1017,12 +1015,12 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-browser = [{ name = "playwright", specifier = ">=1.55,<2" }]
 dev = [
     { name = "coverage", extras = ["toml"], specifier = ">=7.13,<8" },
     { name = "hypothesis", specifier = ">=6.150,<7" },
     { name = "import-linter", specifier = ">=2.5,<3" },
     { name = "mypy", specifier = ">=2.0,<3" },
+    { name = "playwright", specifier = ">=1.55,<2" },
     { name = "pytest", specifier = ">=9.0,<10" },
     { name = "ruff", specifier = ">=0.15,<0.18" },
 ]
