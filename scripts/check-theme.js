@@ -1,8 +1,7 @@
 // Runs Shopify's own theme linter with every rule it has. Any finding fails the check.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Severity } from '@shopify/theme-check-common';
-import { check } from '@shopify/theme-check-node';
+import { check, Severity } from '@shopify/theme-check-node';
 
 const theme = fileURLToPath(new URL('../theme', import.meta.url));
 const findings = await check(theme);
