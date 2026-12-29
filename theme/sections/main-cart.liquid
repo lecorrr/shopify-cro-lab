@@ -1,0 +1,72 @@
+<section class="band cart">
+  <h1>{{ 'cart.title' | t }}</h1>
+
+  {%- if cart.item_count == 0 -%}
+    <p>{{ 'cart.empty' | t }}</p>
+    <p>
+      <a class="button" href="{{ routes.all_products_collection_url }}">{{ 'cart.continue_shopping' | t }}</a>
+    </p>
+  {%- else -%}
+    <form class="cart__form" action="{{ routes.cart_url }}" method="post">
+      <ul class="cart__lines">
+        {%- for item in cart.items -%}
+          <li class="line">
+            <a class="line__wall wall--{{ item.product.metafields.hangwell.wall }}" href="{{ item.url }}">
+              {% render 'hung-print', image: item.image %}
+            </a>
+            <div>
+              <h2><a href="{{ item.url }}">{{ item.product.title }}</a></h2>
+              <p>{{ item.variant.title }}</p>
+              <p class="line__each">
+                {%- assign each = item.final_price | money -%}
+                {{- 'cart.each' | t: price: each -}}
+              </p>
+            </div>
+            <label class="line__quantity">
+              <span>{{ 'cart.quantity' | t }}</span>
+              <input
+                type="number"
+                name="updates[]"
+                min="0"
+                max="20"
+                value="{{ item.quantity }}"
+                aria-label="{{ 'cart.quantity_of' | t: title: item.product.title | escape }}"
+              >
+            </label>
+            <p class="line__price">{{ item.final_line_price | money }}</p>
+            <a
+              class="line__remove"
+              href="{{ item.url_to_remove }}"
+              aria-label="{{ 'cart.remove_item' | t: title: item.product.title | escape }}"
+            >
+              {{- 'cart.remove' | t -}}
+            </a>
+          </li>
+        {%- endfor -%}
+      </ul>
+
+      <div class="cart__sum">
+        <div class="cart__code">
+          <label for="discount">{{ 'cart.discount' | t }}</label>
+          <div>
+            <input id="discount" name="discount" autocomplete="off">
+            <button class="button button--plain" name="update">{{ 'cart.apply' | t }}</button>
+          </div>
+        </div>
+        <p class="cart__subtotal">
+          <span>{{ 'cart.subtotal' | t }}</span>
+          <strong>{{ cart.total_price | money }}</strong>
+        </p>
+        <p class="cart__note">{{ 'cart.delivery_at_checkout' | t }}</p>
+        <button class="button" name="checkout">{{ 'cart.checkout' | t }}</button>
+        <button class="button button--plain" name="update">{{ 'cart.update' | t }}</button>
+      </div>
+    </form>
+  {%- endif -%}
+</section>
+
+{% schema %}
+{
+  "name": "Cart"
+}
+{% endschema %}

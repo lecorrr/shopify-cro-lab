@@ -1,0 +1,48 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "blocks": {
+        "paper": {
+          "type": "text",
+          "settings": {
+            "heading": "Paper and ink",
+            "text": "<p>Printed in twelve inks on uncoated paper of 200 grams, with a surface that does not shine. The colours keep for decades out of direct sunlight. Every sheet is checked by hand, signed on the back and dated with the week in which it was made.</p>"
+          }
+        },
+        "frame": {
+          "type": "text",
+          "settings": {
+            "heading": "The frames",
+            "text": "<p>Solid oak, oiled, or ash with a black stain. The moulding is 20 millimetres wide and 32 deep, with real glass and an acid-free board behind the print. Two hooks sit on the back at the same height, so a level is all you need.</p>"
+          }
+        },
+        "care": {
+          "type": "text",
+          "settings": {
+            "heading": "When it arrives",
+            "text": "<p>Prints without a frame travel rolled, in tissue. Lay them flat under a few books for a night before you frame them. Framed prints travel flat in a box made for them. Dust the glass with a dry cloth, and leave the cleaning spray in the cupboard.</p>"
+          }
+        },
+        "more": {
+          "type": "text",
+          "settings": {
+            "heading": "Who draws them",
+            "text": "<p>Every print starts as a drawing of our own, so you will not find it anywhere else. We print to order and never number an edition: a print is worth having because you like it, not because there are few of them.</p>"
+          }
+        }
+      },
+      "block_order": ["paper", "frame", "care", "more"]
+    },
+    "others": {
+      "type": "featured-collection",
+      "settings": {
+        "heading": "On the same wall",
+        "link_label": "",
+        "collection": "best-sellers",
+        "limit": 4
+      }
+    }
+  },
+  "order": ["main", "others"]
+}

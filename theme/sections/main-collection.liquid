@@ -1,0 +1,20 @@
+<section class="band">
+  <div class="band__head">
+    <h1>{{ collection.title }}</h1>
+  </div>
+  {%- if collection.products.size > 0 -%}
+    <ul class="cards">
+      {%- for product in collection.products -%}
+        {% render 'print-card', product: product %}
+      {%- endfor -%}
+    </ul>
+  {%- else -%}
+    <p>{{ 'collections.empty' | t }}</p>
+  {%- endif -%}
+</section>
+
+{% schema %}
+{
+  "name": "Collection"
+}
+{% endschema %}

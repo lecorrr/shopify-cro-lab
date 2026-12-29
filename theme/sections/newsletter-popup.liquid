@@ -1,0 +1,37 @@
+<newsletter-popup data-after="{{ section.settings.after_seconds }}">
+  <dialog class="popup" aria-labelledby="popup-{{ section.id }}">
+    <h2 id="popup-{{ section.id }}">{{ section.settings.heading | escape }}</h2>
+    {{ section.settings.text }}
+    {% form 'customer' %}
+      <input type="hidden" name="contact[tags]" value="newsletter">
+      <label for="popup-email-{{ section.id }}">{{ 'newsletter.email' | t }}</label>
+      <input id="popup-email-{{ section.id }}" type="email" name="contact[email]" autocomplete="email" required>
+      <button class="button">{{ 'newsletter.subscribe' | t }}</button>
+    {% endform %}
+    <form method="dialog">
+      <button class="popup__close">{{ 'newsletter.close' | t }}</button>
+    </form>
+  </dialog>
+</newsletter-popup>
+
+<script src="{{ 'popup.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Newsletter pop-up",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading" },
+    { "type": "richtext", "id": "text", "label": "Text" },
+    {
+      "type": "range",
+      "id": "after_seconds",
+      "label": "Opens after",
+      "min": 2,
+      "max": 30,
+      "step": 1,
+      "unit": "s",
+      "default": 8
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,95 @@
+{%- assign variant = product.selected_variant | default: product.variants.first -%}
+{%- assign frame = variant.option2 | handleize | replace: 'no-frame', 'none' -%}
+
+<product-page class="product">
+  <div class="product__wall wall--{{ product.metafields.hangwell.wall }}">
+    {% render 'hung-print', image: product.featured_image, frame: frame, first: true %}
+  </div>
+
+  <div class="product__about">
+    <h1>{{ product.title }}</h1>
+    <p class="product__price">
+      <span data-price>{{ variant.price | money }}</span>
+      <small>{{ 'products.taxes_included' | t }}</small>
+    </p>
+
+    <div class="product__text">
+      {{ product.description }}
+      {%- for block in section.blocks -%}
+        <div {{ block.shopify_attributes }}>
+          <h2>{{ block.settings.heading | escape }}</h2>
+          {{ block.settings.text }}
+        </div>
+      {%- endfor -%}
+    </div>
+
+    {% form 'product', product, class: 'product__form' %}
+      <input type="hidden" name="id" value="{{ variant.id }}">
+      <input type="hidden" name="quantity" value="1">
+      {%- for option in product.options_with_values -%}
+        {%- assign chosen = variant.options[forloop.index0] -%}
+        <fieldset class="choice">
+          <legend>
+            {%- if forloop.first %}{{ 'products.size' | t }}{% else %}{{ 'products.frame' | t }}{% endif -%}
+          </legend>
+          {%- for value in option.values -%}
+            <label>
+              <input
+                type="radio"
+                name="options[{{ option.name | escape }}]"
+                value="{{ value | escape }}"
+                {% if value == chosen %}checked{% endif %}
+              >
+              <span>{{ value }}</span>
+            </label>
+          {%- endfor -%}
+        </fieldset>
+      {%- endfor -%}
+      <button class="button" name="add"{% unless variant.available %} disabled{% endunless %}>
+        {%- if variant.available -%}
+          {{ 'products.add_to_cart' | t }}
+        {%- else -%}
+          {{ 'products.sold_out' | t }}
+        {%- endif -%}
+      </button>
+    {% endform %}
+  </div>
+
+  <script type="application/json" data-variants>
+    [
+      {%- for each in product.variants -%}
+        {
+          "id": {{ each.id }},
+          "options": {{ each.options | json }},
+          "price": {{ each.price | money | json }},
+          "available": {{ each.available }}
+        }
+        {%- unless forloop.last %},{% endunless -%}
+      {%- endfor -%}
+    ]
+  </script>
+  <script type="application/json" data-words>
+    {
+      "add": {{ 'products.add_to_cart' | t | json }},
+      "soldOut": {{ 'products.sold_out' | t | json }}
+    }
+  </script>
+</product-page>
+
+<script src="{{ 'product.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Product",
+  "blocks": [
+    {
+      "type": "text",
+      "name": "Text",
+      "settings": [
+        { "type": "text", "id": "heading", "label": "Heading" },
+        { "type": "richtext", "id": "text", "label": "Text" }
+      ]
+    }
+  ]
+}
+{% endschema %}

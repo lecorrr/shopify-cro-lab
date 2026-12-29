@@ -2,10 +2,18 @@
   "type": "footer",
   "name": "Footer",
   "sections": {
+    "newsletter": {
+      "type": "newsletter-popup",
+      "settings": {
+        "heading": "One new print a month",
+        "text": "<p>Leave your address and see it a day before everybody else.</p>",
+        "after_seconds": 8
+      }
+    },
     "footer": {
       "type": "footer",
       "settings": { "menu": "footer" }
     }
   },
-  "order": ["footer"]
+  "order": ["newsletter", "footer"]
 }
