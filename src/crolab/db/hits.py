@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from psycopg import Connection
@@ -41,7 +41,8 @@ def _row(hit: Hit) -> dict[str, object]:
         "hit_id": hit.id,
         "name": hit.name,
         "step": step_reached(hit.name, hit.quantity),
-        "happened_at": hit.at.isoformat(),
+        # PostgreSQL does not know every time zone that Python does.
+        "happened_at": hit.at.astimezone(UTC).isoformat(),
         "visitor_id": hit.visitor,
         "device": hit.device,
         "channel": channel_of(Arrival(hit.referrer, hit.utm_source, hit.utm_medium)),

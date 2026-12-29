@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
-from datetime import date, timedelta
+from datetime import date, timedelta, timezone
 from typing import Any
 
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from crolab.config import Desk
+from crolab.contracts import Device, HitName
 from crolab.web.app import create_app
 from crolab.web.collect import MOST_BYTES, MOST_HITS
 from tests.builders import NOON, hit
@@ -55,6 +59,45 @@ def test_a_bad_hit_does_not_take_the_good_ones_with_it(desk: TestClient) -> None
     }
 
 
+OFFSETS = st.integers(-1439, 1439).map(lambda minutes: timezone(timedelta(minutes=minutes)))
+WORDS = st.text(st.sampled_from("aZ é€🖼\x00\n\x7f\ud800"), max_size=400)
+TOKENS = st.text(st.sampled_from("aZ0-_.:/=%é\x00 "), min_size=1, max_size=300)
+NUMBERS = st.sampled_from([0, 10**6 + 1, 10**18 - 1, 10**18, 2**63, 10**20]) | st.integers(0)
+ODD = {
+    "id": TOKENS,
+    "name": st.sampled_from(HitName),
+    "at": OFFSETS.map(lambda offset: NOON.astimezone(offset).isoformat()),
+    "visitor": TOKENS,
+    "device": st.sampled_from(Device),
+    "path": WORDS.map("/{}".format),
+    "referrer": WORDS,
+    "utm_source": WORDS,
+    "utm_medium": WORDS,
+    "utm_campaign": WORDS,
+    "product": NUMBERS.map(str),
+    "variant": NUMBERS.map(str),
+    "quantity": NUMBERS,
+    "amount": NUMBERS | st.floats(0) | st.decimals(0, 10**12, places=2).map(str),
+    "currency": st.sampled_from(["EUR", "eur", "\x00\x00\x00", ""]),
+    "checkout": TOKENS,
+    "country": st.sampled_from(["NL", "nl", "\x00\x00", ""]),
+}
+
+
+@pytest.mark.parametrize("field", ODD)
+def test_whatever_the_contract_lets_through_the_table_takes(desk: TestClient, field: str) -> None:
+    """Otherwise one hit would keep all others of its request out, and the pixel would try again."""
+
+    @given(ODD[field])
+    @settings(max_examples=60, deadline=None)
+    def send(odd: object) -> None:
+        one = sent(amount="79.90", currency="EUR") | {field: odd}
+        response = desk.post("/collect", content=json.dumps({"hits": [one]}))
+        assert response.status_code == 200, response.text
+
+    send()
+
+
 @pytest.mark.parametrize(
     ("minutes", "why"),
     [
@@ -78,12 +121,16 @@ def test_nobody_can_write_into_the_future_or_the_past(
         (b"{", 400),
         (b"[]", 400),
         (b'{"hits": 1}', 400),
+        (b'{"hits": ' + b"[" * 100_000, 400),
         (b'{"hits": [' + b",".join([b"1"] * (MOST_HITS + 1)) + b"]}", 413),
         (b" " * (MOST_BYTES + 1), 413),
     ],
 )
 def test_what_is_not_a_batch_of_hits_is_refused(desk: TestClient, body: bytes, status: int) -> None:
-    assert desk.post("/collect", content=body).status_code == status
+    response = desk.post("/collect", content=body)
+    assert response.status_code == status
+    # A pixel that may not read the refusal would take it for a dead network, and try for ever.
+    assert response.headers["Access-Control-Allow-Origin"] == "*"
 
 
 def test_the_pixel_may_read_the_answer_from_a_frame_without_origin(desk: TestClient) -> None:

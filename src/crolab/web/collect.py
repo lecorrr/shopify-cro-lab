@@ -24,6 +24,8 @@ from crolab.db.hits import save_hits
 MOST_HITS = 500
 MOST_BYTES = 512 * 1024
 FAST_CLOCK = timedelta(minutes=5)
+# Shopify runs the pixel in a frame without an origin, so there is none to allow by name.
+FOR_ANY_PAGE = {"Access-Control-Allow-Origin": "*"}
 
 log = logging.getLogger(__name__)
 
@@ -32,6 +34,13 @@ class Received(BaseModel):
     saved: int
     repeated: int
     refused: dict[str, int]
+
+
+class Refusal(HTTPException):
+    """One that the pixel may read. It would take any other for a dead network, and try for ever."""
+
+    def __init__(self, status: int, why: str) -> None:
+        super().__init__(status, why, headers=FOR_ANY_PAGE)
 
 
 def collector(pool: ConnectionPool, now: Callable[[], datetime], oldest: timedelta) -> APIRouter:
@@ -43,8 +52,7 @@ def collector(pool: ConnectionPool, now: Callable[[], datetime], oldest: timedel
 
     @router.post("/collect")
     async def collect(request: Request, response: Response) -> Received:
-        # Shopify runs the pixel in a frame without an origin, so there is none to allow by name.
-        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers.update(FOR_ANY_PAGE)
         hits, refused = _sort_out(_parse(await _read(request)), now(), oldest)
         saved = await run_in_threadpool(save, hits) if hits else 0
         if refused:
@@ -59,20 +67,20 @@ async def _read(request: Request) -> bytes:
     async for chunk in request.stream():
         body += chunk
         if len(body) > MOST_BYTES:
-            raise HTTPException(413, f"more than {MOST_BYTES} bytes")
+            raise Refusal(413, f"more than {MOST_BYTES} bytes")
     return bytes(body)
 
 
 def _parse(body: bytes) -> list[Any]:
     try:
         sent = json.loads(body)
-    except ValueError as error:
-        raise HTTPException(400, "not JSON") from error
+    except (ValueError, RecursionError) as error:
+        raise Refusal(400, "not JSON, or lists in lists in lists") from error
     if not isinstance(sent, dict) or not isinstance(sent.get("hits"), list):
-        raise HTTPException(400, 'expected {"hits": [...]}')
+        raise Refusal(400, 'expected {"hits": [...]}')
     hits: list[Any] = sent["hits"]
     if len(hits) > MOST_HITS:
-        raise HTTPException(413, f"more than {MOST_HITS} hits at once")
+        raise Refusal(413, f"more than {MOST_HITS} hits at once")
     return hits
 
 

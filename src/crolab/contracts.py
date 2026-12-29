@@ -6,13 +6,22 @@ shows its prices.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 
 class HitName(StrEnum):
@@ -49,9 +58,20 @@ class Device(StrEnum):
     COMPUTER = "computer"
 
 
-Token = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{8,128}$")]
-ShopifyId = Annotated[str, StringConstraints(pattern=r"^[0-9]{1,20}$")]
-Tag = Annotated[str, StringConstraints(max_length=100, strip_whitespace=True)]
+def _cut_after(most: int) -> BeforeValidator:
+    """Not refused, because a visit that loses its first hit looks as if it came from nowhere."""
+
+    def cut(text: object) -> object:
+        return re.sub(r"[\x00-\x1f\x7f]", " ", text)[:most] if isinstance(text, str) else text
+
+    return BeforeValidator(cut)
+
+
+# Shopify does not say what these look like, only that they are texts.
+Token = Annotated[str, StringConstraints(pattern=r"^[!-~]{1,255}$")]
+# As many digits as always fit into a bigint.
+ShopifyId = Annotated[str, StringConstraints(pattern=r"^[0-9]{1,18}$")]
+Tag = Annotated[str, _cut_after(100), StringConstraints(strip_whitespace=True)]
 
 
 class Hit(BaseModel):
@@ -64,14 +84,14 @@ class Hit(BaseModel):
     at: AwareDatetime
     visitor: Token
     device: Device
-    path: Annotated[str, StringConstraints(max_length=300, pattern=r"^/")]
+    path: Annotated[str, _cut_after(300), StringConstraints(pattern=r"^/")]
     referrer: Tag | None = None
     utm_source: Tag | None = None
     utm_medium: Tag | None = None
     utm_campaign: Tag | None = None
     product: ShopifyId | None = None
     variant: ShopifyId | None = None
-    quantity: Annotated[int, Field(ge=0, le=10_000)] | None = None
+    quantity: Annotated[int, Field(ge=0, le=1_000_000)] | None = None
     amount: Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)] | None = None
     currency: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")] | None = None
     checkout: Token | None = None

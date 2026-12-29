@@ -38,6 +38,7 @@ def test_a_hit_as_the_pixel_sends_it() -> None:
         ({"amount": -1}, "greater than or equal to 0"),
         ({"amount": 1.234}, "no more than 2 decimal places"),
         ({"product": "gid://shopify/Product/8101"}, "should match pattern"),
+        ({"product": "9" * 19}, "should match pattern"),
         ({"country": "Netherlands"}, "should match pattern"),
         ({"name": "checkout_started"}, "without the token of its checkout"),
     ],
@@ -45,6 +46,13 @@ def test_a_hit_as_the_pixel_sends_it() -> None:
 def test_what_a_hit_may_not_be(change: dict[str, Any], message: str) -> None:
     with pytest.raises(ValidationError, match=message):
         Hit.model_validate(HIT | change)
+
+
+def test_a_name_that_is_too_long_is_cut_and_the_hit_still_counts() -> None:
+    long = {"path": "/pages/" + "a" * 500, "utm_campaign": "autumn walls \n\x00" + "b" * 500}
+    hit = Hit.model_validate(HIT | long)
+    assert hit.path == "/pages/" + "a" * 293
+    assert hit.utm_campaign == "autumn walls   " + "b" * 85
 
 
 def test_the_pixel_is_checked_against_this_contract() -> None:
