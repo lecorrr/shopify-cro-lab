@@ -6,47 +6,57 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from operator import attrgetter
 
 from psycopg import Connection
 from psycopg.rows import args_row, class_row
+from psycopg.types.json import Jsonb
 
 from crolab.contracts import Device, Hit
 from crolab.core.channels import Arrival, Channel, channel_of
 from crolab.core.funnel import Step, step_reached
 from crolab.core.periods import Period
 
-_INSERT = """
-    INSERT INTO hits (
-        hit_id, name, step, happened_at, visitor_id, device, channel, path,
-        referrer, utm_source, utm_medium, utm_campaign,
-        product_id, variant_id, quantity, amount, currency, checkout_token, country
-    ) VALUES (
-        %(id)s, %(name)s, %(step)s, %(at)s, %(visitor)s, %(device)s, %(channel)s, %(path)s,
-        %(referrer)s, %(utm_source)s, %(utm_medium)s, %(utm_campaign)s,
-        %(product)s, %(variant)s, %(quantity)s, %(amount)s, %(currency)s, %(checkout)s, %(country)s
-    )
-    ON CONFLICT (hit_id) DO NOTHING
+_COLUMNS = """
+    hit_id, name, step, happened_at, visitor_id, device, channel, path,
+    referrer, utm_source, utm_medium, utm_campaign,
+    product_id, variant_id, quantity, amount, currency, checkout_token, country
 """
+# In the order of their ids, because two windows of one browser may send the same hits at once. In
+# another order each request would wait for what the other one has written.
+_INSERT = f"""
+    INSERT INTO hits ({_COLUMNS})
+    SELECT {_COLUMNS} FROM jsonb_populate_recordset(NULL::hits, %s) ORDER BY hit_id
+    ON CONFLICT (hit_id) DO NOTHING
+"""  # noqa: S608 - made of nothing but the names above
 
 
 def save_hits(connection: Connection, hits: Sequence[Hit]) -> int:
-    """How many of them were new. A browser that got no answer sends the same hits again.
+    """How many of them were new. A browser that got no answer sends the same hits again."""
+    return connection.execute(_INSERT, (Jsonb([_row(hit) for hit in hits]),)).rowcount
 
-    They are written in the order of their ids. Two requests with the same hits in another order
-    would each wait for what the other one has written.
-    """
-    rows = [
-        hit.model_dump()
-        | {
-            "step": step_reached(hit.name, hit.quantity),
-            "channel": channel_of(Arrival(hit.referrer, hit.utm_source, hit.utm_medium)),
-        }
-        for hit in sorted(hits, key=attrgetter("id"))
-    ]
-    with connection.cursor() as cursor:
-        cursor.executemany(_INSERT, rows)
-        return cursor.rowcount
+
+def _row(hit: Hit) -> dict[str, object]:
+    return {
+        "hit_id": hit.id,
+        "name": hit.name,
+        "step": step_reached(hit.name, hit.quantity),
+        "happened_at": hit.at.isoformat(),
+        "visitor_id": hit.visitor,
+        "device": hit.device,
+        "channel": channel_of(Arrival(hit.referrer, hit.utm_source, hit.utm_medium)),
+        "path": hit.path,
+        "referrer": hit.referrer,
+        "utm_source": hit.utm_source,
+        "utm_medium": hit.utm_medium,
+        "utm_campaign": hit.utm_campaign,
+        "product_id": hit.product,
+        "variant_id": hit.variant,
+        "quantity": hit.quantity,
+        "amount": None if hit.amount is None else str(hit.amount),
+        "currency": hit.currency,
+        "checkout_token": hit.checkout,
+        "country": hit.country,
+    }
 
 
 def rebuild_visits(connection: Connection) -> None:
