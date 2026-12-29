@@ -139,6 +139,12 @@ def test_an_order_page_opened_again_days_later_is_not_a_second_order(
     ]
 
 
+def test_a_flood_with_one_token_holds_nobody_up(connection: Connection) -> None:
+    connection.execute("SET statement_timeout = '5s'")
+    flood = [completed(minutes=-seconds / 60) for seconds in range(20_000)]
+    assert visits(connection, flood) == [BOUGHT]
+
+
 @pytest.mark.parametrize("nothing", [{"is_test": True}, {"cancelled_at": NOON}])
 def test_test_orders_and_cancelled_ones_bring_nothing(
     connection: Connection, nothing: dict[str, object]

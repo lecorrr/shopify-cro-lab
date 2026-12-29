@@ -14,17 +14,19 @@ down_revision = "0002"
 def upgrade() -> None:
     op.execute("""
         CREATE MATERIALIZED VIEW visits AS
-        WITH reached AS (
+        WITH completed AS (
+            SELECT DISTINCT ON (checkout_token) hit_id
+            FROM hits
+            WHERE step = 8
+            ORDER BY checkout_token, happened_at, hit_id
+        ),
+        reached AS (
             SELECT
                 hit_id, happened_at, visitor_id, device, channel, country, checkout_token,
                 -- Whoever opens the page of an old order again has not ordered again.
-                CASE WHEN step = 8 AND EXISTS (
-                    SELECT FROM hits earlier
-                    WHERE earlier.step = 8
-                      AND earlier.checkout_token = hits.checkout_token
-                      AND (earlier.happened_at, earlier.hit_id) < (hits.happened_at, hits.hit_id)
-                ) THEN 1 ELSE step END AS step
+                CASE WHEN step = 8 AND completed.hit_id IS NULL THEN 1 ELSE step END AS step
             FROM hits
+            LEFT JOIN completed USING (hit_id)
         ),
         in_order AS (
             SELECT
