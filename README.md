@@ -26,8 +26,8 @@ the [baseline](docs/client/baseline.pdf), four pages long. It says:
 - **Look at phones first.** Of those who look at a print on a phone, 12.0% put one into the cart, against
   18.9% on a computer. Mending that is worth up to 32% more orders, and the next place on the list 9%.
 - **In the Netherlands one in five gives up when it comes to paying.** Elsewhere it is one in ten.
-- **Conversion fell from 2.18% to 2.05%, and nothing got worse.** A campaign brought many people who only
-  look. What the same kinds of visitors did has not changed by more than chance.
+- **Conversion fell from 2.18% to 2.05%, and that is no sign of trouble.** A campaign brought many people
+  who only look. What the same kinds of visitors did has not changed by more than chance.
 
 This is what a customer on a phone sees first of a print. There is no size, no frame and no button to buy:
 
@@ -107,9 +107,9 @@ never happen, what is done when something fails, and the decisions with their pr
 |---|---|
 | The count equals the truth in 14 of 14 numbers | 309,894 hits, 89,493 visits, 2,995 orders. The same after it was killed twice in the middle |
 | The desk takes 500 hits a second, each in a request of its own, 99 of 100 within 15 ms | The busiest minute of this shop has 39 of them |
-| The report opens in 0.2 s, and all visits are built anew in 4 s | With ten times the data it is 1 s, and a minute |
+| The report opens in 0.3 s, and all visits are built anew in 3 s | With ten times the data it is 1.5 s, and half a minute |
 | Everything together needs 500 MB of memory at the most | The database is held to 512 MB, everything else to 256 MB each |
-| The tests notice 98% of 413 mistakes put into the rules on purpose | `make mutate` |
+| The tests notice 98% of 490 mistakes put into the rules on purpose | `make mutate` |
 
 On 4 cores and 16 GB, in the containers of `make demo`.
 
