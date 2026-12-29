@@ -106,8 +106,8 @@ never happen, what is done when something fails, and the decisions with their pr
 | Result | Of how much, or against what |
 |---|---|
 | The count equals the truth in 14 of 14 numbers | 309,894 hits, 89,493 visits, 2,995 orders. The same after the power was cut twice |
-| The desk takes 574 page views a second, 99 of 100 within 12 ms | The busiest minute of this shop has 39 hits |
-| The report opens in 0.15 s, and all visits are built anew in 3 s | With ten times the data in 1 s and 63 s |
+| The desk takes 500 page views a second, 99 of 100 within 15 ms | The busiest minute of this shop has 39 hits |
+| The report opens in 0.2 s, and all visits are built anew in 4 s | With ten times the data it is 1 s, and a minute |
 | Everything together needs 500 MB of memory at the most | The database is held to 512 MB, everything else to 256 MB each |
 | The tests notice 98% of 413 mistakes put into the rules on purpose | `make mutate` |
 

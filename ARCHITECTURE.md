@@ -15,9 +15,9 @@
 |---|---|
 | Hangwell | 1,600 counted visits, 5,400 hits and 53 orders a day |
 | Its busiest minute | 39 hits, in the evening of a campaign |
-| The collector | 574 page views a second, one in each request, 99 of 100 within 12 ms |
-| Eight weeks in the database | 310,000 hits, 161 MB. Visits built anew in 3 s, the page in 0.15 s |
-| Ten times that | 3,100,000 hits, 1.8 GB. Visits built anew in 63 s, the page in 1 s |
+| The collector | 500 page views a second, one in each request, 99 of 100 within 15 ms |
+| Eight weeks in the database | 310,000 hits, 162 MB. Visits built anew in 4 s, the page in 0.2 s |
+| Ten times that | 3,100,000 hits, 1.8 GB. Visits built anew in a minute, the page in 1 s |
 | Memory | 500 MB for everything together, at the most |
 
 Measured on 4 cores and 16 GB, with the database held to 512 MB as in `compose.yaml`. So one process
