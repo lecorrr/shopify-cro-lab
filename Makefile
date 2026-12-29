@@ -106,12 +106,14 @@ format:
 	uv run ruff format .
 	uv run ruff check --fix .
 
+# What an earlier run has left in its folder would be counted instead of what is there now.
 mutate:
+	@rm -rf mutants
 	uv run --group mutation mutmut run
 	uv run --group mutation mutmut export-cicd-stats
 	@uv run python -c "import json; s = json.load(open('mutants/mutmut-cicd-stats.json')); \
 		n = s['killed'] / s['total']; print(f'{n:.0%} of {s[\"total\"]} mutants killed'); \
-		raise SystemExit(n < 0.95)"
+		raise SystemExit(n < 0.97)"
 
 audit:
 	uv export --quiet --locked --no-default-groups --no-emit-project --output-file .audit.txt

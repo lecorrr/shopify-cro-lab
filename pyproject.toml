@@ -115,7 +115,7 @@ source = ["crolab", "lab"]
 omit = ["*/crolab/db/migrations/*", "lab/__main__.py"]
 
 [tool.coverage.report]
-fail_under = 85
+fail_under = 98
 show_missing = true
 skip_covered = true
 exclude_also = ["if TYPE_CHECKING:"]
