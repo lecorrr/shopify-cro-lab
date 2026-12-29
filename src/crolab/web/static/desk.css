@@ -260,6 +260,7 @@ details td { padding-right: 1rem; }
 details tbody th,
 details tbody td { height: 2.1rem; }
 details .n:last-child { padding-right: 0; }
+.by-week th { white-space: nowrap; }
 
 .seen p { max-width: 62ch; }
 .meter { margin: 1rem 0 1.25rem; }

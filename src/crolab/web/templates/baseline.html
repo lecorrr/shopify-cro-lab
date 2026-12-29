@@ -256,9 +256,9 @@
     <details>
       <summary>The counts</summary>
       <div class="scroll">
-      <table>
+      <table class="by-week">
         <thead>
-          <tr><th scope="col">Week of</th><th scope="col" class="n">Visits</th><th scope="col" class="n">Conversion</th><th scope="col" class="n">Likely</th><th scope="col" class="n">Orders</th><th scope="col" class="n">Revenue</th></tr>
+          <tr><th scope="col">Week of</th><th scope="col" class="n">Visits</th><th scope="col" class="n">Conversion</th><th scope="col" class="n">Likely</th><th scope="col" class="n">Orders</th><th scope="col" class="n">Revenue</th><th scope="col" class="n">Orders that the pixel saw</th></tr>
         </thead>
         <tbody>
         {% for week in baseline.weeks %}
@@ -269,6 +269,7 @@
             <td class="n">{{ week.funnel.conversion | likely(2) }}</td>
             <td class="n">{{ week.sales.orders | number }}</td>
             <td class="n">{{ week.sales.subtotal | euros }}</td>
+            <td class="n">{{ week.sales.seen | percent(0) }}</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -337,7 +338,7 @@
 {% endif %}
 
 {% if whole.sales.orders %}
-{% set seen = whole.sales.seen_by_pixel / whole.sales.orders %}
+{% set seen = whole.sales.seen %}
 <section>
   <div class="about">
     <h2>What the pixel does not see</h2>
@@ -345,8 +346,8 @@
   </div>
   <div class="seen">
     <p>It saw <strong>{{ whole.sales.seen_by_pixel | number }}</strong> of the {{ whole.sales.orders | number }} orders, {{ seen | percent(0) }}.</p>
-    <svg class="meter" height="12" role="img" aria-label="{{ seen | percent(0) }} of the orders were seen by the pixel"><rect class="track" width="100%" height="12" rx="6"/><rect class="bar" width="{{ all_of_it.place(seen) }}" height="12" rx="6"/></svg>
-    <p>So every rate here is made of visits that were counted from the first page to the last, and the orders, the revenue and the average order come from Shopify, which knows them all. The two are never divided by each other.</p>
+    <svg class="meter" height="12" role="img" aria-label="{{ seen | percent(0) }} of the orders were seen by the pixel"><rect class="track" width="100%" height="12" rx="6"/><rect class="bar" width="{{ all_of_it.place(seen.value) }}" height="12" rx="6"/></svg>
+    <p>So every rate here is made of visits that were counted from the first page to the last, and the orders, the revenue and the average order come from Shopify, which knows them all. The orders of everybody are never divided by the visits of some.</p>
   </div>
 </section>
 {% endif %}
@@ -360,6 +361,7 @@
     <div><dt>Conversion rate</dt><dd>Visits with at least one order, of all visits.</dd></div>
     <div><dt>Carts left behind</dt><dd>Visits that had something in the cart and did not order.</dd></div>
     <div><dt>Revenue, average order</dt><dd>Prints and frames after discounts, with VAT, without delivery. Test orders and cancelled orders are left out.</dd></div>
+    <div><dt>Revenue per visit</dt><dd>What the counted visits of a channel paid, divided by these visits.</dd></div>
     <div><dt>At least so far</dt><dd>A visit counts for every step up to the furthest it reached.</dd></div>
     <div><dt>More than chance</dt><dd>A difference so large that chance makes it once in a thousand comparisons.</dd></div>
     <div><dt>At most</dt><dd>If the group went on at this one step as often as the others, and then did as before. Whoever is won there may be less sure than the rest.</dd></div>

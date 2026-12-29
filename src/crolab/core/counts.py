@@ -11,6 +11,7 @@ from decimal import Decimal
 from crolab.contracts import Device
 from crolab.core.channels import Channel
 from crolab.core.funnel import Funnel, Step
+from crolab.core.rates import Rate
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +45,11 @@ class Sales:
     orders: int
     seen_by_pixel: int
     subtotal: Decimal
+
+    @property
+    def seen(self) -> Rate:
+        """If it falls from one week to the next, the pixel is broken or the banner has changed."""
+        return Rate(self.seen_by_pixel, self.orders)
 
     @property
     def average_order(self) -> Decimal | None:

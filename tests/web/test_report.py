@@ -158,8 +158,11 @@ def test_a_channel_has_its_rate_and_its_money(shop: Report) -> None:
 
 
 def test_a_week_has_its_visits_from_the_pixel_and_its_orders_from_shopify(shop: Report) -> None:
-    (week,) = read(render_report(shop)).rows_of("7 Sep")
-    assert week == ["7 Sep", "1,000", "4.00%", "2.95 to 5.40%", "100", "€5,000"]
+    page = read(render_report(shop))
+    assert page.rows_of("7 Sep") == [
+        ["7 Sep", "1,000", "4.00%", "2.95 to 5.40%", "100", "€5,000", "40%"]
+    ]
+    assert page.rows_of("14 Sep") == [["14 Sep", "0", "n/a", "n/a", "0", "€0", "n/a"]]
 
 
 def test_other_visits_are_told_from_other_behaviour(shop: Report) -> None:
