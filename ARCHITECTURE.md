@@ -74,6 +74,7 @@ from it, and the pipeline fails if the two differ.
 | Somebody sends nonsense to `/collect` | Every hit is checked by itself, and the good ones are saved. No more than 500 at once, or 512 KB | `test_collect.py` |
 | Shopify is slow, down or has had enough | Five attempts, each after a longer pause, or after the one that Shopify asks for | `test_admin.py` |
 | Shopify retires the version of the API | It would go on with another one and say so only in a header. The desk reads the header and stops | `test_admin.py` |
+| Shopify sends an order that the desk cannot use | The run stops, and names the order and the field. The orders before it are saved | `test_admin.py` |
 | `crolab refresh` is killed | Each page of orders is saved together with how far it goes. The next run goes on from there | `test_admin.py`, `make drill` |
 | The baseline is moved to an earlier Monday | The desk notes from when to when it has read. It reads again from the new beginning, and until then the page says what is missing | `test_admin.py`, `test_report.py` |
 | Somebody reads the page during a refresh | They see the old visits until the new ones are complete | |

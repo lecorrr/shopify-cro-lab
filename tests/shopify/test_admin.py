@@ -123,13 +123,38 @@ def reply(body: object = NOTHING_CHANGED, version: str = "2026-10") -> httpx2.Re
     return httpx2.Response(200, json=body, headers={"X-Shopify-API-Version": version})
 
 
+def refusal(message: str, **extensions: str) -> httpx2.Response:
+    return reply({"errors": [{"message": message, "extensions": extensions}]})
+
+
+def order_with(**changes: object) -> httpx2.Response:
+    money = {"shopMoney": {"amount": "59.9", "currencyCode": "EUR"}}
+    node = {
+        "id": "gid://shopify/Order/5001",
+        "name": "#1001",
+        "createdAt": "2026-09-07T10:00:00Z",
+        "updatedAt": "2026-09-07T10:00:00Z",
+        "cancelledAt": None,
+        "test": False,
+        "checkoutToken": None,
+        "subtotalPriceSet": money,
+        "totalShippingPriceSet": money,
+    }
+    page = {"nodes": [node | changes], "pageInfo": {"hasNextPage": False, "endCursor": None}}
+    return reply({"data": {"orders": page}})
+
+
 def test_a_short_outage_is_waited_out() -> None:
     waits: list[float] = []
     shop = answers(
-        httpx2.ConnectError("refused"), httpx2.Response(502), httpx2.Response(429), reply()
+        httpx2.ConnectError("refused"),
+        httpx2.Response(502),
+        httpx2.Response(429),
+        refusal("Internal error", code="INTERNAL_SERVER_ERROR"),
+        reply(),
     )
     assert read(AdminApi(shop, waits.append)) == []
-    assert waits == [1, 2, 4]
+    assert waits == [1, 2, 4, 8]
 
 
 @pytest.mark.parametrize(
@@ -137,9 +162,27 @@ def test_a_short_outage_is_waited_out() -> None:
     [
         (lambda: answers(*[httpx2.ReadTimeout("slow")] * 5), "after 5 attempts, last: ReadTimeout"),
         (lambda: answers(httpx2.Response(403)), "refused the access token"),
+        (lambda: answers(refusal("Not for you", code="ACCESS_DENIED")), "refused the access token"),
         (lambda: answers(httpx2.Response(404, text="no shop")), "HTTP 404 from Shopify: no shop"),
         (lambda: answers(reply(version="2027-01")), "Shopify answered with 2027-01"),
-        (lambda: answers(reply({"errors": [{"message": "No such field"}]})), "No such field"),
+        (lambda: answers(refusal("No such field", code="undefinedField")), "No such field"),
+        (lambda: answers(reply({"errors": [{"message": "Not a query"}]})), "Not a query"),
+        (
+            lambda: answers(*[refusal("Oops", code="INTERNAL_SERVER_ERROR")] * 5),
+            "after 5 attempts, last: an internal error",
+        ),
+        (
+            lambda: answers(
+                httpx2.Response(
+                    200, text="<html>Back soon", headers={"X-Shopify-API-Version": "2026-10"}
+                )
+            ),
+            "not JSON: <html>Back soon",
+        ),
+        (
+            lambda: answers(order_with(subtotalPriceSet=None)),
+            "order #1001 cannot be used: subtotalPriceSet: Input should be",
+        ),
     ],
 )
 def test_what_cannot_be_used_says_why(shop: Callable[[], httpx2.Client], message: str) -> None:

@@ -13,6 +13,7 @@ as what it was copied from. So here is what the code takes for granted, and wher
 | `subtotalPriceSet` is after discounts and before returns, with tax if the prices have it | The same schema |
 | An app reads the orders of the last 60 days, unless it is allowed `read_all_orders` | The same schema. The eight weeks of the baseline are 56 days |
 | A query may cost 1,000 points, and what a shop gets back every second depends on its plan | [API limits](https://shopify.dev/docs/api/usage/limits). The desk takes the numbers from the answer |
+| Most internal errors come with the status 200 and the code `INTERNAL_SERVER_ERROR` | [Admin API, errors](https://shopify.dev/docs/api/admin-graphql) |
 | Shopify answers for a retired version of the API with the oldest one it still has, and names it in `X-Shopify-API-Version` | [API versioning](https://shopify.dev/docs/api/usage/versioning) |
 | A custom pixel runs in a frame with `sandbox="allow-scripts allow-forms"`, so it has no origin | [Web Pixels API](https://shopify.dev/docs/api/web-pixels-api) |
 | The events of a pixel and everything in them | The types in `@shopify/web-pixels-extension`. The pixel and the events of the stand-in are both compiled against them |
