@@ -1,0 +1,127 @@
+[project]
+name = "shopify-cro-lab"
+version = "0.1.0"
+description = "Finds where a Shopify shop loses its customers, and counts it so that the numbers hold up"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "alembic>=1.18,<2",
+    "fastapi>=0.165,<0.169",
+    "httpx>=0.28,<0.30",
+    "jinja2>=3.1.6,<4",
+    "psycopg[binary,pool]>=3.3,<4",
+    "pydantic>=2.13,<3",
+    "pydantic-settings>=2.14,<3",
+    "sqlalchemy>=2.0.45,<2.2",
+    "typer>=0.20,<1",
+    "uvicorn>=0.45,<0.55",
+]
+
+[project.scripts]
+crolab = "crolab.cli:app"
+
+[dependency-groups]
+# Shopify and the shoppers, as far as this machine plays them. Nothing of it goes to a real shop.
+lab = [
+    "graphql-core>=3.2.7,<3.3",
+    "numpy>=2.3,<3",
+    "python-liquid>=3.0,<4",
+    "python-multipart>=0.0.20",
+]
+dev = [
+    "coverage[toml]>=7.13,<8",
+    "hypothesis>=6.150,<7",
+    "import-linter>=2.5,<3",
+    "mypy>=2.0,<3",
+    "pytest>=9.0,<10",
+    "ruff>=0.15,<0.18",
+]
+browser = ["playwright>=1.55,<2"]
+mutation = ["mutmut>=3.3,<4"]
+
+[build-system]
+requires = ["uv_build>=0.11.20,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv]
+default-groups = ["dev", "lab"]
+# A release that turns out to be malicious is usually pulled within days.
+exclude-newer = "7 days"
+
+[tool.uv.build-backend]
+module-name = "crolab"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W", "I", "B", "UP", "SIM", "RUF", "C90", "PL", "PT", "RET", "BLE", "S",
+    "ASYNC", "DTZ", "PTH", "T20", "PERF", "FBT",
+]
+ignore = ["PLR2004", "PLC0415"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Form"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "PLR0913", "FBT"]
+"src/crolab/cli.py" = ["T20", "FBT", "PLR0913"]
+"lab/__main__.py" = ["T20"]
+"scripts/**" = ["T20"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+plugins = ["pydantic.mypy"]
+files = ["src", "lab", "tests", "scripts"]
+explicit_package_bases = true
+mypy_path = ["src", "."]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest.ini_options]
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-ra", "-m", "not browser"]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "integration: needs PostgreSQL (TEST_DATABASE_URL)",
+    "browser: walks through the running shop in a real browser",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["crolab", "lab"]
+omit = ["*/crolab/db/migrations/*", "lab/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:"]
+
+[tool.importlinter]
+root_packages = ["crolab"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "The core has no files, network, database or web in it"
+type = "forbidden"
+source_modules = ["crolab.core", "crolab.contracts"]
+forbidden_modules = ["alembic", "fastapi", "httpx", "jinja2", "psycopg", "sqlalchemy", "typer"]
+
+[tool.mutmut]
+source_paths = ["src/"]
+only_mutate = ["src/crolab/core/*"]
+pytest_add_cli_args_test_selection = ["tests/core"]
+mutate_only_covered_lines = true

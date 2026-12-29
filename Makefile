@@ -1,0 +1,48 @@
+.DEFAULT_GOAL := help
+.PHONY: help install check lint types test format mutate audit
+
+# A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages ahead
+# of the virtual environment's.
+unexport PYTHONPATH
+
+help:
+	@echo "To change it"
+	@echo "  install        install the dependencies from the lock files"
+	@echo "  check          format, lint, import rules, types, tests, coverage"
+	@echo "  format         format and auto-fix lint findings"
+	@echo "  mutate         break the core on purpose, line by line, and see if a test notices"
+	@echo "  audit          look for known vulnerabilities in the dependencies"
+
+install:
+	uv sync --locked
+
+check: lint types test
+
+lint:
+	uv run ruff format --check .
+	uv run ruff check .
+	uv run lint-imports
+	@git ls-files 'src/*.py' 'lab/*.py' | xargs wc -l \
+		| awk '$$2 != "total" && $$1 > 500 {print $$2, $$1, "lines"; long = 1} END {exit long}'
+
+types:
+	uv run mypy
+
+test:
+	uv run coverage run -m pytest
+	uv run coverage report
+
+format:
+	uv run ruff format .
+	uv run ruff check --fix .
+
+mutate:
+	uv run --group mutation mutmut run
+	uv run --group mutation mutmut export-cicd-stats
+	@uv run python -c "import json; s = json.load(open('mutants/mutmut-cicd-stats.json')); \
+		n = s['killed'] / s['total']; print(f'{n:.0%} of {s[\"total\"]} mutants killed'); \
+		raise SystemExit(n < 0.95)"
+
+audit:
+	uv export --quiet --locked --no-default-groups --no-emit-project --output-file .audit.txt
+	uvx pip-audit==2.10.1 --disable-pip --require-hashes --requirement .audit.txt
