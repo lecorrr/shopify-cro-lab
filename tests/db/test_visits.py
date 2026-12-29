@@ -11,9 +11,10 @@ from psycopg import Connection
 
 from crolab.contracts import Device, Hit, HitName
 from crolab.core.channels import Channel
+from crolab.core.counts import VisitCount
 from crolab.core.funnel import Step
 from crolab.core.periods import Period
-from crolab.db.hits import VisitCount, count_visits, latest_hits, rebuild_visits, save_hits
+from crolab.db.hits import count_visits, latest_hits, rebuild_visits, save_hits
 from crolab.db.orders import save_orders
 from tests.builders import CHECKOUT, NOON, hit, order
 

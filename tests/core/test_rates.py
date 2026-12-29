@@ -2,7 +2,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from crolab.core.rates import Rate
+from crolab.core.rates import Rate, distance
 
 counts = st.integers(1, 100_000).flatmap(
     lambda whole: st.tuples(st.integers(0, whole), st.just(whole))
@@ -53,3 +53,23 @@ def test_ten_times_the_visits_make_the_interval_narrower() -> None:
     assert few is not None
     assert many is not None
     assert many[1] - many[0] < (few[1] - few[0]) / 3
+
+
+def test_the_distance_of_two_rates_is_counted_in_standard_errors() -> None:
+    # Worked by hand: 12 % and 18 % are 15 % together, so the error is sqrt(.15 * .85 * 2 / 1000).
+    assert distance(Rate(120, 1000), Rate(180, 1000)) == pytest.approx(-3.757, abs=1e-3)
+    assert distance(Rate(180, 1000), Rate(120, 1000)) == pytest.approx(3.757, abs=1e-3)
+    assert distance(Rate(12, 100), Rate(180, 1000)) == pytest.approx(-1.507, abs=1e-3)
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        (Rate(0, 0), Rate(5, 10)),
+        (Rate(5, 10), Rate(0, 0)),
+        (Rate(0, 10), Rate(0, 20)),
+        (Rate(10, 10), Rate(20, 20)),
+    ],
+)
+def test_nobody_and_the_same_are_not_apart(one: Rate, other: Rate) -> None:
+    assert distance(one, other) == 0

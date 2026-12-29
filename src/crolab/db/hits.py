@@ -13,6 +13,7 @@ from psycopg.types.json import Jsonb
 
 from crolab.contracts import Device, Hit
 from crolab.core.channels import Arrival, Channel, channel_of
+from crolab.core.counts import VisitCount
 from crolab.core.funnel import Step, step_reached
 from crolab.core.periods import Period
 
@@ -62,19 +63,6 @@ def _row(hit: Hit) -> dict[str, object]:
 def rebuild_visits(connection: Connection) -> None:
     """All of them, because a late hit can join two visits into one. Readers are not held up."""
     connection.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY visits")
-
-
-@dataclass(frozen=True, slots=True)
-class VisitCount:
-    """Visits that have all of this in common."""
-
-    day: date
-    device: Device
-    channel: Channel
-    country: str | None
-    furthest_step: Step
-    visits: int
-    revenue: Decimal
 
 
 def count_visits(connection: Connection, period: Period) -> list[VisitCount]:

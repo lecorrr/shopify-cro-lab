@@ -7,6 +7,9 @@ from math import sqrt
 
 # For 95 %.
 _Z = 1.959963984540054
+# A report compares some 25 pairs of rates. At 95 % one of them would differ by chance alone, so it
+# speaks of a difference only from here on, which chance reaches once in a thousand times.
+BEYOND_CHANCE = 3.29
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,3 +46,15 @@ class Rate:
         low = 0.0 if self.part == 0 else middle - reach
         high = 1.0 if self.part == self.whole else middle + reach
         return low, high
+
+
+def distance(one: Rate, other: Rate) -> float:
+    """How far `one` is above `other`, in standard errors of the difference.
+
+    0 if they are the same, or if one of them has nobody to ask.
+    """
+    if not one.whole or not other.whole:
+        return 0.0
+    together = (one.part + other.part) / (one.whole + other.whole)
+    error = sqrt(together * (1 - together) * (1 / one.whole + 1 / other.whole))
+    return (one.part / one.whole - other.part / other.whole) / error if error else 0.0

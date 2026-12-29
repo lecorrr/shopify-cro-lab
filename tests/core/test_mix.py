@@ -30,6 +30,20 @@ def test_a_broken_page_is_not_blamed_on_the_mix() -> None:
     assert moved.behaviour == pytest.approx(-0.01)
 
 
+def test_a_change_of_behaviour_has_to_be_larger_than_chance() -> None:
+    before = {"search": Rate(300, 10_000), "social": Rate(100, 10_000)}
+    a_little = explain(before, {"search": Rate(280, 10_000), "social": Rate(90, 10_000)})
+    a_lot = explain(before, {"search": Rate(200, 10_000), "social": Rate(50, 10_000)})
+    much_better = explain(before, {"search": Rate(400, 10_000), "social": Rate(190, 10_000)})
+    assert a_little is not None
+    assert a_lot is not None
+    assert much_better is not None
+    # Worked by hand: sqrt(.25 * (.03 * .97 + .028 * .972 + .01 * .99 + .009 * .991) / 10,000)
+    assert a_little.error == pytest.approx(0.0013705, abs=1e-7)
+    found = [each.is_other_behaviour for each in (a_little, a_lot, much_better)]
+    assert found == [False, True, True]
+
+
 @pytest.mark.parametrize("orders", [0, 1])
 def test_a_channel_that_was_not_there_before_only_changes_the_mix(orders: int) -> None:
     search, tv = Rate(30, 1000), Rate(orders, 1000)

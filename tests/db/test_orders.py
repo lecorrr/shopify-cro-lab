@@ -5,9 +5,10 @@ import pytest
 from psycopg import Connection
 
 from crolab.contracts import HitName
+from crolab.core.counts import DayOfOrders
 from crolab.core.periods import Period
 from crolab.db.hits import save_hits
-from crolab.db.orders import DayOfOrders, count_orders, newest_update, save_orders
+from crolab.db.orders import count_orders, newest_update, save_orders
 from tests.builders import CHECKOUT, NOON, hit, order
 
 pytestmark = pytest.mark.integration

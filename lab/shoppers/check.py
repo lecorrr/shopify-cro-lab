@@ -8,9 +8,10 @@ from decimal import Decimal
 
 from psycopg import Connection
 
+from crolab.core.counts import DayOfOrders, VisitCount
 from crolab.core.periods import Period
-from crolab.db.hits import VisitCount, count_visits
-from crolab.db.orders import DayOfOrders, count_orders
+from crolab.db.hits import count_visits
+from crolab.db.orders import count_orders
 from lab.shoppers.truth import Kind, Truth
 from lab.shoppers.world import Reached
 

@@ -1,0 +1,79 @@
+"""Counts of visits and orders, and how they are put together."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Callable, Hashable, Iterable
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+
+from crolab.contracts import Device
+from crolab.core.channels import Channel
+from crolab.core.funnel import Funnel, Step
+
+
+@dataclass(frozen=True, slots=True)
+class VisitCount:
+    """Visits that have all of this in common."""
+
+    day: date
+    device: Device
+    channel: Channel
+    country: str | None
+    furthest_step: Step
+    visits: int
+    revenue: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class DayOfOrders:
+    """What Shopify took on one day, and how many of these orders the pixel has seen too."""
+
+    day: date
+    orders: int
+    seen_by_pixel: int
+    subtotal: Decimal
+    delivery: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class Sales:
+    """What Shopify took over some time. Complete, whoever agreed to be counted or not."""
+
+    orders: int
+    seen_by_pixel: int
+    subtotal: Decimal
+
+    @property
+    def average_order(self) -> Decimal | None:
+        return self.subtotal / self.orders if self.orders else None
+
+
+def funnel_of(counts: Iterable[VisitCount]) -> Funnel:
+    ended_at = dict.fromkeys(Step, 0)
+    revenue = Decimal(0)
+    for count in counts:
+        ended_at[count.furthest_step] += count.visits
+        revenue += count.revenue
+    return Funnel(tuple(ended_at.values()), revenue)
+
+
+def funnels_by[Key: Hashable](
+    counts: Iterable[VisitCount], key: Callable[[VisitCount], Key]
+) -> dict[Key, Funnel]:
+    """The one with the most visits first."""
+    groups: defaultdict[Key, list[VisitCount]] = defaultdict(list)
+    for count in counts:
+        groups[key(count)].append(count)
+    funnels = [(name, funnel_of(group)) for name, group in groups.items()]
+    return dict(sorted(funnels, key=lambda named: named[1].visits, reverse=True))
+
+
+def sales_of(days: Iterable[DayOfOrders]) -> Sales:
+    every = list(days)
+    return Sales(
+        orders=sum(day.orders for day in every),
+        seen_by_pixel=sum(day.seen_by_pixel for day in every),
+        subtotal=sum((day.subtotal for day in every), Decimal(0)),
+    )

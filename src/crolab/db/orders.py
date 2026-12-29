@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
-from datetime import date, datetime
-from decimal import Decimal
+from dataclasses import asdict
+from datetime import datetime
 from operator import attrgetter
 
 from psycopg import Connection
 from psycopg.rows import class_row
 
 from crolab.contracts import Order
+from crolab.core.counts import DayOfOrders
 from crolab.core.periods import Period
 
 _UPSERT = """
@@ -48,17 +48,6 @@ def save_orders(connection: Connection, orders: Sequence[Order]) -> None:
 def newest_update(connection: Connection) -> datetime | None:
     row = connection.execute("SELECT max(updated_at) FROM orders").fetchone()
     return row[0] if row else None
-
-
-@dataclass(frozen=True, slots=True)
-class DayOfOrders:
-    """What Shopify took on one day, and how many of these orders the pixel has seen too."""
-
-    day: date
-    orders: int
-    seen_by_pixel: int
-    subtotal: Decimal
-    delivery: Decimal
 
 
 def count_orders(connection: Connection, period: Period) -> list[DayOfOrders]:
