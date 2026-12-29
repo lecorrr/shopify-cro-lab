@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "fields.html" import field %}
+{% block now %}information{% endblock %}
+{% block form %}
+  {% set to = checkout.address %}
+  <h1>Contact</h1>
+  <p>{{ checkout.email }}</p>
+  <h2>Delivery address</h2>
+  <form method="post">
+    <label>Country
+      <select name="country" autocomplete="country" required>
+        <option value="">Choose a country</option>
+        {% for code, country in countries.items() %}
+          <option value="{{ code }}"{% if to and to.country == code %} selected{% endif %}>{{ country.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {{ field("first_name", "First name", value=to.first_name if to else "", autocomplete="given-name", half=True) }}
+    {{ field("last_name", "Last name", value=to.last_name if to else "", autocomplete="family-name", half=True) }}
+    {{ field("street", "Street and number", value=to.street if to else "", autocomplete="address-line1") }}
+    {{ field("postal_code", "Postal code", value=to.postal_code if to else "", autocomplete="postal-code", half=True) }}
+    {{ field("city", "City", value=to.city if to else "", autocomplete="address-level2", half=True) }}
+    <button>Continue to shipping</button>
+  </form>
+{% endblock %}

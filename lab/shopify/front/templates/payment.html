@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "fields.html" import field %}
+{% block now %}payment{% endblock %}
+{% block form %}
+  <h1>Payment</h1>
+  <p class="note">This is a test shop. Card number 1 pays, 2 is declined, and 3 breaks the payment provider.</p>
+  <form method="post">
+    <fieldset>
+      <legend>Credit card</legend>
+      {{ field("number", "Card number", autocomplete="cc-number") }}
+      {{ field("name", "Name on card", autocomplete="cc-name") }}
+      {{ field("expiry", "Expiration date (MM / YY)", autocomplete="cc-exp", half=True) }}
+      {{ field("security_code", "Security code", autocomplete="cc-csc", half=True) }}
+    </fieldset>
+    <button>Pay {{ checkout.total | money }}</button>
+  </form>
+{% endblock %}

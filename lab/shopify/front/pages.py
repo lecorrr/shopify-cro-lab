@@ -13,6 +13,7 @@ from starlette.datastructures import FormData
 
 from lab.shopify.catalogue import BY_HANDLE, BY_VARIANT, PRODUCTS
 from lab.shopify.front import events
+from lab.shopify.front.checkout import Checkout
 from lab.shopify.front.drops import ALL, PAGES, cart_drop, collection_drop, product_drop
 from lab.shopify.front.events import Event
 from lab.shopify.front.head import head
@@ -135,10 +136,16 @@ def cart_pages(front: ShopFront) -> APIRouter:
 
     @router.post("/cart")
     async def update(request: Request) -> Response:
+        """Both buttons of the cart. The browser sends the name of the one that was pressed."""
         async with request.form() as form:
             lines = _as_written(front.cart_of(request), form)
+            wants_to_pay = "checkout" in form
         store.save_cart(request.cookies.get(CART, ""), lines)
-        return back_to("/cart")
+        if not wants_to_pay or not lines:
+            return back_to("/cart")
+        token = uuid4().hex
+        store.save_checkout(token, Checkout(lines=lines).model_dump_json())
+        return back_to(f"/checkouts/{token}")
 
     return router
 

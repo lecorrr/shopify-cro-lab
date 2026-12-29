@@ -1,0 +1,5 @@
+{% macro field(name, label, kind="text", value="", autocomplete="off", half=False) %}
+  <label{% if half %} class="half"{% endif %}>{{ label }}
+    <input name="{{ name }}" type="{{ kind }}" value="{{ value }}" autocomplete="{{ autocomplete }}" required>
+  </label>
+{% endmacro %}

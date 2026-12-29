@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block now %}shipping{% endblock %}
+{% block form %}
+  {% set price = checkout.delivery_price %}
+  <h1>Shipping</h1>
+  <form method="post">
+    <label class="option">
+      <input type="radio" name="option" value="standard" checked>
+      <span>Standard, one to five working days</span>
+      <strong>{{ price | money if price else "Free" }}</strong>
+    </label>
+    <button>Continue to payment</button>
+  </form>
+{% endblock %}

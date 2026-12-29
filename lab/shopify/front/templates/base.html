@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Checkout{% endblock %} | Hangwell</title>
+    <link rel="stylesheet" href="/cdn/shopifycloud/checkout.css">
+    {{ head | safe }}
+  </head>
+  <body>
+    <main>
+      <a class="sign" href="/">Hangwell</a>
+      {% block steps %}
+        <ol class="steps">
+          {% for name, step in [("Information", "information"), ("Shipping", "shipping"), ("Payment", "payment")] %}
+            <li>
+              {% if checkout.is_open(step) and self.now() != step %}
+                <a href="/checkouts/{{ token }}/{{ step }}">{{ name }}</a>
+              {% else %}
+                <span{% if self.now() == step %} aria-current="step"{% endif %}>{{ name }}</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      {% endblock %}
+      {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+      {% block form %}{% endblock %}
+      <p class="small">Hangwell is an invented shop. Nothing here can be bought.</p>
+    </main>
+    <aside aria-label="Your order">
+      <ul>
+        {% for line, product, variant in lines %}
+          <li>
+            <img src="/cdn/shop/files/{{ product.handle }}.jpg?width=128" width="50" height="70" alt="">
+            <span>{{ line.quantity }} × {{ product.title }}<small>{{ variant.title }}</small></span>
+            <span>{{ (variant.price * line.quantity) | money }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      <dl>
+        <dt>Subtotal</dt><dd>{{ checkout.goods | money }}</dd>
+        <dt>Shipping</dt>
+        <dd>
+          {%- if checkout.delivery is none %}{{ "Calculated at the next step" if checkout.address else "Enter your address" }}
+          {%- elif checkout.delivery %}{{ checkout.delivery | money }}
+          {%- else %}Free{% endif -%}
+        </dd>
+        <dt class="total">Total</dt><dd class="total">{{ checkout.total | money }}</dd>
+      </dl>
+      <p class="small">Including {{ checkout.vat | money }} VAT</p>
+    </aside>
+  </body>
+</html>

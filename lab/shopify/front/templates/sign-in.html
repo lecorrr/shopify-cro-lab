@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "fields.html" import field %}
+{% block title %}Sign in{% endblock %}
+{% block now %}sign-in{% endblock %}
+{% block steps %}{% endblock %}
+{% block form %}
+  {% if checkout.email %}
+    <h1>Enter the code</h1>
+    <p>We have sent it to {{ checkout.email }}.</p>
+    <p class="note">This shop sends no e-mail. The code is <strong>{{ checkout.code }}</strong>.</p>
+    <form method="post" action="/checkouts/{{ token }}/code">
+      {{ field("code", "Six-digit code", autocomplete="one-time-code") }}
+      <button>Continue</button>
+    </form>
+  {% else %}
+    <h1>Sign in or create an account</h1>
+    <p>You need an account to check out. We will send you a code.</p>
+    <form method="post" action="/checkouts/{{ token }}/sign-in">
+      {{ field("email", "E-mail address", "email", autocomplete="email") }}
+      <button>Continue</button>
+    </form>
+  {% endif %}
+{% endblock %}

@@ -29,7 +29,9 @@ def test_a_page_opens(customer: Customer, path: str, text: str) -> None:
     assert text in page.text
 
 
-@pytest.mark.parametrize("path", ["/products/mona-lisa", "/collections/cats", "/pages/jobs", "/x"])
+@pytest.mark.parametrize(
+    "path", ["/products/mona-lisa", "/collections/cats", "/pages/jobs", "/checkouts/none", "/x"]
+)
 def test_what_is_not_there_is_an_empty_wall(customer: Customer, path: str) -> None:
     page = customer.open(path)
     assert page.status_code == 404
@@ -57,6 +59,12 @@ def test_what_is_sold_out_cannot_be_bought(customer: Customer) -> None:
     page = customer.open("/products/low-tide")
     assert 'name="add" disabled' in page.text
     assert customer.add(LOW_TIDE_SOLD_OUT).status_code == 422
+
+
+def test_a_cart_that_another_window_has_changed_is_not_checked_out(customer: Customer) -> None:
+    customer.add()
+    customer.add(ECLIPSE_30 + 1)
+    assert customer.check_out(1).status_code == 400
 
 
 def test_the_pixel_hears_of_a_print_in_the_cart_once(customer: Customer) -> None:

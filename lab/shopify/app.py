@@ -1,19 +1,24 @@
-"""The stand-in for Shopify: the shop, and the Admin API behind it."""
+"""The stand-in for Shopify: the shop with its checkout, and the Admin API behind it."""
 
 from __future__ import annotations
 
+import secrets
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import DirectoryPath, FilePath, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from lab.shopify.admin import Bucket, admin_api
+from lab.shopify.front.checkout_pages import checkout_pages
 from lab.shopify.front.files import COLLECTOR, files
 from lab.shopify.front.pages import ShopFront, cart_pages, shop_pages
 from lab.shopify.front.theme import Page, Theme
-from lab.shopify.store import Store
+from lab.shopify.store import NewOrder, Store
 
 
 class Shop(BaseSettings):
@@ -27,7 +32,11 @@ class Shop(BaseSettings):
     collector_url: str = COLLECTOR
 
 
-def create_app(shop: Shop) -> FastAPI:
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def create_app(shop: Shop, now: Callable[[], datetime] = _now) -> FastAPI:
     app = FastAPI(title="Stand-in for Shopify", docs_url=None, redoc_url=None, openapi_url=None)
     token = shop.admin_token.get_secret_value()
     store = Store(shop.database)
@@ -35,8 +44,18 @@ def create_app(shop: Shop) -> FastAPI:
 
     app.include_router(admin_api(store, token, Bucket(20_000, 1_000)))
     app.include_router(files(shop.theme, shop.pictures, shop.pixel, shop.collector_url))
+    app.include_router(checkout_pages(store, now))
     app.include_router(cart_pages(front))
     app.include_router(shop_pages(front))
+
+    @app.post("/lab/orders", status_code=204)
+    def take_orders(
+        orders: list[NewOrder], x_shopify_access_token: Annotated[str, Header()] = ""
+    ) -> None:
+        """Eight weeks of orders at once, which no real shop can be given."""
+        if not secrets.compare_digest(x_shopify_access_token, token):
+            raise HTTPException(401)
+        store.add_orders(orders)
 
     @app.get("/health")
     def health() -> dict[str, str]:
