@@ -15,15 +15,19 @@ from crolab.shopify.admin import AdminApi
 LATE = timedelta(hours=1)
 
 
-def refresh(api: AdminApi, connection: Connection, first_of_all: datetime, now: datetime) -> int:
+def refresh(
+    api: AdminApi,
+    connection: Connection,
+    first_of_all: datetime,
+    now: datetime,
+    shown_since: datetime,
+) -> int:
     """How many orders were read, those of the last hour before the newest one again.
 
     Every page is saved before the next one is asked for, so a run that was stopped goes on where it
-    was.
+    was. Orders from before `shown_since` are left out by Shopify, and it does not say so.
     """
-    known = find_orders_read(connection)
-    if known is None or known.since > first_of_all:
-        known = OrdersRead(first_of_all, first_of_all, first_of_all)
+    known = _begin(find_orders_read(connection), first_of_all, shown_since)
     count = 0
     try:
         for orders in api.orders_changed_since(max(known.since, known.newest_change - LATE)):
@@ -42,3 +46,11 @@ def refresh(api: AdminApi, connection: Connection, first_of_all: datetime, now: 
     complete_until = max(known.complete_until, now - LATE)
     note_orders_read(connection, replace(known, complete_until=complete_until))
     return count
+
+
+def _begin(known: OrdersRead | None, first_of_all: datetime, shown_since: datetime) -> OrdersRead:
+    """Where the last run stopped, or anew if some of the orders since then are no longer shown."""
+    since = max(first_of_all, shown_since)
+    if known and known.since <= since and known.known_until >= shown_since:
+        return known
+    return OrdersRead(since, newest_change=since, complete_until=since)

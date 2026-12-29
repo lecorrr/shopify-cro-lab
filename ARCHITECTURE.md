@@ -76,6 +76,7 @@ from it, and the pipeline fails if the two differ.
 | Shopify retires the version of the API | It would go on with another one and say so only in a header. The desk reads the header and stops | `test_admin.py` |
 | Shopify sends an order that the desk cannot use | The run stops, and names the order and the field. The orders before it are saved | `test_admin.py` |
 | `crolab refresh` is killed, or stops | Each page of orders is saved together with how far it goes, and the next run goes on from there. Only one that came to its end notes that nothing is missing. Until then the page says that something may be | `test_refresh.py`, `test_report.py`, `make drill` |
+| The first refresh comes so late that Shopify no longer shows the first orders, or the desk has slept for more than 60 days | The desk notes from when on it knows the orders, and the page says that some may be missing | `test_refresh.py`, `test_report.py` |
 | The baseline is moved to an earlier Monday | The orders are read again from the new beginning, and until then the page says the same | `test_refresh.py`, `test_report.py` |
 | Somebody reads the page during a refresh | They see visits and orders as both were when they asked. Nobody waits for anybody | `test_report.py` |
 | The database is killed | PostgreSQL recovers by itself. What was answered as saved is on the disk | `make drill` |

@@ -140,7 +140,7 @@ def test_the_desk_counts_what_really_happened(
     assert again["repeated"] == first["saved"] + first["repeated"]
 
     period = Period(MONDAY, 8)
-    refresh(AdminApi(client), connection, period.start, NOW)
+    refresh(AdminApi(client), connection, period.start, NOW, NOW - timedelta(days=60))
     truth = count(everybody(), MONDAY, SUNDAY)
     figures = compare(connection, period, truth)
     assert [figure for figure in figures if not figure.is_equal] == []

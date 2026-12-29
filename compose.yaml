@@ -97,6 +97,8 @@ services:
       <<: *desk-settings
       CROLAB_SHOP_URL: http://shop:8940
       CROLAB_ADMIN_TOKEN: ${SHOPIFY_ADMIN_TOKEN}
+      # The stand-in shows all orders, and Shopify those of 60 days.
+      CROLAB_OLDEST_ORDER_DAYS: "3650"
     depends_on: &both
       desk: { condition: service_healthy }
       shop: { condition: service_healthy }

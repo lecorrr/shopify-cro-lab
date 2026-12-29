@@ -11,7 +11,7 @@ as what it was copied from. So here is what the code takes for granted, and wher
 | The query for the orders, its fields and its types | The schema of the Admin API 2026-10, from the package `@shopify/dev-mcp`. `make schema` downloads it again and cuts out what is used |
 | `checkoutToken` is there to tie an order to the events of a pixel | The same schema |
 | `subtotalPriceSet` is after discounts and before returns, with tax if the prices have it | The same schema |
-| An app reads the orders of the last 60 days, unless it is allowed `read_all_orders` | The same schema. The eight weeks of the baseline are 56 days |
+| An app is shown the orders of the last 60 days, unless it is allowed `read_all_orders`. The eight weeks of the baseline are 56 days | [Access scopes](https://shopify.dev/docs/api/usage/access-scopes) |
 | A query may cost 1,000 points, and what a shop gets back every second depends on its plan | [API limits](https://shopify.dev/docs/api/usage/limits). The desk takes the numbers from the answer |
 | Most internal errors come with the status 200 and the code `INTERNAL_SERVER_ERROR` | [Admin API, errors](https://shopify.dev/docs/api/admin-graphql) |
 | Shopify answers for a retired version of the API with the oldest one it still has, and names it in `X-Shopify-API-Version` | [API versioning](https://shopify.dev/docs/api/usage/versioning) |
@@ -38,6 +38,8 @@ Part 5 runs on a development store and settles these.
 |---|---|
 | Whoever agrees to be counted is told the events of the page they are on as well, and not only those of the next | The way to the shop would be missing for everybody who agrees on the first page |
 | `payment_info_submitted` comes when somebody presses the button to pay, also where the bank takes over | The last two steps would say something else |
+| Orders older than 60 days are left out without an error | The refresh would stop, with the message of the error |
+| An order that is cancelled when it is older than that still counts, because the desk is not told | The desk would hear of it, and count right |
 | No pixel runs on the page for signing in, and `checkout_started` comes after it | Customers who leave there would show one step later |
 
 ## What the stand-in does not do

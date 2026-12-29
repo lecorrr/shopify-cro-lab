@@ -21,7 +21,7 @@ class Desk(BaseSettings):
     database_url: SecretStr
     shop_name: str
     baseline_from: date
-    # Shopify lets an app read the orders of 60 days, unless it asks for more.
+    # The orders of eight weeks can be read by any app, see oldest_order_days.
     baseline_weeks: Annotated[int, Field(ge=2, le=16)] = 8
     # Whatever the pixel could not send, it tries again on the next page, which may be days later.
     oldest_hit_days: Annotated[int, Field(ge=1)] = 7
@@ -43,6 +43,8 @@ class ShopifyAccess(BaseSettings):
 
     shop_url: str
     admin_token: SecretStr
+    # An app is shown the orders of 60 days, unless Shopify has allowed it to read all of them.
+    oldest_order_days: Annotated[int, Field(ge=1)] = 60
 
 
 class Owner(BaseSettings):

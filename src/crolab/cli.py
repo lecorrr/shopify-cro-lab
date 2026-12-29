@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from importlib.metadata import version
 
 import httpx2
@@ -50,7 +50,8 @@ def serve(host: str = "127.0.0.1", port: int = 8941) -> None:
 @app.command()
 def refresh() -> None:
     """Read new and changed orders from Shopify, and put the hits together to visits."""
-    desk, access = _read(Desk), _read(ShopifyAccess)
+    desk, access, now = _read(Desk), _read(ShopifyAccess), datetime.now(UTC)
+    shown_since = now - timedelta(days=access.oldest_order_days)
     with (
         httpx2.Client(
             base_url=access.shop_url,
@@ -60,9 +61,7 @@ def refresh() -> None:
         psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection,
     ):
         try:
-            read = refresh_desk(
-                AdminApi(client), connection, desk.baseline.start, datetime.now(UTC)
-            )
+            read = refresh_desk(AdminApi(client), connection, desk.baseline.start, now, shown_since)
         except ShopifyError as error:
             raise _stop(str(error)) from None
     print(f"{read:,} orders read, visits are up to date")

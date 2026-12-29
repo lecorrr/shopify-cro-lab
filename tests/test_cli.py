@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
+from datetime import datetime, timedelta
+
 import pytest
+from psycopg import Connection
 from typer.testing import CliRunner
 
 from crolab.cli import app
+from crolab.contracts import Order
+from crolab.db.orders import find_orders_read
 from tests.conftest import Database
 
 MONDAY = "2026-09-07"
@@ -31,21 +37,43 @@ def test_a_setting_that_is_wrong_is_named(changes: dict[str, str], message: str)
     assert "secret" not in output
 
 
-@pytest.mark.integration
-def test_without_shopify_the_refresh_says_so(
-    database: Database, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr("crolab.shopify.admin.ATTEMPTS", 1)
-    code, output = run(
+def refresh(database: Database, **more: str) -> tuple[int, str]:
+    return run(
         "refresh",
         CROLAB_DATABASE_URL=database.program,
         CROLAB_SHOP_NAME="Hangwell",
         CROLAB_BASELINE_FROM=MONDAY,
         CROLAB_SHOP_URL="http://127.0.0.1:9",
         CROLAB_ADMIN_TOKEN="shpat_test",
+        **more,
     )
+
+
+@pytest.mark.integration
+def test_without_shopify_the_refresh_says_so(
+    database: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("crolab.shopify.admin.ATTEMPTS", 1)
+    code, output = refresh(database)
     assert code == 2
     assert "no answer from Shopify after 1 attempts, last: ConnectError" in output
+
+
+@pytest.mark.integration
+def test_the_refresh_is_told_how_old_the_orders_are_that_shopify_shows(
+    database: Database, connection: Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def nothing(_api: object, _moment: datetime) -> Iterator[list[Order]]:
+        return iter(())
+
+    monkeypatch.setattr("crolab.shopify.admin.AdminApi.orders_changed_since", nothing)
+    assert refresh(database, CROLAB_OLDEST_ORDER_DAYS="7") == (
+        0,
+        "0 orders read, visits are up to date\n",
+    )
+    known = find_orders_read(connection)
+    assert known is not None
+    assert known.complete_until - known.since == timedelta(days=7) - timedelta(hours=1)
 
 
 @pytest.mark.integration
