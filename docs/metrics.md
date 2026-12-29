@@ -69,8 +69,11 @@ Behind every rate stands where the true one lies, 95 times out of 100, by Wilson
 one says "exactly 0 %" when none of 30 visits bought.
 
 A report compares about 25 pairs of rates. At 95 % one of them would differ by chance alone. So it
-speaks of a difference only from **3.29 standard errors** on, which chance reaches once in a thousand
-times. The price: a real but small difference is not mentioned. In the baseline of Hangwell that
+speaks of a difference only if chance makes one like it **once in a thousand times**, to one side or
+the other. Whether a group goes on less often than others is Fisher's exact test, which holds for four
+visits as well as for forty thousand. Whether the shop has changed takes 3.29 standard errors.
+
+The price: a real but small difference is not mentioned. In the baseline of Hangwell that
 happens to Belgium. One in ten cannot pay there, and the 323 visits that got so far are too few to
 show it.
 
@@ -79,6 +82,9 @@ show it.
 "+32 % orders at most" for a step where phones fall behind computers is
 
     share of the orders that come from phones × (rate of computers ÷ rate of phones − 1)
+
+As long as none of them has ordered, the others have to say how many of those who got to the step
+would.
 
 This is a ceiling and not a forecast. People on a phone may be less ready to buy for reasons that no
 shop can mend, and whoever is won at one step can still leave at the next. It is made for ranking.

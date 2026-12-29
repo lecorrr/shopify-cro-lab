@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import sqrt
+from math import exp, lgamma, sqrt
 
 # For 95 %.
 _Z = 1.959963984540054
 # A report compares some 25 pairs of rates. At 95 % one of them would differ by chance alone, so it
-# speaks of a difference only from here on, which chance reaches once in a thousand times.
+# speaks only of a difference that chance makes once in a thousand times, to one side or the other.
+RARE = 0.001
+# The same in standard errors.
 BEYOND_CHANCE = 3.29
 
 
@@ -48,13 +50,28 @@ class Rate:
         return low, high
 
 
-def distance(one: Rate, other: Rate) -> float:
-    """How far `one` is above `other`, in standard errors of the difference.
+def is_lower(some: Rate, others: Rate) -> bool:
+    """By more than chance."""
+    return 2 * chance_of_so_few(some, others) < RARE
 
-    0 if they are the same, or if one of them has nobody to ask.
+
+def chance_of_so_few(some: Rate, others: Rate) -> float:
+    """How often `some` would be so few or fewer, if only chance told them from the others.
+
+    This is Fisher's exact test. The usual one, with standard errors, needs many visits: it calls
+    one of four too few where nine of ten go on, and that happens once in 270 times.
     """
-    if not one.whole or not other.whole:
-        return 0.0
-    together = (one.part + other.part) / (one.whole + other.whole)
-    error = sqrt(together * (1 - together) * (1 / one.whole + 1 / other.whole))
-    return (one.part / one.whole - other.part / other.whole) / error if error else 0.0
+    both = some.part + others.part
+    all_ways = _log_ways(some.whole + others.whole, both)
+    total = 0.0
+    for few in range(some.part, max(0, both - others.whole) - 1, -1):
+        chance = exp(_log_ways(some.whole, few) + _log_ways(others.whole, both - few) - all_ways)
+        total += chance
+        if chance < total * 1e-12:
+            break  # From the most likely number down, every chance is smaller than the last one.
+    return total
+
+
+def _log_ways(whole: int, part: int) -> float:
+    """To choose so many of them."""
+    return lgamma(whole + 1) - lgamma(part + 1) - lgamma(whole - part + 1)

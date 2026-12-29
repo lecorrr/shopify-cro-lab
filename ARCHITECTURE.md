@@ -100,7 +100,7 @@ from it, and the pipeline fails if the two differ.
 | All visits are built anew with every refresh | A late hit can join two visits. Anything smarter has to find out which ones | It grows with every hit that was ever sent. Beyond some ten million it has to go day by day |
 | Step and channel are worked out when a hit arrives | The rules are in Python, tested without a database, and exist once | If a rule changes, old hits have to be worked out again by a migration |
 | The report has no script | It opens from a mail, prints, and needs no permission from a browser | Nothing can be filtered. The counts are in tables behind every figure |
-| A difference counts from 3.29 standard errors on | About 25 comparisons in every report | Small differences are not mentioned |
+| A difference counts only if chance makes one like it once in a thousand times | About 25 comparisons in every report | Small differences are not mentioned |
 | The program signs in as a user that cannot change tables | Whoever gets in through the collector cannot get further | A second password, and migrations in a container of their own |
 | The stand-in renders the theme itself, with a Liquid library for Python | `shopify theme dev` needs an account, and nobody could try this without one | It knows only what this theme uses, and stops at anything else |
 | What really happened is counted by other code, from the customers and not from their hits | If both agree, one would have to make the mistake of the other | The rules for a visit are written twice |

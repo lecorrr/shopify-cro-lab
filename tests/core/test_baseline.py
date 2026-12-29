@@ -97,9 +97,36 @@ def test_a_country_is_held_against_all_the_others() -> None:
     assert [each.more_orders for each in baseline.opportunities] == pytest.approx(of_1490_orders)
 
 
-def test_nothing_is_promised_where_nobody_goes_on_at_all() -> None:
-    computers = visits(500, Step.ORDER, device=Device.COMPUTER)
+def test_where_nobody_goes_on_is_a_place_to_look_too() -> None:
+    """Nobody of them has ordered, so it takes the others to say how many would."""
+    baseline = build(
+        visits(1000),
+        visits(500, device=Device.COMPUTER),
+        visits(300, Step.PRODUCT, device=Device.COMPUTER),
+        visits(200, Step.ORDER, device=Device.COMPUTER),
+    )
+    (found,) = baseline.opportunities
+    assert (found.group, found.lag) == (
+        Device.PHONE,
+        Lag(Step.PRODUCT, Rate(0, 1000), Rate(500, 1000)),
+    )
+    # 500 more who look at a product, and 200 of 500 of them order: as many as there are.
+    assert found.more_orders == pytest.approx(1)
+
+
+def test_without_any_order_nobody_can_say_what_a_place_would_bring() -> None:
+    computers = visits(500, Step.PRODUCT, device=Device.COMPUTER)
     assert build(visits(1000), visits(500, device=Device.COMPUTER), computers).opportunities == []
+
+
+def test_a_handful_of_visits_is_not_a_place_to_look() -> None:
+    baseline = build(
+        visits(1000, Step.DETAILS, country="NL"),
+        visits(9000, Step.ORDER, country="NL"),
+        visits(3, Step.DETAILS, country="LU"),
+        visits(1, Step.ORDER, country="LU"),
+    )
+    assert baseline.opportunities == []
 
 
 def test_the_largest_opportunity_comes_first() -> None:

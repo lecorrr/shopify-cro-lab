@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 
 from crolab.contracts import Device
@@ -11,7 +11,7 @@ from crolab.core.counts import DayOfOrders, Sales, VisitCount, funnel_of, funnel
 from crolab.core.funnel import NOBODY, Funnel, Step, add_up
 from crolab.core.mix import Movement, explain
 from crolab.core.periods import Period
-from crolab.core.rates import BEYOND_CHANCE, Rate, distance
+from crolab.core.rates import Rate, is_lower
 
 # A country is known from the moment somebody gives an address.
 STEPS_WITH_A_COUNTRY = (Step.DELIVERY, Step.PAYMENT, Step.ORDER)
@@ -31,10 +31,6 @@ class Lag:
     step: Step
     rate: Rate
     others: Rate
-
-    @property
-    def ratio(self) -> float:
-        return (self.rate.part * self.others.whole) / (self.rate.whole * self.others.part)
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,21 +71,31 @@ class Baseline:
         """The largest first. Phones are held against computers, a country against all others."""
         phone = self.devices.get(Device.PHONE, NOBODY)
         computer = self.devices.get(Device.COMPUTER, NOBODY)
-        found = self._to_be_had(Device.PHONE, phone, find_lags(phone, computer, list(Step)[1:]))
+        found = [*self._places(Device.PHONE, phone, computer, list(Step)[1:])]
         for country, funnel in self.countries.items():
             others = add_up(other for name, other in self.countries.items() if name != country)
-            lags = find_lags(funnel, others, STEPS_WITH_A_COUNTRY)
-            found += self._to_be_had(country, funnel, lags)
+            found += self._places(country, funnel, others, STEPS_WITH_A_COUNTRY)
         return sorted(found, key=lambda each: each.more_orders, reverse=True)
 
-    def _to_be_had(self, group: Device | str, funnel: Funnel, lags: list[Lag]) -> list[Opportunity]:
-        of_all = Rate(funnel.reached(Step.ORDER), self.whole.funnel.reached(Step.ORDER)).value or 0
-        return [Opportunity(group, lag, of_all * (1 / lag.ratio - 1)) for lag in lags if lag.ratio]
+    def _places(
+        self, group: Device | str, some: Funnel, others: Funnel, steps: Iterable[Step]
+    ) -> Iterator[Opportunity]:
+        orders = some.reached(Step.ORDER)
+        # As long as none of them has ordered, the others have to say how many of those who got to a
+        # step order in the end.
+        known = some if orders else others
+        if not known.reached(Step.ORDER):
+            return
+        for lag in find_lags(some, others, steps):
+            would_get_there = lag.rate.whole * lag.others.part / lag.others.whole
+            would_order = would_get_there * known.reached(Step.ORDER) / known.reached(lag.step)
+            more = (would_order - orders) / self.whole.funnel.reached(Step.ORDER)
+            yield Opportunity(group, lag, more)
 
 
 def find_lags(some: Funnel, others: Funnel, steps: Iterable[Step]) -> list[Lag]:
     compared = [Lag(step, some.went_on(step), others.went_on(step)) for step in steps]
-    return [lag for lag in compared if distance(lag.rate, lag.others) < -BEYOND_CHANCE]
+    return [lag for lag in compared if is_lower(lag.rate, lag.others)]
 
 
 def build_baseline(period: Period, visits: list[VisitCount], days: list[DayOfOrders]) -> Baseline:

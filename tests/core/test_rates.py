@@ -1,11 +1,16 @@
+from math import comb
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from crolab.core.rates import Rate, distance
+from crolab.core.rates import Rate, chance_of_so_few, is_lower
 
 counts = st.integers(1, 100_000).flatmap(
     lambda whole: st.tuples(st.integers(0, whole), st.just(whole))
+)
+rates = st.integers(0, 400).flatmap(
+    lambda whole: st.builds(Rate, st.integers(0, whole), st.just(whole))
 )
 
 
@@ -55,21 +60,34 @@ def test_ten_times_the_visits_make_the_interval_narrower() -> None:
     assert many[1] - many[0] < (few[1] - few[0]) / 3
 
 
-def test_the_distance_of_two_rates_is_counted_in_standard_errors() -> None:
-    # Worked by hand: 12 % and 18 % are 15 % together, so the error is sqrt(.15 * .85 * 2 / 1000).
-    assert distance(Rate(120, 1000), Rate(180, 1000)) == pytest.approx(-3.757, abs=1e-3)
-    assert distance(Rate(180, 1000), Rate(120, 1000)) == pytest.approx(3.757, abs=1e-3)
-    assert distance(Rate(12, 100), Rate(180, 1000)) == pytest.approx(-1.507, abs=1e-3)
+@given(rates, rates)
+def test_the_chance_of_so_few_is_fishers(some: Rate, others: Rate) -> None:
+    both = some.part + others.part
+    ways = sum(
+        comb(some.whole, few) * comb(others.whole, both - few) for few in range(some.part + 1)
+    )
+    exact = ways / comb(some.whole + others.whole, both)
+    assert chance_of_so_few(some, others) == pytest.approx(exact, rel=1e-6)
 
 
 @pytest.mark.parametrize(
-    ("one", "other"),
+    ("some", "others", "expected"),
     [
-        (Rate(0, 0), Rate(5, 10)),
-        (Rate(5, 10), Rate(0, 0)),
-        (Rate(0, 10), Rate(0, 20)),
-        (Rate(10, 10), Rate(20, 20)),
+        # Of many visits, from 3.29 standard errors on. Worked by hand: these are 3.25 and 3.37.
+        (Rate(490, 10_000), Rate(594, 10_000), False),
+        (Rate(488, 10_000), Rate(596, 10_000), True),
+        (Rate(596, 10_000), Rate(488, 10_000), False),
+        # By that rule one of four would be too few here as well. It happens once in 270 times.
+        (Rate(1, 4), Rate(9_000, 10_000), False),
+        (Rate(0, 3), Rate(9_000, 10_000), False),
+        (Rate(0, 4), Rate(9_000, 10_000), True),
+        (Rate(0, 60), Rate(54, 60), True),
+        # So far apart that a computer takes the chance of exactly so many for zero.
+        (Rate(9_000, 10_000), Rate(1_000, 10_000), False),
+        (Rate(1_000, 10_000), Rate(9_000, 10_000), True),
+        (Rate(0, 0), Rate(3, 4), False),
+        (Rate(0, 4), Rate(0, 0), False),
     ],
 )
-def test_nobody_and_the_same_are_not_apart(one: Rate, other: Rate) -> None:
-    assert distance(one, other) == 0
+def test_lower_means_by_more_than_chance(some: Rate, others: Rate, expected: bool) -> None:
+    assert is_lower(some, others) is expected
