@@ -128,7 +128,10 @@ include_external_packages = true
 name = "The core has no files, network, database or web in it"
 type = "forbidden"
 source_modules = ["crolab.core", "crolab.contracts"]
-forbidden_modules = ["alembic", "fastapi", "httpx2", "jinja2", "psycopg", "sqlalchemy", "typer"]
+forbidden_modules = [
+    "alembic", "fastapi", "httpx2", "jinja2", "psycopg", "sqlalchemy", "starlette", "typer",
+    "asyncio", "http", "io", "os", "pathlib", "shutil", "socket", "sqlite3", "subprocess", "urllib",
+]
 
 [[tool.importlinter.contracts]]
 name = "The desk knows nothing of the stand-in, and cannot look up what really happened"
