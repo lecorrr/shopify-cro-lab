@@ -6,7 +6,7 @@ import json
 import sqlite3
 from collections.abc import Iterable, Iterator
 from contextlib import closing, contextmanager
-from dataclasses import astuple, dataclass
+from dataclasses import asdict, astuple, dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -35,6 +35,14 @@ CREATE INDEX IF NOT EXISTS orders_by_update ON orders (updated_at, id);
 def stamp(moment: datetime) -> str:
     """As Shopify writes it: in UTC and in whole seconds."""
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+@dataclass(frozen=True, slots=True)
+class Line:
+    """Some of one variant, in a cart or in a checkout."""
+
+    variant: int
+    quantity: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,34 +112,28 @@ class Store:
             ).fetchone()
         return _stored(row) if row else None
 
-    def load_cart(self, token: str) -> list[dict[str, int]]:
-        lines: list[dict[str, int]] = self._load("carts", "lines", token) or []
-        return lines
+    def load_cart(self, token: str) -> list[Line]:
+        lines = self._load("SELECT lines FROM carts WHERE token = ?", token)
+        return [Line(**line) for line in json.loads(lines or "[]")]
 
-    def save_cart(self, token: str, lines: list[dict[str, int]]) -> None:
-        self._save("carts", token, lines)
+    def save_cart(self, token: str, lines: Iterable[Line]) -> None:
+        written = json.dumps([asdict(line) for line in lines])
+        self._save("INSERT OR REPLACE INTO carts VALUES (?, ?)", token, written)
 
-    def load_checkout(self, token: str) -> dict[str, Any] | None:
-        state: dict[str, Any] | None = self._load("checkouts", "state", token)
-        return state
+    def load_checkout(self, token: str) -> str | None:
+        return self._load("SELECT state FROM checkouts WHERE token = ?", token)
 
-    def save_checkout(self, token: str, state: dict[str, Any]) -> None:
-        self._save("checkouts", token, state)
+    def save_checkout(self, token: str, state: str) -> None:
+        self._save("INSERT OR REPLACE INTO checkouts VALUES (?, ?)", token, state)
 
-    def _load(self, table: str, column: str, token: str) -> Any:
+    def _load(self, query: str, token: str) -> str | None:
         with self._open() as database:
-            row = database.execute(
-                f"SELECT {column} FROM {table} WHERE token = ?",  # noqa: S608 - names from above
-                (token,),
-            ).fetchone()
-        return json.loads(row[0]) if row else None
+            row = database.execute(query, (token,)).fetchone()
+        return row[0] if row else None
 
-    def _save(self, table: str, token: str, value: Any) -> None:
+    def _save(self, query: str, token: str, value: str) -> None:
         with self._open() as database:
-            database.execute(
-                f"INSERT OR REPLACE INTO {table} VALUES (?, ?)",  # noqa: S608 - names from above
-                (token, json.dumps(value)),
-            )
+            database.execute(query, (token, value))
 
 
 def _stored(row: tuple[Any, ...]) -> StoredOrder:
