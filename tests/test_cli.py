@@ -46,3 +46,17 @@ def test_without_shopify_the_refresh_says_so(
     )
     assert code == 2
     assert "no answer from Shopify after 1 attempts, last: ConnectError" in output
+
+
+@pytest.mark.integration
+def test_the_report_is_printed_and_nothing_else_with_it(database: Database) -> None:
+    code, output = run(
+        "report",
+        CROLAB_DATABASE_URL=database.program,
+        CROLAB_SHOP_NAME="Hangwell",
+        CROLAB_BASELINE_FROM=MONDAY,
+    )
+    assert code == 0
+    assert output.startswith("<!doctype html>")
+    assert output.endswith("</html>\n")
+    assert "Baseline of Hangwell, 7 September to 1 November 2026" in output

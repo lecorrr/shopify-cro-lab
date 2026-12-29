@@ -17,6 +17,7 @@ from crolab.db.schema import migrate as migrate_schema
 from crolab.refresh import refresh as refresh_desk
 from crolab.shopify.admin import AdminApi, ShopifyError
 from crolab.web.app import create_app
+from crolab.web.render import load_report, render_report, standalone_style
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False, add_completion=False)
 
@@ -62,6 +63,14 @@ def refresh() -> None:
         except ShopifyError as error:
             raise _stop(str(error)) from None
     print(f"{read} new or changed orders read, visits are up to date")
+
+
+@app.command()
+def report() -> None:
+    """Print the baseline as one HTML file that can be sent to the client."""
+    desk = _read(Desk)
+    with psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection:
+        typer.echo(render_report(load_report(connection, desk), style=standalone_style()))
 
 
 def _read[Settings: BaseSettings](settings: type[Settings]) -> Settings:
