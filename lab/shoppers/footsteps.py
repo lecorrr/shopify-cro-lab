@@ -204,7 +204,8 @@ def as_hit(footstep: Footstep, visit: Visit, random: Random) -> dict[str, object
         "at": footstep.at.astimezone(UTC).isoformat(timespec="milliseconds"),
         "visitor": visit.visitor.id,
         "device": visit.visitor.device,
-        "path": footstep.path,
+        # As the pixel does it: what stands behind this word could be a key.
+        "path": "/checkouts" if footstep.path.startswith("/checkouts/") else footstep.path,
         **footstep.told.details,
     }
     if footstep.is_on_first_page:

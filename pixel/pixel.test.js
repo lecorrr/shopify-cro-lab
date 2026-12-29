@@ -165,6 +165,27 @@ for (const [userAgent, device] of [
   });
 }
 
+for (const [pathname, sent] of [
+  ['/', '/'],
+  ['/cart', '/cart'],
+  ['/products/low-tide', '/products/low-tide'],
+  ['/collections/all/products/low-tide', '/collections/all/products/low-tide'],
+  ['/pages/about', '/pages/about'],
+  ['/nl', '/nl'],
+  ['/en-gb/products/low-tide', '/en-gb/products/low-tide'],
+  ['/en-gb/cart/c/Z2NwLWV1cm9wZQ', '/en-gb/cart'],
+  ['/checkouts/cn/Z2NwLWV1cm9wZQ/information', '/checkouts'],
+  ['/61234567890/orders/b1946ac92492d234', '/61234567890'],
+  ['/account/reset/7011234567/6b3c6f1d', '/account'],
+  ['/gift_cards/61234567890/b1946ac9', '/gift_cards'],
+]) {
+  test(`of the path ${pathname} the desk is told ${sent}`, async () => {
+    const page = openPage({ pathname });
+    await page.publish(...told('page_viewed'));
+    assert.equal(page.batches[0][0].path, sent);
+  });
+}
+
 for (const [referrer, site] of [
   ['https://www.google.com/search?q=mila+jansen', 'www.google.com'],
   ['https://hangwell.example/collections/all', null],

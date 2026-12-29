@@ -87,6 +87,7 @@ from it, and the pipeline fails if the two differ.
 | | A script in a path or a referrer | Every value is escaped, and the pages allow no script at all |
 | | Rewriting what is there | The user of the program can add hits, not change or delete them. The database enforces it |
 | People who work on the shop, to the pages | Anybody else reads them | They have no sign-in and listen on this machine only. See below |
+| The pixel to the desk | An address with a key in it: to a checkout, an order, or an account whose password was forgotten | It sends the whole path only of pages that everybody can open, and of all others the first word |
 | The desk to Shopify | The token leaks | It can read orders and nothing else. It is not in the image, in git or in a log. The query asks for no name and no address |
 | The desk to the client | The file holds too much | It holds sums, and no visitor and no order |
 

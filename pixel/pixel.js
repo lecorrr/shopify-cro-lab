@@ -7,6 +7,11 @@ const COLLECTOR = 'http://localhost:8941/collect';
 const STORAGE = 'crolab_unsent';
 const MOST_UNSENT = 100;
 
+// Everybody can open these pages. Behind any other first word there may be a key: to a checkout, to
+// an order, or to an account whose password was forgotten.
+const PUBLIC = new Set(['products', 'collections', 'pages', 'blogs', 'policies']);
+const LANGUAGE = /^[a-z]{2}(-[a-z]{2,4})?$/;
+
 /**
  * @import { Checkout, MoneyV2, PixelEvents, ProductVariant, StandardEvent } from '@shopify/web-pixels-extension'
  * @import { Hit } from './hit.d.ts'
@@ -85,6 +90,13 @@ function otherSite(referrer, own) {
   }
 }
 
+/** @param {string} path */
+function withoutKeys(path) {
+  const words = path.split('/');
+  const first = LANGUAGE.test(words[1] ?? '') ? 2 : 1;
+  return PUBLIC.has(words[first] ?? '') ? path : words.slice(0, first + 1).join('/');
+}
+
 /** @param {StandardEvent} event @param {Hit['name']} name @param {Details} details @returns {Hit} */
 function toHit(event, name, details) {
   const { document, navigator } = event.context;
@@ -95,7 +107,7 @@ function toHit(event, name, details) {
     at: event.timestamp,
     visitor: event.clientId,
     device: deviceOf(navigator.userAgent),
-    path: document.location.pathname,
+    path: withoutKeys(document.location.pathname),
     referrer: otherSite(document.referrer, document.location.hostname),
     utm_source: tags.get('utm_source'),
     utm_medium: tags.get('utm_medium'),
