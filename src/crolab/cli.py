@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 from importlib.metadata import version
 
 import httpx2
@@ -59,7 +60,9 @@ def refresh() -> None:
         psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection,
     ):
         try:
-            read = refresh_desk(AdminApi(client), connection, desk.baseline.start)
+            read = refresh_desk(
+                AdminApi(client), connection, desk.baseline.start, datetime.now(UTC)
+            )
         except ShopifyError as error:
             raise _stop(str(error)) from None
     print(f"{read:,} orders read, visits are up to date")

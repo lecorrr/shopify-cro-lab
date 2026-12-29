@@ -29,7 +29,7 @@ from tests.core.builders import build, orders, visits
 
 MONDAY = datetime(2026, 9, 7, tzinfo=UTC)
 AFTERWARDS = datetime(2026, 10, 6, tzinfo=UTC)
-ALL = OrdersRead(MONDAY, AFTERWARDS)
+ALL = OrdersRead(MONDAY, AFTERWARDS, AFTERWARDS)
 
 
 @dataclass
@@ -187,17 +187,31 @@ def test_the_two_sources_are_kept_apart(shop: Report) -> None:
 @pytest.mark.parametrize(
     ("known", "notice"),
     [
-        (None, "It does not know any."),
-        (OrdersRead(MONDAY, NOON), "from 7 September 2026, 00:00 UTC to 9 September 2026, 12:00"),
-        (OrdersRead(NOON, AFTERWARDS), "from 9 September 2026, 12:00 UTC to 6 October 2026, 00:00"),
+        (None, "The desk has not read any yet."),
+        # Two runs that did not come to their end. The second was already past the four weeks, and
+        # those of them that changed again after it are still to come.
+        (
+            OrdersRead(MONDAY, NOON, complete_until=MONDAY),
+            "between 7 September 2026, 00:00 UTC and 9 September 2026, 12:00 UTC.",
+        ),
+        (
+            OrdersRead(MONDAY, AFTERWARDS, complete_until=NOON),
+            "between 7 September 2026, 00:00 UTC and 6 October 2026, 00:00 UTC.",
+        ),
+        (
+            OrdersRead(NOON, NOON, complete_until=AFTERWARDS),
+            "between 9 September 2026, 12:00 UTC and 6 October 2026, 00:00 UTC.",
+        ),
         (ALL, None),
+        # Nobody ordered anything since.
+        (OrdersRead(MONDAY, NOON, complete_until=AFTERWARDS), None),
     ],
 )
 def test_a_page_without_all_of_its_orders_says_so(
     shop: Report, known: OrdersRead | None, notice: str | None
 ) -> None:
     text = read(render_report(Report("Hangwell", shop.baseline, known))).text
-    assert ("has not read all orders of these 4 weeks" in text) == (notice is not None)
+    assert ("Some orders of these 4 weeks may be missing." in text) == (notice is not None)
     assert notice is None or notice in text
 
 

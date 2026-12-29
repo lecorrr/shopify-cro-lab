@@ -29,6 +29,7 @@ from tests.conftest import Database
 from tests.shopify.orders import TOKEN
 
 MONDAY, SUNDAY = date(2026, 9, 7), date(2026, 11, 1)
+NOW = datetime(2026, 11, 3, tzinfo=UTC)
 EVENING = datetime(2026, 9, 9, 23, 20, tzinfo=UTC)
 CART = Told("cart_viewed", Reached.CART)
 PAID = Told("payment_info_submitted", Reached.PAYMENT, {"country": "NL"})
@@ -113,7 +114,7 @@ def desk_for(database: Database, oldest_hit_days: int) -> TestClient:
         baseline_from=MONDAY,
         oldest_hit_days=oldest_hit_days,
     )
-    return TestClient(create_app(settings, lambda: datetime(2026, 11, 3, tzinfo=UTC)))
+    return TestClient(create_app(settings, lambda: NOW))
 
 
 @pytest.mark.integration
@@ -139,7 +140,7 @@ def test_the_desk_counts_what_really_happened(
     assert again["repeated"] == first["saved"] + first["repeated"]
 
     period = Period(MONDAY, 8)
-    refresh(AdminApi(client), connection, period.start)
+    refresh(AdminApi(client), connection, period.start, NOW)
     truth = count(everybody(), MONDAY, SUNDAY)
     figures = compare(connection, period, truth)
     assert [figure for figure in figures if not figure.is_equal] == []

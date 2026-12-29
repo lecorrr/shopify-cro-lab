@@ -31,7 +31,7 @@ ORDER = {
     "delivery": "5.95",
     "currency": "'EUR'",
 }
-READ = {"since": "now()", "until": "now()"}
+READ = {"since": "now()", "newest_change": "now()", "complete_until": "now()"}
 BROKEN = {
     "hits_known_name": ("hits", {"name": "'clicked'"}),
     "hits_known_step": ("hits", {"step": "0"}),
@@ -42,7 +42,14 @@ BROKEN = {
     "orders_amounts_not_negative": ("orders", {"delivery": "-0.01"}),
     "orders_known_currency": ("orders", {"currency": "'euro'"}),
     "orders_read_is_one_row": ("orders_read", {"only_row": "false"}),
-    "orders_read_not_backwards": ("orders_read", {"until": "now() - interval '1 second'"}),
+    "orders_read_not_backwards": (
+        "orders_read",
+        {"newest_change": "now() - interval '1 second'"},
+    ),
+    "orders_complete_not_backwards": (
+        "orders_read",
+        {"complete_until": "now() - interval '1 second'"},
+    ),
 }
 
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import httpx2
@@ -11,14 +11,19 @@ import pytest
 from psycopg import Connection
 
 from crolab.contracts import Order
+from crolab.core.periods import Period
+from crolab.db.hits import count_visits, save_hits
 from crolab.db.orders import OrdersRead, find_orders_read
 from crolab.refresh import refresh
-from crolab.shopify.admin import AdminApi
+from crolab.shopify.admin import AdminApi, ShopifyError
 from lab.shopify.store import Store
+from tests.builders import hit
 from tests.killed import Killed, killed_after
 from tests.shopify.orders import MONDAY, client, new_order
 
 pytestmark = pytest.mark.integration
+
+FRIDAY = MONDAY + timedelta(days=4)
 
 
 class Dying(AdminApi):
@@ -32,25 +37,59 @@ class Dying(AdminApi):
         return killed_after(super().orders_changed_since(moment), self._pages)
 
 
+class Failing(AdminApi):
+    """Answers once, and then Shopify is down."""
+
+    def orders_changed_since(self, moment: datetime) -> Iterator[list[Order]]:
+        yield next(super().orders_changed_since(moment))
+        raise ShopifyError("no answer")
+
+
+def test_whoever_reads_to_the_end_knows_all_orders_until_then(
+    store: Store, connection: Connection
+) -> None:
+    """Also those of the days on which nobody has ordered anything."""
+    store.add_orders([new_order(1)])
+    assert refresh(AdminApi(client(store)), connection, MONDAY, FRIDAY) == 1
+    first = MONDAY + timedelta(minutes=1)
+    assert find_orders_read(connection) == OrdersRead(MONDAY, first, complete_until=FRIDAY)
+
+
 @pytest.mark.parametrize("pages", [1, 2, 3])
 def test_a_run_that_was_killed_goes_on_where_it_stopped(
     store: Store, connection: Connection, pages: int
 ) -> None:
     store.add_orders([new_order(n) for n in range(250)])
     with pytest.raises(Killed):
-        refresh(Dying(client(store), pages), connection, MONDAY)
-    refresh(AdminApi(client(store)), connection, MONDAY)
+        refresh(Dying(client(store), pages), connection, MONDAY, FRIDAY)
+    known = find_orders_read(connection)
+    assert known is not None
+    assert known.complete_until == MONDAY
+    refresh(AdminApi(client(store)), connection, MONDAY, FRIDAY)
     count, total = connection.execute("SELECT count(*), sum(subtotal) FROM orders").fetchone() or ()
     assert (count, total) == (250, Decimal("14975.00"))
-    assert find_orders_read(connection) == OrdersRead(MONDAY, MONDAY + timedelta(minutes=249))
+    last = MONDAY + timedelta(minutes=249)
+    assert find_orders_read(connection) == OrdersRead(MONDAY, last, complete_until=FRIDAY)
+
+
+def test_without_shopify_the_visits_are_counted_all_the_same(
+    store: Store, connection: Connection
+) -> None:
+    store.add_orders([new_order(n) for n in range(250)])
+    save_hits(connection, [hit()])
+    with pytest.raises(ShopifyError, match="no answer"):
+        refresh(Failing(client(store)), connection, MONDAY, FRIDAY)
+    assert len(count_visits(connection, Period(date(2026, 9, 7), 1))) == 1
+    known = find_orders_read(connection)
+    assert known == OrdersRead(MONDAY, MONDAY + timedelta(minutes=99), complete_until=MONDAY)
 
 
 def test_a_baseline_that_begins_earlier_reads_the_earlier_orders_too(
     store: Store, connection: Connection
 ) -> None:
     store.add_orders([new_order(n) for n in range(250)])
-    refresh(AdminApi(client(store)), connection, MONDAY + timedelta(minutes=200))
+    refresh(AdminApi(client(store)), connection, MONDAY + timedelta(minutes=200), FRIDAY)
     with pytest.raises(Killed):
-        refresh(Dying(client(store), pages=1), connection, MONDAY)
-    refresh(AdminApi(client(store)), connection, MONDAY)
+        refresh(Dying(client(store), pages=1), connection, MONDAY, FRIDAY)
+    refresh(AdminApi(client(store)), connection, MONDAY, FRIDAY)
     assert connection.execute("SELECT count(*) FROM orders").fetchone() == (250,)

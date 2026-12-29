@@ -24,7 +24,7 @@
   {% endif %}
   <p class="lead">This is how the shop does before anything is changed. Every later change is measured against it.</p>
   {% if not report.is_complete %}
-  <p class="notice">The desk has not read all orders of these {{ period.weeks }} weeks. {% if report.read %}It knows those that changed from {{ report.read.since | moment }} to {{ report.read.until | moment }}.{% else %}It does not know any.{% endif %}</p>
+  <p class="notice">Some orders of these {{ period.weeks }} weeks may be missing. {% if report.read %}The desk knows those that last changed between {{ report.read.since | moment }} and {{ report.read.known_until | moment }}.{% else %}The desk has not read any yet.{% endif %}</p>
   {% endif %}
 </header>
 
@@ -367,6 +367,6 @@
 </section>
 
 <footer>
-  <p>{% if report.read %}Orders up to {{ report.read.until | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>
+  <p>{% if report.read %}Orders up to {{ report.read.newest_change | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>
 </footer>
 {% endblock %}

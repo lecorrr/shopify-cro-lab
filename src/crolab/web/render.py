@@ -47,7 +47,7 @@ class Report:
         return (
             self.read is not None
             and self.read.since <= period.start
-            and self.read.until >= period.end
+            and self.read.complete_until >= period.end
         )
 
 

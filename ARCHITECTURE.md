@@ -72,11 +72,11 @@ from it, and the pipeline fails if the two differ.
 | Two windows send the same hits at once | Rows are written in the order of their ids, so neither waits for the other for ever | `test_at_once.py` |
 | The desk is down, or takes a request and never answers | Its hits stay written down, and no other hit waits for the answer. Whoever does not come back within 7 days is lost | `pixel.test.js` |
 | Somebody sends nonsense to `/collect` | Every hit is checked by itself, and the good ones are saved. No more than 500 at once, or 512 KB | `test_collect.py` |
-| Shopify is slow, down or has had enough | Five attempts, each after a longer pause, or after the one that Shopify asks for | `test_admin.py` |
+| Shopify is slow, down or has had enough | Five attempts, each after a longer pause, or after the one that Shopify asks for. Then the run stops. The visits are counted all the same | `test_admin.py`, `test_refresh.py` |
 | Shopify retires the version of the API | It would go on with another one and say so only in a header. The desk reads the header and stops | `test_admin.py` |
 | Shopify sends an order that the desk cannot use | The run stops, and names the order and the field. The orders before it are saved | `test_admin.py` |
-| `crolab refresh` is killed | Each page of orders is saved together with how far it goes. The next run goes on from there | `test_admin.py`, `make drill` |
-| The baseline is moved to an earlier Monday | The desk notes from when to when it has read. It reads again from the new beginning, and until then the page says what is missing | `test_admin.py`, `test_report.py` |
+| `crolab refresh` is killed, or stops | Each page of orders is saved together with how far it goes, and the next run goes on from there. Only one that came to its end notes that nothing is missing. Until then the page says that something may be | `test_refresh.py`, `test_report.py`, `make drill` |
+| The baseline is moved to an earlier Monday | The orders are read again from the new beginning, and until then the page says the same | `test_refresh.py`, `test_report.py` |
 | Somebody reads the page during a refresh | They see visits and orders as both were when they asked. Nobody waits for anybody | `test_report.py` |
 | The database is killed | PostgreSQL recovers by itself. What was answered as saved is on the disk | `make drill` |
 

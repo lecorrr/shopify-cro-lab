@@ -34,17 +34,31 @@ _UPSERT = """
     WHERE orders.updated_at <= excluded.updated_at
 """
 _NOTE = """
-    INSERT INTO orders_read (since, until) VALUES (%s, %s)
-    ON CONFLICT (only_row) DO UPDATE SET since = excluded.since, until = excluded.until
+    INSERT INTO orders_read (since, newest_change, complete_until)
+    VALUES (%(since)s, %(newest_change)s, %(complete_until)s)
+    ON CONFLICT (only_row) DO UPDATE SET
+        since = excluded.since,
+        newest_change = excluded.newest_change,
+        complete_until = excluded.complete_until
 """
 
 
 @dataclass(frozen=True, slots=True)
 class OrdersRead:
-    """Every order that changed between these two moments is in the database."""
+    """Every order that changed after `since` and before `complete_until` is in the database.
+
+    `newest_change` is that of the last order that was read, where the next run goes on. After a run
+    that was stopped it can be later than `complete_until`.
+    """
 
     since: datetime
-    until: datetime
+    newest_change: datetime
+    complete_until: datetime
+
+    @property
+    def known_until(self) -> datetime:
+        """In the order of their last change, every order up to here was read."""
+        return max(self.newest_change, self.complete_until)
 
 
 def save_orders(connection: Connection, orders: Sequence[Order]) -> None:
@@ -58,12 +72,14 @@ def save_orders(connection: Connection, orders: Sequence[Order]) -> None:
 
 
 def note_orders_read(connection: Connection, read: OrdersRead) -> None:
-    connection.execute(_NOTE, (read.since, read.until))
+    connection.execute(_NOTE, asdict(read))
 
 
 def find_orders_read(connection: Connection) -> OrdersRead | None:
     with connection.cursor(row_factory=class_row(OrdersRead)) as cursor:
-        return cursor.execute("SELECT since, until FROM orders_read").fetchone()
+        return cursor.execute(
+            "SELECT since, newest_change, complete_until FROM orders_read"
+        ).fetchone()
 
 
 def count_orders(connection: Connection, period: Period) -> list[DayOfOrders]:
