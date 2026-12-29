@@ -1,0 +1,51 @@
+// One page of the shop with the pixel on it, as far as the pixel can tell.
+
+import { readFileSync } from 'node:fs';
+import { setImmediate as allDone } from 'node:timers/promises';
+import vm from 'node:vm';
+
+const SOURCE = readFileSync(new URL('./pixel.js', import.meta.url), 'utf8');
+export const IPHONE =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Mobile/15E148 Safari/604.1';
+
+export function openPage({ storage = new Map(), status = 200, allowed = true, ...page } = {}) {
+  const listeners = {};
+  const batches = [];
+  let count = storage.size * 1000;
+  vm.runInNewContext(SOURCE, {
+    URL,
+    URLSearchParams,
+    init: { customerPrivacy: { analyticsProcessingAllowed: allowed } },
+    analytics: { subscribe: (name, listener) => (listeners[name] = listener) },
+    browser: {
+      localStorage: {
+        getItem: async (key) => storage.get(key) ?? null,
+        setItem: async (key, value) => void storage.set(key, value),
+      },
+    },
+    fetch: async (_address, { body }) => {
+      if (status === 0) throw new TypeError('Failed to fetch');
+      batches.push(JSON.parse(body).hits);
+      return { status };
+    },
+  });
+  const { userAgent = IPHONE, referrer = '', search = '', pathname = '/' } = page;
+  const context = {
+    document: { location: { hostname: 'hangwell.example', pathname, search }, referrer },
+    navigator: { userAgent },
+  };
+  return {
+    batches,
+    storage,
+    listeners,
+    /** Takes `{ name, data }` for each event. */
+    async publish(...events) {
+      for (const { name, data } of events) {
+        const id = `sh-${String((count += 1)).padStart(8, '0')}`;
+        const timestamp = '2026-09-07T10:00:00.120Z';
+        listeners[name]({ id, name, timestamp, clientId: 'b1946ac9', context, data });
+      }
+      await allDone();
+    },
+  };
+}

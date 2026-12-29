@@ -55,6 +55,9 @@ class Customer:
     def add(self, variant: int = ECLIPSE_30) -> Response:
         return self.send("/cart/add", {"id": str(variant), "quantity": "1"})
 
+    def change(self, line: int, quantity: int) -> Response:
+        return self.open(f"/cart/change?line={line}&quantity={quantity}")
+
     def check_out(self, *quantities: int) -> Response:
         """Presses the button in the cart, whose name the browser sends without a value."""
         updates = [("updates[]", str(quantity)) for quantity in quantities or (1,)]
