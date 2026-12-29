@@ -73,7 +73,7 @@ make drill
 ```
 
 kills the database and the desk while the hits arrive, kills the refresh while the orders are read, and then
-does everything again. It takes two minutes and has to end with the same 14 of 14.
+does everything again. It takes a minute and a half and has to end with the same 14 of 14.
 
 ```bash
 make report

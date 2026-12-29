@@ -19,20 +19,26 @@ wait_for_rows() { # table, rows
   END \$\$"
 }
 
+run_until_killed() { compose run --rm --no-TTY --name crolab-drill "$1" > /dev/null 2>&1; }
+kill_in_the_middle() { # its process, what it had to do
+  docker kill crolab-drill > /dev/null 2>&1 || true
+  if wait "$1"; then
+    echo "$2 before that, so this proved nothing" >&2
+    exit 1
+  fi
+}
+
 echo "1. The desk forgets everything, and the customers come again."
 compose up --detach --wait
 sql "TRUNCATE hits, orders, orders_read"
 sql "REFRESH MATERIALIZED VIEW visits"
-compose run --rm --no-TTY shoppers > /dev/null 2>&1 &
+run_until_killed shoppers &
 shoppers=$!
 wait_for_rows hits 50000
 
-echo "2. The database and the desk are killed."
+echo "2. The database and the desk are killed, and the customers with them."
 compose kill postgres desk
-if wait "$shoppers"; then
-  echo "the customers were done before that, so this proved nothing" >&2
-  exit 1
-fi
+kill_in_the_middle "$shoppers" "the customers were done"
 
 echo "3. They start again."
 compose up --detach --wait
@@ -40,14 +46,10 @@ echo "   The database still has $(sql "SELECT count(*) FROM hits") hits."
 compose run --rm --no-TTY shoppers | sed 's/^/   /'
 
 echo "4. The orders are read, and that is killed as well."
-compose run --rm --no-TTY --name crolab-drill refresh > /dev/null 2>&1 &
+run_until_killed refresh &
 refresh=$!
 wait_for_rows orders 1
-docker kill crolab-drill > /dev/null 2>&1 || true
-if wait "$refresh"; then
-  echo "the orders were all read before that, so this proved nothing" >&2
-  exit 1
-fi
+kill_in_the_middle "$refresh" "the orders were all read"
 echo "   The database has $(sql "SELECT count(*) FROM orders") orders."
 
 echo "5. They are read again."
