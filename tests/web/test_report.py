@@ -17,14 +17,16 @@ from crolab.contracts import Device, HitName
 from crolab.core.channels import Channel
 from crolab.core.funnel import Step
 from crolab.db.hits import rebuild_visits, save_hits
-from crolab.db.orders import save_orders
+from crolab.db.orders import OrdersRead, save_orders
 from crolab.web.app import create_app
 from crolab.web.render import Report, render_report, standalone_style
 from tests.builders import CHECKOUT, NOON, hit, order
 from tests.conftest import Database
 from tests.core.builders import build, orders, visits
 
+MONDAY = datetime(2026, 9, 7, tzinfo=UTC)
 AFTERWARDS = datetime(2026, 10, 6, tzinfo=UTC)
+ALL = OrdersRead(MONDAY, AFTERWARDS)
 
 
 @dataclass
@@ -91,7 +93,7 @@ def shop() -> Report:
         visits(200, Step.ORDER, week=3, country="DE", revenue=Decimal(10_000), **computer),
         days=(orders(100, week=1, seen=40), orders(250, week=3, seen=200)),
     )
-    return Report("Hangwell", baseline, AFTERWARDS)
+    return Report("Hangwell", baseline, ALL)
 
 
 def test_the_page_opens_with_the_one_number(shop: Report) -> None:
@@ -169,7 +171,7 @@ def test_other_visits_are_told_from_other_behaviour(shop: Report) -> None:
         visits(980, week=3),
         visits(20, Step.ORDER, week=3),
     )
-    broken = read(render_report(Report("Hangwell", baseline, AFTERWARDS))).text
+    broken = read(render_report(Report("Hangwell", baseline, ALL))).text
     assert "+0.00 points come from who visited." in broken
     assert "−8.00 points come from what the same kinds of visits did, which is more than" in broken
 
@@ -180,18 +182,19 @@ def test_the_two_sources_are_kept_apart(shop: Report) -> None:
 
 
 @pytest.mark.parametrize(
-    ("known_until", "notice"),
+    ("known", "notice"),
     [
-        (None, "It does not know any orders."),
-        (NOON, "It knows the orders up to 9 September 2026, 12:00 UTC."),
-        (AFTERWARDS, None),
+        (None, "It does not know any."),
+        (OrdersRead(MONDAY, NOON), "from 7 September 2026, 00:00 UTC to 9 September 2026, 12:00"),
+        (OrdersRead(NOON, AFTERWARDS), "from 9 September 2026, 12:00 UTC to 6 October 2026, 00:00"),
+        (ALL, None),
     ],
 )
-def test_a_period_that_is_not_over_says_so(
-    shop: Report, known_until: datetime | None, notice: str | None
+def test_a_page_without_all_of_its_orders_says_so(
+    shop: Report, known: OrdersRead | None, notice: str | None
 ) -> None:
-    text = read(render_report(Report("Hangwell", shop.baseline, known_until))).text
-    assert ("The 4 weeks are not over" in text) == (notice is not None)
+    text = read(render_report(Report("Hangwell", shop.baseline, known))).text
+    assert ("has not read all orders of these 4 weeks" in text) == (notice is not None)
     assert notice is None or notice in text
 
 

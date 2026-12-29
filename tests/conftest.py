@@ -49,7 +49,7 @@ def migrated(server: str) -> Iterator[Database]:
 @pytest.fixture
 def database(migrated: Database) -> Database:
     with psycopg.connect(migrated.owner) as owner:
-        owner.execute("TRUNCATE hits, orders")
+        owner.execute("TRUNCATE hits, orders, orders_read")
         owner.execute("REFRESH MATERIALIZED VIEW visits")
     return migrated
 

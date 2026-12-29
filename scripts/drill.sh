@@ -18,7 +18,7 @@ wait_for_rows() { # table, rows
 
 echo "1. The desk forgets everything, and the customers come again."
 compose up --detach --wait
-sql "TRUNCATE hits, orders"
+sql "TRUNCATE hits, orders, orders_read"
 sql "REFRESH MATERIALIZED VIEW visits"
 compose run --rm --no-TTY shoppers > /dev/null 2>&1 &
 shoppers=$!

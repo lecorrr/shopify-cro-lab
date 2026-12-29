@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from operator import attrgetter
 
@@ -33,6 +33,18 @@ _UPSERT = """
         currency = excluded.currency
     WHERE orders.updated_at <= excluded.updated_at
 """
+_NOTE = """
+    INSERT INTO orders_read (since, until) VALUES (%s, %s)
+    ON CONFLICT (only_row) DO UPDATE SET since = excluded.since, until = excluded.until
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class OrdersRead:
+    """Every order that changed between these two moments is in the database."""
+
+    since: datetime
+    until: datetime
 
 
 def save_orders(connection: Connection, orders: Sequence[Order]) -> None:
@@ -45,9 +57,13 @@ def save_orders(connection: Connection, orders: Sequence[Order]) -> None:
         cursor.executemany(_UPSERT, rows)
 
 
-def newest_update(connection: Connection) -> datetime | None:
-    row = connection.execute("SELECT max(updated_at) FROM orders").fetchone()
-    return row[0] if row else None
+def note_orders_read(connection: Connection, read: OrdersRead) -> None:
+    connection.execute(_NOTE, (read.since, read.until))
+
+
+def find_orders_read(connection: Connection) -> OrdersRead | None:
+    with connection.cursor(row_factory=class_row(OrdersRead)) as cursor:
+        return cursor.execute("SELECT since, until FROM orders_read").fetchone()
 
 
 def count_orders(connection: Connection, period: Period) -> list[DayOfOrders]:

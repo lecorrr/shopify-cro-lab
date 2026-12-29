@@ -31,6 +31,7 @@ ORDER = {
     "delivery": "5.95",
     "currency": "'EUR'",
 }
+READ = {"since": "now()", "until": "now()"}
 BROKEN = {
     "hits_known_name": ("hits", {"name": "'clicked'"}),
     "hits_known_step": ("hits", {"step": "0"}),
@@ -40,11 +41,13 @@ BROKEN = {
     "hits_amount_not_negative": ("hits", {"amount": "-0.01"}),
     "orders_amounts_not_negative": ("orders", {"delivery": "-0.01"}),
     "orders_known_currency": ("orders", {"currency": "'euro'"}),
+    "orders_read_is_one_row": ("orders_read", {"only_row": "false"}),
+    "orders_read_not_backwards": ("orders_read", {"until": "now() - interval '1 second'"}),
 }
 
 
 def insert(connection: Connection, table: str, change: dict[str, str]) -> None:
-    row = {"hits": HIT, "orders": ORDER}[table] | change
+    row = {"hits": HIT, "orders": ORDER, "orders_read": READ}[table] | change
     connection.execute(f"INSERT INTO {table} ({', '.join(row)}) VALUES ({', '.join(row.values())})")
 
 
@@ -59,7 +62,7 @@ def test_a_row_that_breaks_a_rule_is_refused(connection: Connection, name: str) 
 def test_every_rule_has_a_row_that_breaks_it(connection: Connection) -> None:
     checks = connection.execute(
         "SELECT conname FROM pg_constraint"
-        " WHERE contype = 'c' AND conrelid IN ('hits'::regclass, 'orders'::regclass)"
+        " WHERE contype = 'c' AND connamespace = 'public'::regnamespace"
     ).fetchall()
     assert {name for (name,) in checks} == set(BROKEN)
 

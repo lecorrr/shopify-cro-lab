@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from base64 import b64encode
 from dataclasses import dataclass
-from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
 
@@ -16,7 +15,7 @@ from crolab.contracts import Device
 from crolab.core.baseline import STEPS_WITH_A_COUNTRY, Baseline, build_baseline
 from crolab.core.funnel import NOBODY, Step
 from crolab.db.hits import count_visits
-from crolab.db.orders import count_orders, newest_update
+from crolab.db.orders import OrdersRead, count_orders, find_orders_read
 from crolab.web import words
 from crolab.web.figures import Scale, scale_for, weeks_figure
 
@@ -39,12 +38,17 @@ environment.globals["version"] = version("shopify-cro-lab")
 class Report:
     shop: str
     baseline: Baseline
-    # The newest change of an order that the desk knows.
-    known_until: datetime | None
+    read: OrdersRead | None
 
     @property
     def is_complete(self) -> bool:
-        return self.known_until is not None and self.known_until >= self.baseline.whole.period.end
+        """Is there no order of this period that the desk may not know?"""
+        period = self.baseline.whole.period
+        return (
+            self.read is not None
+            and self.read.since <= period.start
+            and self.read.until >= period.end
+        )
 
 
 def load_report(connection: Connection, desk: Desk) -> Report:
@@ -52,7 +56,7 @@ def load_report(connection: Connection, desk: Desk) -> Report:
     baseline = build_baseline(
         period, count_visits(connection, period), count_orders(connection, period)
     )
-    return Report(desk.shop_name, baseline, newest_update(connection))
+    return Report(desk.shop_name, baseline, find_orders_read(connection))
 
 
 def render_report(report: Report, *, style: str | None = None) -> str:

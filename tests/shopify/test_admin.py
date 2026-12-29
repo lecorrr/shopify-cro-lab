@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from psycopg import Connection
 
 from crolab.contracts import Order
-from crolab.db.orders import newest_update
+from crolab.db.orders import OrdersRead, find_orders_read
 from crolab.refresh import refresh
 from crolab.shopify.admin import AdminApi, ShopifyError
 from lab.shopify.admin import Bucket, admin_api
@@ -152,20 +152,38 @@ def test_a_wrong_token_is_refused_by_the_stand_in_too(store: Store) -> None:
         read(AdminApi(client(store, token="shpat_other")))
 
 
+class Dying(AdminApi):
+    """Reads some pages, and then the power goes."""
+
+    def __init__(self, shop: httpx2.Client, pages: int) -> None:
+        super().__init__(shop)
+        self._pages = pages
+
+    def orders_changed_since(self, moment: datetime) -> Iterator[list[Order]]:
+        return killed_after(super().orders_changed_since(moment), self._pages)
+
+
 @pytest.mark.integration
 @pytest.mark.parametrize("pages", [1, 2, 3])
 def test_a_run_that_was_killed_goes_on_where_it_stopped(
     store: Store, connection: Connection, pages: int
 ) -> None:
     store.add_orders([new_order(n) for n in range(250)])
-
-    class Dying(AdminApi):
-        def orders_changed_since(self, moment: datetime):  # type: ignore[no-untyped-def]
-            return killed_after(super().orders_changed_since(moment), pages)
-
     with pytest.raises(Killed):
-        refresh(Dying(client(store)), connection, MONDAY)
+        refresh(Dying(client(store), pages), connection, MONDAY)
     refresh(AdminApi(client(store)), connection, MONDAY)
     count, total = connection.execute("SELECT count(*), sum(subtotal) FROM orders").fetchone() or ()
     assert (count, total) == (250, Decimal("14975.00"))
-    assert newest_update(connection) == MONDAY + timedelta(minutes=249)
+    assert find_orders_read(connection) == OrdersRead(MONDAY, MONDAY + timedelta(minutes=249))
+
+
+@pytest.mark.integration
+def test_a_baseline_that_begins_earlier_reads_the_earlier_orders_too(
+    store: Store, connection: Connection
+) -> None:
+    store.add_orders([new_order(n) for n in range(250)])
+    refresh(AdminApi(client(store)), connection, MONDAY + timedelta(minutes=200))
+    with pytest.raises(Killed):
+        refresh(Dying(client(store), pages=1), connection, MONDAY)
+    refresh(AdminApi(client(store)), connection, MONDAY)
+    assert connection.execute("SELECT count(*) FROM orders").fetchone() == (250,)
