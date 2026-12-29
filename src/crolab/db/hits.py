@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
+from operator import attrgetter
 
 from psycopg import Connection
 from psycopg.rows import args_row, class_row
@@ -30,14 +31,18 @@ _INSERT = """
 
 
 def save_hits(connection: Connection, hits: Sequence[Hit]) -> int:
-    """How many of them were new. A browser that got no answer sends the same hits again."""
+    """How many of them were new. A browser that got no answer sends the same hits again.
+
+    They are written in the order of their ids. Two requests with the same hits in another order
+    would each wait for what the other one has written.
+    """
     rows = [
         hit.model_dump()
         | {
             "step": step_reached(hit.name, hit.quantity),
             "channel": channel_of(Arrival(hit.referrer, hit.utm_source, hit.utm_medium)),
         }
-        for hit in hits
+        for hit in sorted(hits, key=attrgetter("id"))
     ]
     with connection.cursor() as cursor:
         cursor.executemany(_INSERT, rows)

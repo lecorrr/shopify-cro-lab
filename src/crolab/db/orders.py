@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from decimal import Decimal
+from operator import attrgetter
 
 from psycopg import Connection
 from psycopg.rows import class_row
@@ -35,9 +36,13 @@ _UPSERT = """
 
 
 def save_orders(connection: Connection, orders: Sequence[Order]) -> None:
-    """An older state of an order never replaces a newer one."""
+    """An older state of an order never replaces a newer one.
+
+    They are written in the order of their ids, so that two runs do not wait for each other.
+    """
+    rows = [asdict(order) for order in sorted(orders, key=attrgetter("order_id"))]
     with connection.cursor() as cursor:
-        cursor.executemany(_UPSERT, [asdict(order) for order in orders])
+        cursor.executemany(_UPSERT, rows)
 
 
 def newest_update(connection: Connection) -> datetime | None:
