@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+{% set here = "baseline" %}
+{% set whole = baseline.whole %}
+{% set funnel = whole.funnel %}
+{% set period = whole.period %}
+
+{% macro dot(scale, rate, kind="") %}
+{% set place = scale.dot(rate) %}
+{% if place %}
+<line class="likely {{ kind }}" x1="{{ place.low }}" x2="{{ place.high }}" y1="50%" y2="50%"/>
+<circle class="dot {{ kind }}" cx="{{ place.at }}" cy="50%" r="5"/>
+{% endif %}
+{% endmacro %}
+
+{% block title %}{{ report.shop }}, baseline of {{ period | span }}{% endblock %}
+
+{% block main %}
+<header class="opening">
+  <p class="what">Baseline of {{ report.shop }}, {{ period | span }}</p>
+  {% if funnel.visits %}
+  <h1><em>{{ funnel.conversion | of_a_thousand }}</em> of 1,000 visits end with an order</h1>
+  {% else %}
+  <h1>No visits yet</h1>
+  {% endif %}
+  <p class="lead">This is how the shop does before anything is changed. Every later change is measured against it.</p>
+  {% if not report.is_complete %}
+  <p class="notice">The {{ period.weeks }} weeks are not over, or the desk has not been refreshed since. {% if report.known_until %}It knows the orders up to {{ report.known_until | moment }}.{% else %}It does not know any orders.{% endif %}</p>
+  {% endif %}
+</header>
+
+{% set first, second = baseline.first_half, baseline.second_half %}
+<dl class="tiles">
+  <div>
+    <dt>Conversion rate</dt>
+    <dd>{{ funnel.conversion | percent(2) }}</dd>
+    <dd class="then">{{ first.funnel.conversion | percent(2) }}, then {{ second.funnel.conversion | percent(2) }}</dd>
+  </div>
+  <div>
+    <dt>Average order</dt>
+    <dd>{{ whole.sales.average_order | euros(2) }}</dd>
+    <dd class="then">{{ first.sales.average_order | euros(2) }}, then {{ second.sales.average_order | euros(2) }}</dd>
+  </div>
+  <div>
+    <dt>Revenue</dt>
+    <dd>{{ whole.sales.subtotal | euros }}</dd>
+    <dd class="then">{{ first.sales.subtotal | euros }}, then {{ second.sales.subtotal | euros }}</dd>
+  </div>
+  <div>
+    <dt>Carts left behind</dt>
+    <dd>{{ funnel.cart_abandonment | percent }}</dd>
+    <dd class="then">{{ first.funnel.cart_abandonment | percent }}, then {{ second.funnel.cart_abandonment | percent }}</dd>
+  </div>
+</dl>
+<p class="note">Small figures: the first {{ first.period.weeks }} weeks, then the last {{ second.period.weeks }}.</p>
+
+{% if opportunities %}
+<section>
+  <div class="about">
+    <h2>Where to look first</h2>
+    <p>Places where one group of visitors goes on less often than the others, by more than chance. Ranked by what it could bring at most, if they went on as often.</p>
+  </div>
+  <ol class="places">
+    {% for each in opportunities %}
+    <li>
+      <h3>{{ each.group | group }}: {{ doing[each.lag.step] }}</h3>
+      <p>{{ each.lag.rate | percent }} do it, against {{ each.lag.others | percent }} {{ "on a computer" if each.group == "phone" else "in the other countries" }}.</p>
+      <p class="worth"><strong>+{{ each.more_orders | percent(0) }}</strong> orders at most</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+<section>
+  <div class="about">
+    <h2>Where visits end</h2>
+    <p>How many of 1,000 visits got at least so far, and how many of them had gone on from the step before.</p>
+  </div>
+  <div>
+  <table class="funnel">
+    <thead>
+      <tr>
+        <th scope="col">Of 1,000 visits</th>
+        <th scope="col" class="n" aria-label="Number"></th>
+        <th scope="col" class="wide" aria-hidden="true"></th>
+        <th scope="col" class="n"><span class="key phone">Phone</span></th>
+        <th scope="col" class="went-on">Went on from the step before<span class="scale" aria-hidden="true"><span>0%</span><span>100%</span></span></th>
+        <th scope="col"><span class="key computer">Computer</span></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for step, name in steps %}
+      <tr>
+        <th scope="row">{{ name }}</th>
+        <td class="n"><strong>{{ funnel.share(step) | of_a_thousand }}</strong></td>
+        <td class="wide figure" tabindex="0">
+          {% if funnel.visits %}
+          <svg aria-hidden="true"><rect class="bar" width="{{ all_of_it.place(funnel.share(step).value) }}" height="16" y="12" rx="4"/><rect class="bar" width="4" height="16" y="12"/></svg>
+          {% endif %}
+          <span class="tip"><strong>{{ funnel.reached(step) | number }}</strong> of {{ funnel.visits | number }} visits</span>
+        </td>
+        {% if loop.first %}
+        <td class="n"></td><td class="figure went-on"></td><td></td>
+        {% else %}
+        {% set on_phone, on_computer = phone.went_on(step), computer.went_on(step) %}
+        <td class="n">{{ on_phone | percent(0) }}</td>
+        <td class="figure went-on" tabindex="0">
+          <svg aria-hidden="true">
+            {% if on_phone.value is not none and on_computer.value is not none %}
+            <line class="between" x1="{{ all_of_it.place(on_phone.value) }}" x2="{{ all_of_it.place(on_computer.value) }}" y1="50%" y2="50%"/>
+            {% endif %}
+            {% for rate, kind in [(on_computer, "computer"), (on_phone, "phone")] if rate.value is not none %}
+            <circle class="dot {{ kind }}" cx="{{ all_of_it.place(rate.value) }}" cy="50%" r="5"/>
+            {% endfor %}
+          </svg>
+          <span class="tip">
+            <span class="key phone"><strong>{{ on_phone.part | number }}</strong> of {{ on_phone.whole | number }}, likely {{ on_phone | likely }}</span>
+            <span class="key computer"><strong>{{ on_computer.part | number }}</strong> of {{ on_computer.whole | number }}, likely {{ on_computer | likely }}</span>
+          </span>
+        </td>
+        <td>{{ on_computer | percent(0) }}</td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <details>
+    <summary>The counts</summary>
+    <div class="scroll">
+    <table>
+      <thead>
+        <tr><th scope="col">Visits that got at least so far</th><th scope="col" class="n">All</th>{% for device in baseline.devices %}<th scope="col" class="n">{{ device | capitalize }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for step, name in steps %}
+        <tr><th scope="row">{{ name }}</th><td class="n">{{ funnel.reached(step) | number }}</td>{% for visits in baseline.devices.values() %}<td class="n">{{ visits.reached(step) | number }}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+  </div>
+</section>
+
+{% if baseline.countries %}
+<section>
+  <div class="about">
+    <h2>In the checkout, by country</h2>
+    <p>How many go on once their address is known. The line is where the true rate lies, 95 times out of 100. A number in bold falls behind the other countries by more than chance.</p>
+  </div>
+  <div>
+  <table class="countries">
+    <thead>
+      <tr>
+        <th scope="col" aria-label="Country"></th>
+        {% for step, name in checkout_steps %}
+        <th scope="col" colspan="2">{{ name }}<span class="scale" aria-hidden="true"><span>{{ in_checkout.low | percent(0) }}</span><span>{{ in_checkout.high | percent(0) }}</span></span></th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+    {% for code, visits in baseline.countries.items() %}
+      <tr>
+        <th scope="row">{{ code | country }}</th>
+        {% for step, _ in checkout_steps %}
+        {% set rate = visits.went_on(step) %}
+        {% set is_behind = (code, step) in behind %}
+        <td class="figure" tabindex="0">
+          <svg aria-hidden="true">{{ dot(in_checkout, rate, "behind" if is_behind else "usual") }}</svg>
+          <span class="tip"><strong>{{ rate.part | number }}</strong> of {{ rate.whole | number }}, likely {{ rate | likely }}</span>
+        </td>
+        <td class="n">{% if is_behind %}<strong>{{ rate | percent(0) }}</strong>{% else %}{{ rate | percent(0) }}{% endif %}</td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <details>
+    <summary>The counts</summary>
+    <div class="scroll">
+    <table>
+      <thead>
+        <tr><th scope="col">Visits that got at least so far</th>{% for step, name in counted_with_a_country %}<th scope="col" class="n">{{ name }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for code, visits in baseline.countries.items() %}
+        <tr><th scope="row">{{ code | country }}</th>{% for step, _ in counted_with_a_country %}<td class="n">{{ visits.reached(step) | number }}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+  </div>
+</section>
+{% endif %}
+
+{% if funnel.visits %}
+<section>
+  <div class="about">
+    <h2>Week by week</h2>
+    {% set moved = baseline.movement %}
+    {% if moved %}
+    <p>Conversion went from {{ moved.before | percent(2) }} in the first {{ first.period.weeks }} weeks to {{ moved.after | percent(2) }} in the last {{ second.period.weeks }}.</p>
+    <p>{{ moved.mix | points }} points come from who visited. {{ baseline.shift.channel }} brought {{ baseline.shift.after | percent(0) }} of the visits instead of {{ baseline.shift.before | percent(0) }}, and {{ baseline.shift.funnel.conversion | percent }} of its visits end with an order.</p>
+    <p>{{ moved.behaviour | points }} points come from what the same kinds of visits did, which is {{ "more than" if moved.is_other_behaviour else "within" }} chance.</p>
+    {% endif %}
+  </div>
+  <div>
+    <div class="chart">
+    <p class="axis-name">Visits that end with an order <span class="key average">All {{ period.weeks }} weeks: {{ funnel.conversion | percent }}</span></p>
+    <div class="plot">
+      <svg class="axis" height="{{ weeks.RATE_HEIGHT + 12 }}" aria-hidden="true">
+        {% for tick in weeks.ticks %}<text x="100%" y="{{ tick.y + 10 }}">{{ tick.label }}</text>{% endfor %}
+      </svg>
+      <svg height="{{ weeks.RATE_HEIGHT + 12 }}" aria-hidden="true">
+        <g transform="translate(0 6)">
+        {% for tick in weeks.ticks %}<line class="grid" x1="0" x2="100%" y1="{{ tick.y }}" y2="{{ tick.y }}"/>{% endfor %}
+        <line class="average" x1="0" x2="100%" y1="{{ weeks.average }}" y2="{{ weeks.average }}"/>
+        {% for week in weeks.weeks if week.y is not none %}<line class="likely all" x1="{{ week.x }}" x2="{{ week.x }}" y1="{{ week.y_low }}" y2="{{ week.y_high }}"/>{% endfor %}
+        {% for one, next in weeks.lines %}<line class="run" x1="{{ one.x }}" x2="{{ next.x }}" y1="{{ one.y }}" y2="{{ next.y }}"/>{% endfor %}
+        {% for week in weeks.weeks if week.y is not none %}<circle class="dot all" cx="{{ week.x }}" cy="{{ week.y }}" r="5"/>{% endfor %}
+        <text class="label" x="{{ weeks.highest.x }}" y="{{ weeks.highest.y_high - 8 }}">{{ weeks.highest.results.funnel.conversion | percent }}</text>
+        {% if weeks.lowest is not sameas weeks.highest %}<text class="label" x="{{ weeks.lowest.x }}" y="{{ weeks.lowest.y_low + 20 }}">{{ weeks.lowest.results.funnel.conversion | percent }}</text>{% endif %}
+        </g>
+      </svg>
+    </div>
+    <p class="axis-name second">Visits</p>
+    <div class="plot">
+      <svg class="axis" height="{{ weeks.BAR_HEIGHT + 22 }}" aria-hidden="true"></svg>
+      <svg height="{{ weeks.BAR_HEIGHT + 22 }}" aria-hidden="true">
+        <g transform="translate(0 22)">
+        <g transform="translate(-12 0)">
+        {% for week in weeks.weeks if week.bar_height %}
+        <svg class="column" x="{{ week.x }}" y="{{ week.bar_y }}" width="24" height="{{ week.bar_height }}"><rect width="24" height="{{ week.bar_height + 8 }}" rx="4"/></svg>
+        {% endfor %}
+        </g>
+        <line class="base" x1="0" x2="100%" y1="{{ weeks.BAR_HEIGHT }}" y2="{{ weeks.BAR_HEIGHT }}"/>
+        <text class="label" x="{{ weeks.busiest.x }}" y="{{ weeks.busiest.bar_y - 6 }}">{{ weeks.busiest.results.funnel.visits | number }}</text>
+        </g>
+      </svg>
+    </div>
+    <ol class="slices">
+      {% for week in weeks.weeks %}
+      <li tabindex="0">
+        <span class="name{% if loop.index is even %} spare{% endif %}">{{ week.results.period.monday | short_day }}</span>
+        <span class="tip">
+          <span>Week of {{ week.results.period.monday | short_day }}</span>
+          <span><strong>{{ week.results.funnel.conversion | percent(2) }}</strong> of {{ week.results.funnel.visits | number }} visits</span>
+          <span>likely {{ week.results.funnel.conversion | likely(2) }}</span>
+          <span><strong>{{ week.results.sales.orders | number }}</strong> orders, {{ week.results.sales.subtotal | euros }}</span>
+        </span>
+      </li>
+      {% endfor %}
+    </ol>
+    </div>
+    <details>
+      <summary>The counts</summary>
+      <div class="scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">Week of</th><th scope="col" class="n">Visits</th><th scope="col" class="n">Conversion</th><th scope="col" class="n">Likely</th><th scope="col" class="n">Orders</th><th scope="col" class="n">Revenue</th></tr>
+        </thead>
+        <tbody>
+        {% for week in baseline.weeks %}
+          <tr>
+            <th scope="row">{{ week.period.monday | short_day }}</th>
+            <td class="n">{{ week.funnel.visits | number }}</td>
+            <td class="n">{{ week.funnel.conversion | percent(2) }}</td>
+            <td class="n">{{ week.funnel.conversion | likely(2) }}</td>
+            <td class="n">{{ week.sales.orders | number }}</td>
+            <td class="n">{{ week.sales.subtotal | euros }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section>
+  <div class="about">
+    <h2>Where visits come from</h2>
+    <p>The channels have the names and the rules of Google Analytics 4.</p>
+  </div>
+  <div>
+  <table class="channels">
+    <thead>
+      <tr>
+        <th scope="col">Channel</th>
+        <th scope="col" class="n">Visits</th>
+        <th scope="col" class="n share">Share</th>
+        <th scope="col" colspan="2">Conversion rate<span class="scale" aria-hidden="true"><span>{{ of_channels.low | percent(0) }}</span><span>{{ of_channels.high | percent(0) }}</span></span></th>
+        <th scope="col" class="n worth">Revenue per visit</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for channel, visits in baseline.channels.items() %}
+      <tr>
+        <th scope="row">{{ channel }}</th>
+        <td class="n">{{ visits.visits | number }}</td>
+        <td class="n share">{{ (visits.visits / funnel.visits) | percent(0) }}</td>
+        <td class="figure" tabindex="0">
+          <svg aria-hidden="true">{{ dot(of_channels, visits.conversion, "all") }}</svg>
+          <span class="tip"><strong>{{ visits.conversion.part | number }}</strong> of {{ visits.visits | number }}, likely {{ visits.conversion | likely }}</span>
+        </td>
+        <td class="n">{{ visits.conversion | percent }}</td>
+        <td class="n worth">{{ visits.revenue_per_visit | euros(2) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <details>
+    <summary>The counts</summary>
+    <div class="scroll">
+    <table>
+      <thead>
+        <tr><th scope="col">Channel</th><th scope="col" class="n">Visits</th><th scope="col" class="n">With an order</th><th scope="col" class="n">Conversion likely</th><th scope="col" class="n">Revenue</th><th scope="col" class="n">Per visit</th></tr>
+      </thead>
+      <tbody>
+      {% for channel, visits in baseline.channels.items() %}
+        <tr>
+          <th scope="row">{{ channel }}</th>
+          <td class="n">{{ visits.visits | number }}</td>
+          <td class="n">{{ visits.conversion.part | number }}</td>
+          <td class="n">{{ visits.conversion | likely }}</td>
+          <td class="n">{{ visits.revenue | euros }}</td>
+          <td class="n">{{ visits.revenue_per_visit | euros(2) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+  </div>
+</section>
+{% endif %}
+
+{% if whole.sales.orders %}
+{% set seen = whole.sales.seen_by_pixel / whole.sales.orders %}
+<section>
+  <div class="about">
+    <h2>What the pixel does not see</h2>
+    <p>Visitors who refuse to be counted, browsers that block it, and customers who close the last page too early.</p>
+  </div>
+  <div class="seen">
+    <p>It saw <strong>{{ whole.sales.seen_by_pixel | number }}</strong> of the {{ whole.sales.orders | number }} orders, {{ seen | percent(0) }}.</p>
+    <svg class="meter" height="12" role="img" aria-label="{{ seen | percent(0) }} of the orders were seen by the pixel"><rect class="track" width="100%" height="12" rx="6"/><rect class="bar" width="{{ all_of_it.place(seen) }}" height="12" rx="6"/></svg>
+    <p>So every rate here is made of visits that were counted from the first page to the last, and the orders, the revenue and the average order come from Shopify, which knows them all. The two are never divided by each other.</p>
+  </div>
+</section>
+{% endif %}
+
+<section>
+  <div class="about">
+    <h2>How it is counted</h2>
+  </div>
+  <dl class="terms">
+    <div><dt>Visit</dt><dd>As in Shopify: it ends after 30 minutes without a click, and at midnight UTC.</dd></div>
+    <div><dt>Conversion rate</dt><dd>Visits with at least one order, of all visits.</dd></div>
+    <div><dt>Carts left behind</dt><dd>Visits that had something in the cart and did not order.</dd></div>
+    <div><dt>Revenue, average order</dt><dd>Prints and frames after discounts, with VAT, without delivery. Test orders and cancelled orders are left out.</dd></div>
+    <div><dt>At least so far</dt><dd>A visit counts for every step up to the furthest it reached.</dd></div>
+    <div><dt>More than chance</dt><dd>A difference of more than 3.29 standard errors. Without any real difference that happens once in a thousand comparisons.</dd></div>
+    <div><dt>At most</dt><dd>If the group went on at this one step as often as the others, and then did as before. Whoever is won there may be less sure than the rest.</dd></div>
+  </dl>
+</section>
+
+<footer>
+  <p>{% if report.known_until %}Orders up to {{ report.known_until | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>
+</footer>
+{% endblock %}

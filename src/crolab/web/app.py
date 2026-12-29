@@ -12,7 +12,8 @@ from psycopg_pool import ConnectionPool
 
 from crolab.config import Desk
 from crolab.web.collect import collector
-from crolab.web.pages import STATIC, pages
+from crolab.web.pages import pages
+from crolab.web.render import STATIC
 
 _HEADERS = {
     "Content-Security-Policy": (

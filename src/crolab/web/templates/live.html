@@ -1,19 +1,16 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="3">
-  <title>Live hits, {{ shop }}</title>
-  <link rel="stylesheet" href="/static/desk.css">
-</head>
-<body>
-<main>
-  <h1>Live hits from {{ shop }}</h1>
+{% extends "base.html" %}
+{% set here = "live" %}
+{% block title %}Live hits of {{ shop }}{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="3">{% endblock %}
+{% block main %}
+<div class="live">
+  <h1>Live hits of {{ shop }}</h1>
   {% if hits %}
+  <p class="lead">What the pixel has sent last. The page looks again every 3 seconds.</p>
+  <div class="scroll">
   <table>
     <thead>
-      <tr><th>Received (UTC)</th><th>Event</th><th>Page</th><th>Device</th><th>Channel</th><th>Visitor</th><th>Checkout</th></tr>
+      <tr><th scope="col">Received (UTC)</th><th scope="col">Event</th><th scope="col">Page</th><th scope="col">Device</th><th scope="col">Channel</th><th scope="col">Visitor</th><th scope="col">Checkout</th></tr>
     </thead>
     <tbody>
     {% for hit in hits %}
@@ -29,9 +26,9 @@
     {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
-  <p>Nothing has arrived yet. Open the shop, accept the cookies and look at a print.</p>
+  <p class="lead">Nothing has arrived yet. Open the shop, accept the cookies and look at a print.</p>
   {% endif %}
-</main>
-</body>
-</html>
+</div>
+{% endblock %}

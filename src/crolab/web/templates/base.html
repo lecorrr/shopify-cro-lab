@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{% endblock %}</title>
+  {% block head %}{% endblock %}
+  {% if style %}
+  <style>{{ style | safe }}</style>
+  {% else %}
+  <link rel="stylesheet" href="/static/desk.css">
+  {% endif %}
+</head>
+<body>
+{% if not style %}
+<nav class="top" aria-label="The desk">
+  <a href="/"{% if here == "baseline" %} aria-current="page"{% endif %}>Baseline</a>
+  <a href="/live"{% if here == "live" %} aria-current="page"{% endif %}>Live hits</a>
+</nav>
+{% endif %}
+<main>
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

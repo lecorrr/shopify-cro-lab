@@ -2,31 +2,27 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from fastapi import APIRouter, Request, Response
+from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from psycopg_pool import ConnectionPool
 
 from crolab.config import Desk
 from crolab.db.hits import latest_hits
+from crolab.web.render import environment, load_report, render_report
 
-STATIC = Path(__file__).with_name("static")
 SHOWN_LIVE = 40
 
-_environment = Environment(
-    loader=FileSystemLoader(Path(__file__).with_name("templates")),
-    autoescape=True,
-    undefined=StrictUndefined,
-    trim_blocks=True,
-    lstrip_blocks=True,
-)
-_templates = Jinja2Templates(env=_environment)
+_templates = Jinja2Templates(env=environment)
 
 
 def pages(pool: ConnectionPool, desk: Desk) -> APIRouter:
     router = APIRouter()
+
+    @router.get("/")
+    def baseline() -> HTMLResponse:
+        with pool.connection() as connection:
+            return HTMLResponse(render_report(load_report(connection, desk)))
 
     @router.get("/live")
     def live(request: Request) -> Response:
@@ -34,7 +30,7 @@ def pages(pool: ConnectionPool, desk: Desk) -> APIRouter:
         with pool.connection() as connection:
             hits = latest_hits(connection, SHOWN_LIVE)
         return _templates.TemplateResponse(
-            request, "live.html", {"shop": desk.shop_name, "hits": hits}
+            request, "live.html", {"shop": desk.shop_name, "hits": hits, "style": None}
         )
 
     return router

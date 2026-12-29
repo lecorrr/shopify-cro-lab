@@ -21,7 +21,8 @@ class Desk(BaseSettings):
     database_url: SecretStr
     shop_name: str
     baseline_from: date
-    baseline_weeks: Annotated[int, Field(ge=2, le=52)] = 8
+    # Shopify lets an app read the orders of 60 days, unless it asks for more.
+    baseline_weeks: Annotated[int, Field(ge=2, le=16)] = 8
     # Whatever the pixel could not send, it tries again on the next page, which may be days later.
     oldest_hit_days: Annotated[int, Field(ge=1)] = 7
 
