@@ -1,0 +1,46 @@
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+
+from crolab.contracts import Hit
+
+HIT: dict[str, Any] = {
+    "id": "3f0c2a9e-0001",
+    "name": "product_added_to_cart",
+    "at": "2026-09-07T10:00:00.120Z",
+    "visitor": "b1946ac9-2ad4",
+    "device": "phone",
+    "path": "/products/low-tide",
+    "product": "8101",
+    "variant": "810103",
+    "quantity": 1,
+    "amount": 49.95,
+    "currency": "EUR",
+}
+
+
+def test_a_hit_as_the_pixel_sends_it() -> None:
+    hit = Hit.model_validate(HIT)
+    assert str(hit.amount) == "49.95"
+    assert hit.at.utcoffset() is not None
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"email": "a@example.com"}, "Extra inputs are not permitted"),
+        ({"name": "clicked"}, "Input should be 'page_viewed'"),
+        ({"at": "2026-09-07T10:00:00"}, "should have timezone info"),
+        ({"visitor": "a b"}, "should match pattern"),
+        ({"path": "https://elsewhere.example/"}, "should match pattern"),
+        ({"amount": -1}, "greater than or equal to 0"),
+        ({"amount": 1.234}, "no more than 2 decimal places"),
+        ({"product": "gid://shopify/Product/8101"}, "should match pattern"),
+        ({"country": "Netherlands"}, "should match pattern"),
+        ({"name": "checkout_started"}, "without the token of its checkout"),
+    ],
+)
+def test_what_a_hit_may_not_be(change: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        Hit.model_validate(HIT | change)
