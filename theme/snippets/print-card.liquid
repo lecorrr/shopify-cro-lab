@@ -1,0 +1,16 @@
+{%- doc -%}
+  A product in a list: on its wall, with its name and what it costs at least.
+
+  @param {product} product - The product
+{%- enddoc -%}
+
+{%- assign price = product.price_min | money -%}
+<li class="card">
+  <a href="{{ product.url }}">
+    <span class="wall wall--{{ product.metafields.hangwell.wall }}">
+      {% render 'hung-print', image: product.featured_image %}
+    </span>
+    <span class="card__name">{{ product.title }}</span>
+    <span class="card__price">{{ 'products.from' | t: price: price }}</span>
+  </a>
+</li>

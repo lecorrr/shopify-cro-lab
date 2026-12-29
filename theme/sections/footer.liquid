@@ -1,0 +1,23 @@
+<footer class="footer">
+  <p class="footer__name">{{ shop.name }}</p>
+  <nav aria-label="{{ section.settings.menu.title | escape }}">
+    {%- for link in section.settings.menu.links -%}
+      <a href="{{ link.url }}">{{ link.title }}</a>
+    {%- endfor -%}
+  </nav>
+  <p class="footer__small">{{ settings.small_print }}</p>
+</footer>
+
+{% schema %}
+{
+  "name": "Footer",
+  "settings": [
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Menu",
+      "default": "footer"
+    }
+  ]
+}
+{% endschema %}

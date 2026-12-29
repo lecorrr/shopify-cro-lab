@@ -1,0 +1,17 @@
+{%- doc -%}
+  A print as it hangs on a wall.
+
+  @param {image} image - The print
+  @param {string} [frame] - oak, black or none
+  @param {boolean} [first] - Whether it is among the first things on the page
+{%- enddoc -%}
+
+<span class="hung hung--{{ frame | default: 'none' }}">
+  <img
+    src="{{ image | image_url: width: 3000 }}"
+    width="{{ image.width }}"
+    height="{{ image.height }}"
+    alt="{{ image.alt | escape }}"
+    loading="{% if first %}eager{% else %}lazy{% endif %}"
+  >
+</span>

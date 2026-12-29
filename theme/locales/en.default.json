@@ -1,0 +1,45 @@
+{
+  "general": {
+    "skip_to_content": "Skip to the prints",
+    "menu": "Menu",
+    "home": "Hangwell, to the front page",
+    "cart": "Cart",
+    "cart_count": "{{ count }} in the cart"
+  },
+  "products": {
+    "from": "from {{ price }}",
+    "size": "Size",
+    "frame": "Frame",
+    "add_to_cart": "Add to cart",
+    "sold_out": "Sold out",
+    "taxes_included": "VAT included."
+  },
+  "collections": {
+    "empty": "There is nothing in this collection yet."
+  },
+  "cart": {
+    "title": "Your cart",
+    "empty": "Your cart is empty.",
+    "continue_shopping": "See all prints",
+    "quantity": "Quantity",
+    "quantity_of": "Quantity of {{ title }}",
+    "update": "Update",
+    "remove": "Remove",
+    "remove_item": "Remove {{ title }}",
+    "each": "{{ price }} each",
+    "subtotal": "Subtotal",
+    "delivery_at_checkout": "VAT included. Delivery is calculated at checkout.",
+    "discount": "Do you have a discount code?",
+    "apply": "Apply",
+    "checkout": "Check out"
+  },
+  "newsletter": {
+    "email": "E-mail address",
+    "subscribe": "Show me first",
+    "close": "No, thank you"
+  },
+  "not_found": {
+    "title": "This wall is empty",
+    "text": "The page you were looking for has been taken down, or never hung here."
+  }
+}

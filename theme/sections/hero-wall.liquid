@@ -1,0 +1,68 @@
+<section class="hero">
+  <div class="hero__text">
+    <h1>{{ section.settings.heading }}</h1>
+    <div class="hero__lead">{{ section.settings.text }}</div>
+    <a class="button" href="{{ section.settings.link }}">{{ section.settings.button }}</a>
+  </div>
+
+  <div class="hero__wall">
+    {%- for block in section.blocks -%}
+      {%- assign product = block.settings.product -%}
+      {%- if product != blank -%}
+        <a class="hero__print" href="{{ product.url }}" {{ block.shopify_attributes }}>
+          {% render 'hung-print',
+            image: product.featured_image,
+            frame: block.settings.frame,
+            first: true
+          %}
+        </a>
+      {%- endif -%}
+    {%- endfor -%}
+  </div>
+
+  <fieldset class="paint">
+    <legend>{{ section.settings.paint }}</legend>
+    {%- assign walls = 'moss,clay,harbour,butter,plum' | split: ',' -%}
+    {%- for wall in walls -%}
+      <label class="paint__chip wall--{{ wall }}">
+        <input type="radio" name="wall" value="{{ wall }}"{% if forloop.first %} checked{% endif %}>
+        <span>{{ wall | capitalize }}</span>
+      </label>
+    {%- endfor -%}
+  </fieldset>
+</section>
+
+{% schema %}
+{
+  "name": "Hero wall",
+  "settings": [
+    { "type": "inline_richtext", "id": "heading", "label": "Heading" },
+    { "type": "richtext", "id": "text", "label": "Text" },
+    { "type": "text", "id": "button", "label": "Button" },
+    { "type": "url", "id": "link", "label": "Where the button leads" },
+    { "type": "text", "id": "paint", "label": "Question above the colours" }
+  ],
+  "max_blocks": 5,
+  "blocks": [
+    {
+      "type": "print",
+      "name": "Print",
+      "settings": [
+        { "type": "product", "id": "product", "label": "Product" },
+        {
+          "type": "select",
+          "id": "frame",
+          "label": "Frame",
+          "options": [
+            { "value": "none", "label": "None" },
+            { "value": "oak", "label": "Oak" },
+            { "value": "black", "label": "Black" }
+          ],
+          "default": "oak"
+        }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Hero wall" }]
+}
+{% endschema %}

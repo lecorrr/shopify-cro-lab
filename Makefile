@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install check lint types test test-database pixel format mutate audit schema
+.PHONY: help install check lint types test test-database pixel theme format mutate audit schema
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages ahead
 # of the virtual environment's.
@@ -11,7 +11,7 @@ export TEST_DATABASE_URL ?= postgresql://postgres:test@127.0.0.1:$(TEST_POSTGRES
 help:
 	@echo "To change it"
 	@echo "  install        install the dependencies from the lock files"
-	@echo "  check          format, lint, import rules, types, tests, coverage, pixel"
+	@echo "  check          format, lint, import rules, types, tests, coverage, pixel, theme"
 	@echo "  format         format and auto-fix lint findings"
 	@echo "  mutate         break the core on purpose, line by line, and see if a test notices"
 	@echo "  audit          look for known vulnerabilities in the dependencies"
@@ -24,7 +24,7 @@ node_modules: package-lock.json
 	npm ci --no-audit --no-fund
 	@touch node_modules
 
-check: lint types test pixel
+check: lint types test pixel theme
 
 lint:
 	uv run ruff format --check .
@@ -46,6 +46,9 @@ test-database:
 pixel: node_modules
 	npx tsc --project pixel
 	node --test pixel/pixel.test.js
+
+theme: node_modules
+	node scripts/check-theme.js
 
 format:
 	uv run ruff format .

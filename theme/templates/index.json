@@ -1,0 +1,68 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-wall",
+      "blocks": {
+        "large": { "type": "print", "settings": { "product": "ridge-line", "frame": "oak" } },
+        "middle": { "type": "print", "settings": { "product": "eclipse", "frame": "black" } },
+        "small": { "type": "print", "settings": { "product": "single-stem", "frame": "oak" } },
+        "side": { "type": "print", "settings": { "product": "low-tide", "frame": "black" } },
+        "corner": { "type": "print", "settings": { "product": "corner-shop", "frame": "oak" } }
+      },
+      "block_order": ["large", "middle", "small", "side", "corner"],
+      "settings": {
+        "heading": "Good walls start with one nail",
+        "text": "<p>Twelve prints in three sizes, printed to order in Haarlem. Pick a frame and it arrives ready to hang.</p>",
+        "button": "See all prints",
+        "link": "shopify://collections/all",
+        "paint": "What colour is your wall?"
+      }
+    },
+    "best_sellers": {
+      "type": "featured-collection",
+      "settings": {
+        "heading": "Best-sellers",
+        "link_label": "All twelve prints",
+        "collection": "best-sellers",
+        "limit": 4
+      }
+    },
+    "tiles": {
+      "type": "collection-tiles",
+      "blocks": {
+        "landscapes": { "type": "collection", "settings": { "collection": "landscapes", "wall": "harbour" } },
+        "shapes": { "type": "collection", "settings": { "collection": "shapes", "wall": "butter" } },
+        "plants": { "type": "collection", "settings": { "collection": "plants", "wall": "clay" } }
+      },
+      "block_order": ["landscapes", "shapes", "plants"]
+    },
+    "promises": {
+      "type": "promises",
+      "blocks": {
+        "print": {
+          "type": "promise",
+          "settings": {
+            "heading": "Printed when you order",
+            "text": "<p>Nothing waits in a warehouse. Your print is made within two working days, on 200 gram uncoated paper.</p>"
+          }
+        },
+        "frame": {
+          "type": "promise",
+          "settings": {
+            "heading": "Framed by the same people",
+            "text": "<p>Oak or black-stained ash, with the print already behind the glass. The nail is in the box.</p>"
+          }
+        },
+        "return": {
+          "type": "promise",
+          "settings": {
+            "heading": "Thirty days on your wall",
+            "text": "<p>If the wall disagrees, send it back within thirty days. The way back is on us.</p>"
+          }
+        }
+      },
+      "block_order": ["print", "frame", "return"]
+    }
+  },
+  "order": ["hero", "best_sellers", "tiles", "promises"]
+}

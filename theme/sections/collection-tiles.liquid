@@ -1,0 +1,43 @@
+<section class="tiles">
+  {%- for block in section.blocks -%}
+    {%- assign collection = block.settings.collection -%}
+    <a class="tile wall--{{ block.settings.wall }}" href="{{ collection.url }}" {{ block.shopify_attributes }}>
+      <h2>{{ collection.title }}</h2>
+      {%- for product in collection.products limit: 2 -%}
+        {% render 'hung-print', image: product.featured_image %}
+      {%- endfor -%}
+    </a>
+  {%- endfor -%}
+</section>
+
+{% schema %}
+{
+  "name": "Collection tiles",
+  "max_blocks": 3,
+  "blocks": [
+    {
+      "type": "collection",
+      "name": "Collection",
+      "settings": [
+        { "type": "collection", "id": "collection", "label": "Collection" },
+        {
+          "type": "select",
+          "id": "wall",
+          "label": "Colour of the wall",
+          "options": [
+            { "value": "moss", "label": "Moss" },
+            { "value": "clay", "label": "Clay" },
+            { "value": "harbour", "label": "Harbour" },
+            { "value": "butter", "label": "Butter" },
+            { "value": "plum", "label": "Plum" },
+            { "value": "sky", "label": "Sky" },
+            { "value": "chalk", "label": "Chalk" }
+          ],
+          "default": "harbour"
+        }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Collection tiles" }]
+}
+{% endschema %}

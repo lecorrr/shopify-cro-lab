@@ -1,0 +1,20 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "Hangwell",
+    "theme_version": "1.0.0",
+    "theme_author": "lecor",
+    "theme_documentation_url": "https://github.com/lecorrr/shopify-cro-lab",
+    "theme_support_url": "https://github.com/lecorrr/shopify-cro-lab/issues"
+  },
+  {
+    "name": "Shop",
+    "settings": [
+      {
+        "type": "text",
+        "id": "small_print",
+        "label": "Small print in the footer"
+      }
+    ]
+  }
+]
