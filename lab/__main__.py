@@ -50,7 +50,7 @@ def shoppers() -> None:
         became = deliver(shop, desk)
     print(
         f"{became['saved']:,} hits saved, {became['repeated']:,} the desk knew already, "
-        f"{became['orders']:,} orders placed"
+        f"{became['orders']:,} orders at the shop"
     )
 
 

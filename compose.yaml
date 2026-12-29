@@ -1,0 +1,138 @@
+name: shopify-cro-lab
+
+x-hardened: &hardened
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 256m
+  logging: { driver: local, options: { max-size: 10m, max-file: "3" } }
+
+x-program: &program
+  <<: *hardened
+  image: shopify-cro-lab:local
+  pull_policy: never
+
+x-lab: &lab
+  <<: *hardened
+  image: shopify-cro-lab-stand-in:local
+  pull_policy: never
+
+x-desk-settings: &desk-settings
+  CROLAB_DATABASE_URL: postgresql://crolab:${CROLAB_DATABASE_PASSWORD:?run make env first}@postgres/crolab
+  CROLAB_SHOP_NAME: Hangwell
+  CROLAB_BASELINE_FROM: "2026-09-07"
+  CROLAB_BASELINE_WEEKS: "8"
+  # The invented customers came in the autumn of 2026. A real desk refuses hits as old as that.
+  CROLAB_OLDEST_HIT_DAYS: "3650"
+
+services:
+  postgres:
+    <<: *hardened
+    image: postgres:18.2-alpine@sha256:035b9ab53cfa147d7202b61f5f7782b939ae815b7d6bc81c96b7b42ff1fca950
+    user: postgres
+    tmpfs: [/tmp, "/run/postgresql:uid=70,gid=70"]
+    environment:
+      POSTGRES_DB: crolab
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env first}
+      CROLAB_DATABASE_PASSWORD: ${CROLAB_DATABASE_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql
+      - ./deploy/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+    mem_limit: 512m
+    shm_size: 128m
+    healthcheck:
+      # Over TCP: while the image sets up its files, the server answers on the socket only.
+      test: [CMD, pg_isready, --host, 127.0.0.1, --username, postgres, --dbname, crolab]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    restart: unless-stopped
+
+  migrate:
+    <<: *program
+    command: [migrate]
+    environment:
+      CROLAB_OWNER_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres/crolab
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  desk:
+    <<: *program
+    build: { context: ., target: program }
+    environment: *desk-settings
+    ports: ["127.0.0.1:${DESK_PORT:-8941}:8941"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck: &healthcheck
+      test: [CMD, python, -c, "import urllib.request as r; r.urlopen('http://127.0.0.1:8941/health', timeout=2)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 20s
+      start_interval: 1s
+    restart: unless-stopped
+
+  shop:
+    <<: *lab
+    build: { context: ., target: lab }
+    environment:
+      LAB_ADMIN_TOKEN: ${SHOPIFY_ADMIN_TOKEN:?run make env first}
+      # Where the pixel finds the desk, seen from the browser.
+      LAB_COLLECTOR_URL: http://localhost:${DESK_PORT:-8941}/collect
+    ports: ["127.0.0.1:${SHOP_PORT:-8940}:8940"]
+    volumes: ["shop:/data"]
+    healthcheck:
+      <<: *healthcheck
+      test: [CMD, python, -c, "import urllib.request as r; r.urlopen('http://127.0.0.1:8940/health', timeout=2)"]
+    restart: unless-stopped
+
+  # What follows runs once when it is called: docker compose run --rm refresh
+
+  refresh:
+    <<: *program
+    profiles: [commands]
+    command: [refresh]
+    environment:
+      <<: *desk-settings
+      CROLAB_SHOP_URL: http://shop:8940
+      CROLAB_ADMIN_TOKEN: ${SHOPIFY_ADMIN_TOKEN}
+    depends_on: &both
+      desk: { condition: service_healthy }
+      shop: { condition: service_healthy }
+
+  report:
+    <<: *program
+    profiles: [commands]
+    command: [report]
+    environment: *desk-settings
+    depends_on:
+      desk: { condition: service_healthy }
+
+  shoppers:
+    <<: *lab
+    profiles: [commands]
+    command: [shoppers]
+    environment:
+      LAB_ADMIN_TOKEN: ${SHOPIFY_ADMIN_TOKEN}
+      LAB_SHOP_URL: http://shop:8940
+      LAB_DESK_URL: http://desk:8941
+    depends_on: *both
+
+  truth:
+    <<: *lab
+    profiles: [commands]
+    command: [check]
+    environment: *desk-settings
+    depends_on:
+      desk: { condition: service_healthy }
+
+volumes:
+  database:
+  shop:
+
+networks:
+  default:
+    ipam:
+      # A range of its own, because Docker runs out of them on a machine with many projects.
+      config: [{ subnet: "${CROLAB_SUBNET:-10.193.58.0/28}" }]

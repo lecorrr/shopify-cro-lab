@@ -990,14 +990,16 @@ dev = [
 ]
 lab = [
     { name = "graphql-core" },
-    { name = "numpy" },
-    { name = "pillow" },
     { name = "python-liquid" },
     { name = "python-multipart" },
-    { name = "resvg-py" },
 ]
 mutation = [
     { name = "mutmut" },
+]
+pictures = [
+    { name = "numpy" },
+    { name = "pillow" },
+    { name = "resvg-py" },
 ]
 
 [package.metadata]
@@ -1026,13 +1028,15 @@ dev = [
 ]
 lab = [
     { name = "graphql-core", specifier = ">=3.2.7,<3.3" },
-    { name = "numpy", specifier = ">=2.3,<3" },
-    { name = "pillow", specifier = ">=12.0,<14" },
     { name = "python-liquid", specifier = ">=3.0,<4" },
     { name = "python-multipart", specifier = ">=0.0.20" },
-    { name = "resvg-py", specifier = ">=0.3,<1" },
 ]
 mutation = [{ name = "mutmut", specifier = ">=3.3,<4" }]
+pictures = [
+    { name = "numpy", specifier = ">=2.3,<3" },
+    { name = "pillow", specifier = ">=12.0,<14" },
+    { name = "resvg-py", specifier = ">=0.3,<1" },
+]
 
 [[package]]
 name = "sortedcontainers"

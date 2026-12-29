@@ -1,5 +1,6 @@
 .DEFAULT_GOAL := help
-.PHONY: help install check lint types test test-database pixel theme format mutate audit schema
+.PHONY: help env demo up shoppers refresh truth report down destroy \
+	install check lint types test test-database pixel theme format mutate audit schema
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages ahead
 # of the virtual environment's.
@@ -9,6 +10,15 @@ export TEST_POSTGRES_PORT ?= 55438
 export TEST_DATABASE_URL ?= postgresql://postgres:test@127.0.0.1:$(TEST_POSTGRES_PORT)/postgres
 
 help:
+	@echo "To see it"
+	@echo "  demo           build and start everything, let ten weeks of customers in, count them,"
+	@echo "                 and hold the result against what really happened"
+	@echo "  report         write the baseline into out/hangwell-baseline.html, as the client gets it"
+	@echo "  refresh        read new orders, and put new hits together to visits"
+	@echo "  down           stop everything and keep the data"
+	@echo "  up             start it again"
+	@echo "  destroy        stop everything and delete the data"
+	@echo ""
 	@echo "To change it"
 	@echo "  install        install the dependencies from the lock files"
 	@echo "  check          format, lint, import rules, types, tests, coverage, pixel, theme"
@@ -16,6 +26,41 @@ help:
 	@echo "  mutate         break the core on purpose, line by line, and see if a test notices"
 	@echo "  audit          look for known vulnerabilities in the dependencies"
 	@echo "  schema         write down again what Shopify's schema and our contract say"
+
+env: .env
+
+secret = $$(head -c 24 /dev/urandom | od -An -vtx1 | tr -d ' \n')
+
+.env:
+	@umask 077 && printf '%s\n' \
+		"POSTGRES_PASSWORD=$(secret)" \
+		"CROLAB_DATABASE_PASSWORD=$(secret)" \
+		"SHOPIFY_ADMIN_TOKEN=shpat_$(secret)" > .env
+	@echo "wrote .env with new passwords"
+
+demo: up shoppers refresh truth
+	@echo ""
+	@echo "The shop:      http://localhost:$$(docker compose port shop 8940 | cut -d: -f2)"
+	@echo "The baseline:  http://localhost:$$(docker compose port desk 8941 | cut -d: -f2)"
+	@echo "Live hits:     http://localhost:$$(docker compose port desk 8941 | cut -d: -f2)/live"
+
+up: .env
+	docker compose up --build --detach --wait
+
+shoppers refresh truth: .env
+	docker compose --progress quiet run --rm $@
+
+report: .env
+	@mkdir -p out
+	docker compose --progress quiet run --rm --no-TTY report > out/.report
+	@mv out/.report out/hangwell-baseline.html
+	@echo "wrote out/hangwell-baseline.html"
+
+down:
+	docker compose down
+
+destroy:
+	docker compose down --volumes
 
 install: node_modules
 	uv sync --locked
@@ -36,7 +81,8 @@ lint:
 types:
 	uv run mypy
 
-test: test-database
+# Some tests ask Node: is the contract the same in pixel/, and are the invented hits like real ones?
+test: test-database node_modules
 	uv run coverage run -m pytest
 	uv run coverage report
 

@@ -62,7 +62,7 @@ def refresh() -> None:
             read = refresh_desk(AdminApi(client), connection, desk.baseline.start)
         except ShopifyError as error:
             raise _stop(str(error)) from None
-    print(f"{read} new or changed orders read, visits are up to date")
+    print(f"{read:,} orders read, visits are up to date")
 
 
 @app.command()

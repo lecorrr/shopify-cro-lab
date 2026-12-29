@@ -1,0 +1,10 @@
+*
+!LICENSE
+!README.md
+!lab
+!pixel/pixel.js
+!pyproject.toml
+!src
+!theme
+!uv.lock
+**/__pycache__

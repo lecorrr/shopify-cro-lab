@@ -26,10 +26,13 @@ crolab = "crolab.cli:app"
 # Shopify and the shoppers, as far as this machine plays them. Nothing of it goes to a real shop.
 lab = [
     "graphql-core>=3.2.7,<3.3",
-    "numpy>=2.3,<3",
     "python-liquid>=3.0,<4",
-    "pillow>=12.0,<14",
     "python-multipart>=0.0.20",
+]
+# To draw the prints, once.
+pictures = [
+    "numpy>=2.3,<3",
+    "pillow>=12.0,<14",
     "resvg-py>=0.3,<1",
 ]
 dev = [
@@ -48,7 +51,7 @@ requires = ["uv_build>=0.11.20,<0.12"]
 build-backend = "uv_build"
 
 [tool.uv]
-default-groups = ["dev", "lab"]
+default-groups = ["dev", "lab", "pictures"]
 # A release that turns out to be malicious is usually pulled within days.
 exclude-newer = "7 days"
 
