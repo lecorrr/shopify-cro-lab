@@ -1,0 +1,86 @@
+[
+  {
+    "handle": "low-tide",
+    "title": "Low Tide",
+    "collections": ["best-sellers", "landscapes"],
+    "wall": "sky",
+    "story": "The hour when the sand shows and the sea is only a line of light. Thirteen waves, each drawn once and a little taller than the one behind it, under a sun the colour of a lifebuoy."
+  },
+  {
+    "handle": "spring-tide",
+    "title": "Spring Tide",
+    "collections": ["landscapes"],
+    "wall": "clay",
+    "story": "When sun and moon pull the same way, the water comes up to the boulevard. Two flat colours and eleven waves, made to be seen from the other side of the room."
+  },
+  {
+    "handle": "ridge-line",
+    "title": "Ridge Line",
+    "collections": ["best-sellers", "landscapes"],
+    "wall": "moss",
+    "story": "Seven ridges in evening light, from terracotta to the purple that only lasts for ten minutes. The farther away a ridge is, the paler its colour, the way hills really do it."
+  },
+  {
+    "handle": "far-side",
+    "title": "Far Side",
+    "collections": ["landscapes"],
+    "wall": "butter",
+    "story": "The same country after midnight. The hills keep a little green, the valley keeps nothing, and the moon hangs low enough to walk to."
+  },
+  {
+    "handle": "contour-four",
+    "title": "Contour No. 4",
+    "collections": ["landscapes"],
+    "wall": "chalk",
+    "story": "A hill, read from above. Seventeen height lines, close together where the climb is steep, in the greens of an old walking map."
+  },
+  {
+    "handle": "contour-nine",
+    "title": "Contour No. 9",
+    "collections": ["landscapes"],
+    "wall": "plum",
+    "story": "The steeper sister of No. 4. Its summit sits off centre, so the lines crowd on one side and run free on the other, in brick and rose."
+  },
+  {
+    "handle": "two-arches",
+    "title": "Two Arches",
+    "collections": ["best-sellers", "shapes"],
+    "wall": "harbour",
+    "story": "A gate and a smaller gate, painted the way a child would and measured the way a mason would. The yellow disc is the lamp above the bakery next door."
+  },
+  {
+    "handle": "corner-shop",
+    "title": "Corner Shop",
+    "collections": ["shapes"],
+    "wall": "butter",
+    "story": "Twelve tiles from twelve shop fronts. Quarter circles, stripes and lamps, set in a grid that is three wide because the pavement was."
+  },
+  {
+    "handle": "slow-orbit",
+    "title": "Slow Orbit",
+    "collections": ["shapes"],
+    "wall": "clay",
+    "story": "Six bodies going round a seventh, and none of them in a hurry. The rings are as thin as a hair, so the print is quiet from afar and full of stars from close by."
+  },
+  {
+    "handle": "eclipse",
+    "title": "Eclipse",
+    "collections": ["shapes"],
+    "wall": "sky",
+    "story": "The minute before it is total. Seventy-two rays, one dark disc, and a sliver of sun that makes a whole room look up."
+  },
+  {
+    "handle": "single-stem",
+    "title": "Single Stem",
+    "collections": ["best-sellers", "plants"],
+    "wall": "plum",
+    "story": "One branch in one clay pot. The leaves are cut-paper shapes in three greens, and each has a single vein."
+  },
+  {
+    "handle": "long-grass",
+    "title": "Long Grass",
+    "collections": ["plants"],
+    "wall": "moss",
+    "story": "What you see when you lie down in the dunes in August. A hundred and twenty blades, the ones in front nearly black, with the sun behind them."
+  }
+]

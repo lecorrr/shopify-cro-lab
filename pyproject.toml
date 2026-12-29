@@ -63,6 +63,8 @@ select = [
     "ASYNC", "DTZ", "PTH", "T20", "PERF", "FBT",
 ]
 ignore = ["PLR2004", "PLC0415"]
+# As in 30 × 40 cm.
+allowed-confusables = ["×"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
