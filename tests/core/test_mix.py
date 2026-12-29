@@ -38,8 +38,8 @@ def test_a_change_of_behaviour_has_to_be_larger_than_chance() -> None:
     assert a_little is not None
     assert a_lot is not None
     assert much_better is not None
-    # Worked by hand: sqrt(.25 * (.03 * .97 + .028 * .972 + .01 * .99 + .009 * .991) / 10,000)
-    assert a_little.error == pytest.approx(0.0013705, abs=1e-7)
+    # Worked by hand: sqrt(.25 * (.029 * .971 + .0095 * .9905) * 2 / 10,000)
+    assert a_little.error == pytest.approx(0.0013706, abs=1e-7)
     found = [each.is_other_behaviour for each in (a_little, a_lot, much_better)]
     assert found == [False, True, True]
 
@@ -51,6 +51,27 @@ def test_a_channel_that_was_not_there_before_only_changes_the_mix(orders: int) -
     assert moved is not None
     assert moved.behaviour == pytest.approx(0)
     assert moved.mix == pytest.approx(moved.after - moved.before)
+
+
+def test_a_campaign_that_had_hardly_begun_is_not_a_change_of_behaviour() -> None:
+    """Of its first 20 visits none has bought. That says nothing about what they usually do."""
+    moved = explain(
+        {"shop": Rate(800, 40_000), "campaign": Rate(0, 20)},
+        {"shop": Rate(860, 40_000), "campaign": Rate(250, 25_000)},
+    )
+    assert moved is not None
+    assert not moved.is_other_behaviour
+    # The shop alone went from 2 % to 2.15 %, and is 40 of the 65 thousand visits after that.
+    assert moved.behaviour == pytest.approx(0.0015 * 40 / 65, abs=1e-5)
+
+
+@given(shops, shops)
+def test_the_way_back_is_the_same_way(before: dict[str, Rate], after: dict[str, Rate]) -> None:
+    there, back = explain(before, after), explain(after, before)
+    assert (there is None) == (back is None)
+    if there and back:
+        assert (back.mix, back.behaviour) == pytest.approx((-there.mix, -there.behaviour))
+        assert back.error == pytest.approx(there.error)
 
 
 @given(shops, shops)

@@ -93,13 +93,15 @@ shop can mend, and whoever is won at one step can still leave at the next. It is
 
 A campaign that brings many people who only look pulls down the conversion of the whole shop, while
 nobody buys less than before. So the change from the first half of the weeks to the second one is
-split over all pairs of channel and device:
+split over all pairs of channel and device. Only the share of the visits that a pair had in both
+halves can have changed what it does:
 
-    from who visited    Σ (share after − share before) × mean of the two rates
-    from what they did  Σ (rate after − rate before) × mean of the two shares
+    from what they did  Σ smaller share × (rate after − rate before)
+    from who visited    Σ share gained × rate after − share lost × rate before
 
-The two add up to the whole change. The second one has a standard error, and the page says whether it
-is more than chance.
+The two add up to the whole change. The first one has a standard error, and the page says whether it
+is more than chance. A campaign that begins on the last day of the first half counts as other visits,
+and not as people who suddenly do something else.
 
 ## Channels
 
