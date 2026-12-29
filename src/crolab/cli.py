@@ -1,0 +1,86 @@
+"""The commands. Each reads from the environment what it needs, see crolab.config."""
+
+from __future__ import annotations
+
+import logging
+from importlib.metadata import version
+
+import httpx2
+import psycopg
+import typer
+import uvicorn
+from pydantic import ValidationError
+from pydantic_settings import BaseSettings
+
+from crolab.config import Desk, Owner, ShopifyAccess
+from crolab.db.schema import migrate as migrate_schema
+from crolab.refresh import refresh as refresh_desk
+from crolab.shopify.admin import AdminApi, ShopifyError
+from crolab.web.app import create_app
+
+app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False, add_completion=False)
+
+
+@app.callback()
+def _logging() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
+
+
+@app.command("version")
+def show_version() -> None:
+    """Which version this is."""
+    print(version("shopify-cro-lab"))
+
+
+@app.command()
+def migrate() -> None:
+    """Bring the tables up to date."""
+    migrate_schema(_read(Owner).owner_database_url.get_secret_value())
+
+
+@app.command()
+def serve(host: str = "127.0.0.1", port: int = 8941) -> None:
+    """The collector and the pages."""
+    uvicorn.run(create_app(_read(Desk)), host=host, port=port, access_log=False)
+
+
+@app.command()
+def refresh() -> None:
+    """Read new and changed orders from Shopify, and put the hits together to visits."""
+    desk, access = _read(Desk), _read(ShopifyAccess)
+    with (
+        httpx2.Client(
+            base_url=access.shop_url,
+            headers={"X-Shopify-Access-Token": access.admin_token.get_secret_value()},
+            timeout=30,
+        ) as client,
+        psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection,
+    ):
+        try:
+            read = refresh_desk(AdminApi(client), connection, desk.baseline.start)
+        except ShopifyError as error:
+            raise _stop(str(error)) from None
+    print(f"{read} new or changed orders read, visits are up to date")
+
+
+def _read[Settings: BaseSettings](settings: type[Settings]) -> Settings:
+    try:
+        return settings()
+    except ValidationError as error:
+        raise _stop(
+            *(
+                f"{'_'.join(['CROLAB', *map(str, problem['loc'])]).upper()}: {problem['msg']}"
+                for problem in error.errors(include_input=False)
+            )
+        ) from None
+
+
+def _stop(*reasons: str) -> typer.Exit:
+    for reason in reasons:
+        typer.echo(reason, err=True)
+    return typer.Exit(2)
+
+
+if __name__ == "__main__":
+    app()

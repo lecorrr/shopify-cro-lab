@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="3">
+  <title>Live hits, {{ shop }}</title>
+  <link rel="stylesheet" href="/static/desk.css">
+</head>
+<body>
+<main>
+  <h1>Live hits from {{ shop }}</h1>
+  {% if hits %}
+  <table>
+    <thead>
+      <tr><th>Received (UTC)</th><th>Event</th><th>Page</th><th>Device</th><th>Channel</th><th>Visitor</th><th>Checkout</th></tr>
+    </thead>
+    <tbody>
+    {% for hit in hits %}
+      <tr>
+        <td>{{ hit.received_at.strftime("%H:%M:%S") }}</td>
+        <td><code>{{ hit.name }}</code></td>
+        <td>{{ hit.path }}</td>
+        <td>{{ hit.device }}</td>
+        <td>{{ hit.channel }}</td>
+        <td><code>{{ hit.visitor_id[:8] }}</code></td>
+        <td><code>{{ (hit.checkout_token or "")[:8] }}</code></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>Nothing has arrived yet. Open the shop, accept the cookies and look at a print.</p>
+  {% endif %}
+</main>
+</body>
+</html>

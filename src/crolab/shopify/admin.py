@@ -117,8 +117,11 @@ class AdminApi:
             after = page.page_info.end_cursor
 
     def _ask(self, query: str, variables: dict[str, Any]) -> dict[str, Any]:
-        problem = ""
+        problem, wait = "", 0.0
         for attempt in range(ATTEMPTS):
+            if attempt:
+                self._sleep(wait)
+            wait = 2.0**attempt
             try:
                 response = self._client.post(
                     f"/admin/api/{API_VERSION}/graphql.json",
@@ -126,18 +129,16 @@ class AdminApi:
                 )
             except httpx2.TransportError as error:
                 problem = f"{type(error).__name__}: {error}"
-                self._sleep(2.0**attempt)
                 continue
             if response.status_code == 429 or response.status_code >= 500:
                 problem = f"HTTP {response.status_code}"
-                self._sleep(2.0**attempt)
                 continue
             answer = _checked(response)
-            if (wait := _throttled(answer)) is None:
+            until_enough_points = _throttled(answer)
+            if until_enough_points is None:
                 data: dict[str, Any] = answer["data"]
                 return data
-            problem = "still throttled"
-            self._sleep(wait)
+            problem, wait = "still throttled", until_enough_points
         raise ShopifyError(f"no answer from Shopify after {ATTEMPTS} attempts, last: {problem}")
 
 
