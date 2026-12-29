@@ -1,9 +1,12 @@
 .DEFAULT_GOAL := help
-.PHONY: help install check lint types test format mutate audit
+.PHONY: help install check lint types test test-database format mutate audit
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages ahead
 # of the virtual environment's.
 unexport PYTHONPATH
+
+export TEST_POSTGRES_PORT ?= 55438
+export TEST_DATABASE_URL ?= postgresql://postgres:test@127.0.0.1:$(TEST_POSTGRES_PORT)/postgres
 
 help:
 	@echo "To change it"
@@ -28,9 +31,12 @@ lint:
 types:
 	uv run mypy
 
-test:
+test: test-database
 	uv run coverage run -m pytest
 	uv run coverage report
+
+test-database:
+	@docker compose --file compose.test.yaml up --detach --wait --quiet-pull
 
 format:
 	uv run ruff format .

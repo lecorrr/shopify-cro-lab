@@ -1,0 +1,119 @@
+"""What the database itself refuses, whoever asks."""
+
+import psycopg
+import pytest
+from psycopg import Connection, errors
+
+from crolab.contracts import Device, HitName
+from crolab.core.channels import Channel
+from crolab.db.schema import migrate
+from tests.conftest import Database
+
+pytestmark = pytest.mark.integration
+
+HIT = {
+    "hit_id": "'event-000001'",
+    "name": "'page_viewed'",
+    "step": "1",
+    "happened_at": "now()",
+    "visitor_id": "'visitor-0001'",
+    "device": "'phone'",
+    "channel": "'Direct'",
+    "path": "'/'",
+}
+ORDER = {
+    "order_id": "5001",
+    "name": "'#1001'",
+    "created_at": "now()",
+    "updated_at": "now()",
+    "is_test": "false",
+    "subtotal": "59.90",
+    "delivery": "5.95",
+    "currency": "'EUR'",
+}
+BROKEN = {
+    "hits_known_name": ("hits", {"name": "'clicked'"}),
+    "hits_known_step": ("hits", {"step": "0"}),
+    "hits_known_device": ("hits", {"device": "'watch'"}),
+    "hits_known_channel": ("hits", {"channel": "'Fax'"}),
+    "hits_checkout_has_a_token": ("hits", {"name": "'checkout_started'", "step": "4"}),
+    "hits_amount_not_negative": ("hits", {"amount": "-0.01"}),
+    "orders_amounts_not_negative": ("orders", {"delivery": "-0.01"}),
+    "orders_known_currency": ("orders", {"currency": "'euro'"}),
+}
+
+
+def insert(connection: Connection, table: str, change: dict[str, str]) -> None:
+    row = {"hits": HIT, "orders": ORDER}[table] | change
+    connection.execute(f"INSERT INTO {table} ({', '.join(row)}) VALUES ({', '.join(row.values())})")
+
+
+@pytest.mark.parametrize("name", BROKEN)
+def test_a_row_that_breaks_a_rule_is_refused(connection: Connection, name: str) -> None:
+    table, change = BROKEN[name]
+    with pytest.raises(errors.CheckViolation) as refused:
+        insert(connection, table, change)
+    assert refused.value.diag.constraint_name == name
+
+
+def test_every_rule_has_a_row_that_breaks_it(connection: Connection) -> None:
+    checks = connection.execute(
+        "SELECT conname FROM pg_constraint"
+        " WHERE contype = 'c' AND conrelid IN ('hits'::regclass, 'orders'::regclass)"
+    ).fetchall()
+    assert {name for (name,) in checks} == set(BROKEN)
+
+
+def test_the_database_knows_the_same_words_as_the_program(connection: Connection) -> None:
+    words = {"name": HitName, "device": Device, "channel": Channel}
+    for column, known in words.items():
+        for number, word in enumerate(known):
+            change = {"hit_id": f"'{column}-{number:06}'", column: f"'{word}'"}
+            insert(connection, "hits", change)
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE hits SET amount = 1",
+        "DELETE FROM hits",
+        "TRUNCATE hits",
+        "DELETE FROM orders",
+        "DROP TABLE orders",
+        "CREATE TABLE mine (id bigint)",
+    ],
+)
+def test_the_program_can_add_but_not_take_away(connection: Connection, statement: str) -> None:
+    with pytest.raises(errors.InsufficientPrivilege):
+        connection.execute(statement)
+
+
+def test_migrating_again_changes_nothing(database: Database, server: str) -> None:
+    with psycopg.connect(database.owner) as owner:
+        name = owner.info.dbname
+    migrate(f"{server.rsplit('/', 1)[0]}/{name}")
+
+
+def test_types_names_and_indexes_follow_the_rules(connection: Connection) -> None:
+    broken = connection.execute(
+        r"""
+        SELECT conrelid::regclass || '.' || conname AS place, 'foreign key without an index'
+        FROM pg_constraint k
+        WHERE contype = 'f' AND conparentid = 0 AND NOT EXISTS (
+            SELECT FROM pg_index i
+            WHERE i.indrelid = k.conrelid AND i.indpred IS NULL AND i.indkey[0] = ANY (k.conkey))
+        UNION ALL
+        SELECT conrelid::regclass || '.' || conname, 'check without a name of its own'
+        FROM pg_constraint
+        WHERE contype = 'c' AND connamespace = 'public'::regnamespace AND conname ~ '_check\d*$'
+        UNION ALL
+        SELECT attrelid::regclass || '.' || attname, 'type ' || format_type(atttypid, atttypmod)
+        FROM pg_attribute a JOIN pg_class t ON t.oid = a.attrelid
+        WHERE t.relkind IN ('r', 'p') AND t.relnamespace = 'public'::regnamespace
+          AND t.relname <> 'alembic_version' AND attnum > 0 AND NOT attisdropped
+          AND (atttypid IN ('timestamp'::regtype, 'bpchar'::regtype, 'money'::regtype,
+                            'real'::regtype, 'varchar'::regtype)
+               OR (atttypid = 'numeric'::regtype AND atttypmod = -1))
+        """
+    ).fetchall()
+    assert broken == []

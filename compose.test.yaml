@@ -1,0 +1,20 @@
+# The database of the tests. It forgets everything when it stops, and is in the network that Docker
+# always has, because a machine with many projects may have no range of addresses left to give.
+name: crolab-test
+
+services:
+  postgres:
+    image: postgres:18.2-alpine
+    network_mode: bridge
+    environment:
+      POSTGRES_PASSWORD: test
+    command: [postgres, -c, fsync=off, -c, full_page_writes=off, -c, synchronous_commit=off]
+    tmpfs: [/var/lib/postgresql]
+    ports: ["127.0.0.1:${TEST_POSTGRES_PORT:-55438}:5432"]
+    mem_limit: 512m
+    healthcheck:
+      # Over TCP: while the image sets up its files, the server answers on the socket only.
+      test: [CMD, pg_isready, --host, 127.0.0.1, --username, postgres]
+      interval: 1s
+      timeout: 3s
+      retries: 60
