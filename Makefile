@@ -13,7 +13,7 @@ help:
 	@echo "To see it"
 	@echo "  demo           build and start everything, let ten weeks of customers in, count them,"
 	@echo "                 and hold the result against what really happened"
-	@echo "  drill          the same with the power cut twice, to see that nothing is lost (after demo)"
+	@echo "  drill          the same, but killed twice in the middle, to see that nothing is lost (after demo)"
 	@echo "  report         write the baseline into out/hangwell-baseline.html, as the client gets it"
 	@echo "  refresh        read new orders, and put new hits together to visits"
 	@echo "  down           stop everything and keep the data"

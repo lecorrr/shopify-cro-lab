@@ -72,8 +72,8 @@ and `2` is declined. If you say no to the question about cookies, nothing shows 
 make drill
 ```
 
-cuts the power twice, once while the hits arrive and once while the orders are read, and then does
-everything again. It takes two minutes and has to end with the same 14 of 14.
+kills the database and the desk while the hits arrive, kills the refresh while the orders are read, and then
+does everything again. It takes two minutes and has to end with the same 14 of 14.
 
 ```bash
 make report
@@ -105,7 +105,7 @@ never happen, what is done when something fails, and the decisions with their pr
 
 | Result | Of how much, or against what |
 |---|---|
-| The count equals the truth in 14 of 14 numbers | 309,894 hits, 89,493 visits, 2,995 orders. The same after the power was cut twice |
+| The count equals the truth in 14 of 14 numbers | 309,894 hits, 89,493 visits, 2,995 orders. The same after it was killed twice in the middle |
 | The desk takes 500 hits a second, each in a request of its own, 99 of 100 within 15 ms | The busiest minute of this shop has 39 of them |
 | The report opens in 0.2 s, and all visits are built anew in 4 s | With ten times the data it is 1 s, and a minute |
 | Everything together needs 500 MB of memory at the most | The database is held to 512 MB, everything else to 256 MB each |
