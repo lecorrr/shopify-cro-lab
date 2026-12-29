@@ -49,7 +49,7 @@ class Device(StrEnum):
     COMPUTER = "computer"
 
 
-Token = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{8,64}$")]
+Token = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{8,128}$")]
 ShopifyId = Annotated[str, StringConstraints(pattern=r"^[0-9]{1,20}$")]
 Tag = Annotated[str, StringConstraints(max_length=100, strip_whitespace=True)]
 

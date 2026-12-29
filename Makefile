@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install check lint types test test-database format mutate audit schema
+.PHONY: help install check lint types test test-database pixel format mutate audit schema
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages ahead
 # of the virtual environment's.
@@ -11,16 +11,20 @@ export TEST_DATABASE_URL ?= postgresql://postgres:test@127.0.0.1:$(TEST_POSTGRES
 help:
 	@echo "To change it"
 	@echo "  install        install the dependencies from the lock files"
-	@echo "  check          format, lint, import rules, types, tests, coverage"
+	@echo "  check          format, lint, import rules, types, tests, coverage, pixel"
 	@echo "  format         format and auto-fix lint findings"
 	@echo "  mutate         break the core on purpose, line by line, and see if a test notices"
 	@echo "  audit          look for known vulnerabilities in the dependencies"
-	@echo "  schema         cut the Admin API's schema again, out of what Shopify publishes"
+	@echo "  schema         write down again what Shopify's schema and our contract say"
 
-install:
+install: node_modules
 	uv sync --locked
 
-check: lint types test
+node_modules: package-lock.json
+	npm ci --no-audit --no-fund
+	@touch node_modules
+
+check: lint types test pixel
 
 lint:
 	uv run ruff format --check .
@@ -39,6 +43,10 @@ test: test-database
 test-database:
 	@docker compose --file compose.test.yaml up --detach --wait --quiet-pull
 
+pixel: node_modules
+	npx tsc --project pixel
+	node --test pixel/pixel.test.js
+
 format:
 	uv run ruff format .
 	uv run ruff check --fix .
@@ -53,6 +61,8 @@ mutate:
 audit:
 	uv export --quiet --locked --no-default-groups --no-emit-project --output-file .audit.txt
 	uvx pip-audit==2.10.1 --disable-pip --require-hashes --requirement .audit.txt
+	npm audit
 
 schema:
 	uv run python scripts/shopify_schema.py
+	uv run python -m scripts.hit_type

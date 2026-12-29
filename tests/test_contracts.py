@@ -4,6 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from crolab.contracts import Hit
+from scripts.hit_type import TARGET, declaration
 
 HIT: dict[str, Any] = {
     "id": "3f0c2a9e-0001",
@@ -44,3 +45,7 @@ def test_a_hit_as_the_pixel_sends_it() -> None:
 def test_what_a_hit_may_not_be(change: dict[str, Any], message: str) -> None:
     with pytest.raises(ValidationError, match=message):
         Hit.model_validate(HIT | change)
+
+
+def test_the_pixel_is_checked_against_this_contract() -> None:
+    assert TARGET.read_text(encoding="utf-8") == declaration(), "run `make schema`"
