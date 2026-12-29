@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help env demo up shoppers refresh truth report down destroy \
+.PHONY: help env demo drill up shoppers refresh truth report down destroy \
 	install check lint types test test-database pixel theme browser format mutate audit schema
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages ahead
@@ -13,6 +13,7 @@ help:
 	@echo "To see it"
 	@echo "  demo           build and start everything, let ten weeks of customers in, count them,"
 	@echo "                 and hold the result against what really happened"
+	@echo "  drill          the same with the power cut twice, to see that nothing is lost (after demo)"
 	@echo "  report         write the baseline into out/hangwell-baseline.html, as the client gets it"
 	@echo "  refresh        read new orders, and put new hits together to visits"
 	@echo "  down           stop everything and keep the data"
@@ -44,6 +45,9 @@ demo: up shoppers refresh truth
 	@echo "The shop:      http://localhost:$$(docker compose port shop 8940 | cut -d: -f2)"
 	@echo "The baseline:  http://localhost:$$(docker compose port desk 8941 | cut -d: -f2)"
 	@echo "Live hits:     http://localhost:$$(docker compose port desk 8941 | cut -d: -f2)/live"
+
+drill: .env
+	@scripts/drill.sh
 
 up: .env
 	docker compose up --build --detach --wait
