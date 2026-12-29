@@ -38,6 +38,16 @@ class Lag:
 
 
 @dataclass(frozen=True, slots=True)
+class Opportunity:
+    """What it could bring at most, if a group went on at one step as often as the others do."""
+
+    group: Device | str
+    lag: Lag
+    # As a share of all orders. Whoever would be won there may still leave at a later step.
+    more_orders: float
+
+
+@dataclass(frozen=True, slots=True)
 class Shift:
     """The channel that gained most, as shares of all visits."""
 
@@ -61,26 +71,25 @@ class Baseline:
     shift: Shift | None
 
     @property
-    def phone_lags(self) -> list[Lag]:
+    def opportunities(self) -> list[Opportunity]:
+        """The largest first. Phones are held against computers, a country against all others."""
         phone = self.devices.get(Device.PHONE, NOBODY)
         computer = self.devices.get(Device.COMPUTER, NOBODY)
-        return find_lags(phone, computer, list(Step)[1:])
-
-    @property
-    def country_lags(self) -> list[tuple[str, Lag]]:
-        """The widest first."""
-        found = []
+        found = self._to_be_had(Device.PHONE, phone, find_lags(phone, computer, list(Step)[1:]))
         for country, funnel in self.countries.items():
             others = add_up(other for name, other in self.countries.items() if name != country)
-            found += [(country, lag) for lag in find_lags(funnel, others, STEPS_WITH_A_COUNTRY)]
-        return sorted(found, key=lambda named: named[1].ratio)
+            lags = find_lags(funnel, others, STEPS_WITH_A_COUNTRY)
+            found += self._to_be_had(country, funnel, lags)
+        return sorted(found, key=lambda each: each.more_orders, reverse=True)
+
+    def _to_be_had(self, group: Device | str, funnel: Funnel, lags: list[Lag]) -> list[Opportunity]:
+        of_all = Rate(funnel.reached(Step.ORDER), self.whole.funnel.reached(Step.ORDER)).value or 0
+        return [Opportunity(group, lag, of_all * (1 / lag.ratio - 1)) for lag in lags if lag.ratio]
 
 
 def find_lags(some: Funnel, others: Funnel, steps: Iterable[Step]) -> list[Lag]:
-    """The widest first."""
     compared = [Lag(step, some.went_on(step), others.went_on(step)) for step in steps]
-    behind = [lag for lag in compared if distance(lag.rate, lag.others) < -BEYOND_CHANCE]
-    return sorted(behind, key=lambda lag: lag.ratio)
+    return [lag for lag in compared if distance(lag.rate, lag.others) < -BEYOND_CHANCE]
 
 
 def build_baseline(period: Period, visits: list[VisitCount], days: list[DayOfOrders]) -> Baseline:

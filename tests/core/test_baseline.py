@@ -57,7 +57,7 @@ def test_a_shop_without_a_single_visit_has_a_report_too() -> None:
     assert baseline.whole.funnel == NOBODY
     assert baseline.whole.sales.average_order is None
     assert (baseline.movement, baseline.shift) == (None, None)
-    assert (baseline.phone_lags, baseline.country_lags) == ([], [])
+    assert baseline.opportunities == []
 
 
 def test_groups_come_with_the_largest_first() -> None:
@@ -84,23 +84,21 @@ def test_only_a_difference_beyond_chance_is_a_lag() -> None:
     assert find_lags(computer, phone, steps) == []
 
 
-def test_the_widest_lag_comes_first() -> None:
-    computer = Funnel((1000, 1000, 1000, 1000, 0, 0, 0, 0))
-    phone = Funnel((2000, 1000, 250, 750, 0, 0, 0, 0))
-    lags = find_lags(phone, computer, [Step.CHECKOUT, Step.CART, Step.PRODUCT])
-    assert [lag.step for lag in lags] == [Step.PRODUCT, Step.CART]
-    assert [lag.ratio for lag in lags] == pytest.approx([0.5 / 0.75, 0.5 / (2 / 3)])
-
-
 def test_phones_are_held_against_computers_and_not_against_tablets() -> None:
     baseline = build(
         visits(900),
-        visits(100, Step.PRODUCT),
-        visits(500, device=Device.COMPUTER),
-        visits(500, Step.PRODUCT, device=Device.COMPUTER),
+        visits(100, Step.ORDER),
+        visits(700, device=Device.COMPUTER),
+        visits(300, Step.ORDER, device=Device.COMPUTER),
         visits(9000, device=Device.TABLET),
     )
-    assert baseline.phone_lags == [Lag(Step.PRODUCT, Rate(100, 1000), Rate(500, 1000))]
+    (found,) = baseline.opportunities
+    assert (found.group, found.lag) == (
+        Device.PHONE,
+        Lag(Step.PRODUCT, Rate(100, 1000), Rate(300, 1000)),
+    )
+    # Three times the 100 orders from phones are 200 more, to the 400 that there are.
+    assert found.more_orders == pytest.approx(0.5)
 
 
 def test_a_country_is_held_against_all_the_others() -> None:
@@ -110,13 +108,34 @@ def test_a_country_is_held_against_all_the_others() -> None:
         visits(50, Step.DELIVERY, country="DE"),
         visits(450, Step.ORDER, country="DE"),
         visits(60, Step.DELIVERY, country="FR"),
-        visits(440, Step.ORDER, country="FR"),
         visits(20, Step.PAYMENT, country="FR"),
+        visits(440, Step.ORDER, country="FR"),
     )
-    assert baseline.country_lags == [
+    assert [(each.group, each.lag) for each in baseline.opportunities] == [
         ("NL", Lag(Step.PAYMENT, Rate(600, 1000), Rate(910, 1020))),
         ("FR", Lag(Step.ORDER, Rate(440, 460), Rate(1050, 1050))),
     ]
+    of_1490_orders = [600 * (910 / 1020 / 0.6 - 1) / 1490, 440 * (460 / 440 - 1) / 1490]
+    assert [each.more_orders for each in baseline.opportunities] == pytest.approx(of_1490_orders)
+
+
+def test_nothing_is_promised_where_nobody_goes_on_at_all() -> None:
+    computers = visits(500, Step.ORDER, device=Device.COMPUTER)
+    assert build(visits(1000), visits(500, device=Device.COMPUTER), computers).opportunities == []
+
+
+def test_the_largest_opportunity_comes_first() -> None:
+    baseline = build(
+        visits(1000),
+        visits(1500, Step.PRODUCT),
+        visits(500, Step.ORDER),
+        visits(400, device=Device.COMPUTER),
+        visits(800, Step.PRODUCT, device=Device.COMPUTER),
+        visits(800, Step.ORDER, device=Device.COMPUTER),
+    )
+    assert [each.lag.step for each in baseline.opportunities] == [Step.CART, Step.PRODUCT]
+    of_1300_orders = [500 / 1300, 500 / 1300 * 0.2]
+    assert [each.more_orders for each in baseline.opportunities] == pytest.approx(of_1300_orders)
 
 
 def test_a_campaign_is_named_as_what_moved_the_rate() -> None:
