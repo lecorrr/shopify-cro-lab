@@ -237,7 +237,7 @@ def test_the_desk_shows_what_was_saved(desk: TestClient, connection: Connection)
     assert "It saw 1 of the 2 orders, 50%." in page.text
     # The browser refuses whatever is written into the page itself, see the headers.
     assert "style-src 'self'" in response.headers["Content-Security-Policy"]
-    assert page.loads == ["/static/desk.css", "/", "/live"]
+    assert page.loads == ["/static/icon.svg", "/static/desk.css", "/", "/live"]
 
 
 @pytest.mark.integration
