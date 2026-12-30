@@ -75,12 +75,55 @@ test('nothing that names a customer leaves the browser', async () => {
   assert.doesNotMatch(sent, /mila|jansen|kinderhuis|2013|haarlem|\+31/i);
 });
 
-test('a visitor who refused is not even listened to', () => {
-  assert.deepEqual(openPage({ allowed: false }).listeners, {});
-});
-
 const NEVER = new Promise(() => {});
 const namesOf = (batches) => batches.map((batch) => batch.map((hit) => hit.name));
+const isUntouched = ({ batches, storage }) => batches.length === 0 && storage.size === 0;
+
+test('nothing is sent or written down of a visitor who has not agreed', async () => {
+  const page = openPage({ allowed: false });
+  await page.publish(...told(...Object.keys(EVENTS)));
+  assert.ok(isUntouched(page));
+  await page.say(false);
+  assert.ok(isUntouched(page));
+});
+
+test('whoever agrees is counted from the page on which they did', async () => {
+  const page = openPage({ allowed: false, search: '?utm_source=instagram&utm_medium=paid_social' });
+  await page.publish(...told('page_viewed', 'collection_viewed'));
+  await page.say(true);
+  await page.publish(...told('product_viewed'));
+  const seen = ['page_viewed', 'collection_viewed', 'product_viewed'];
+  assert.deepEqual(namesOf(page.batches).flat(), seen);
+  assert.equal(page.batches[0][0].utm_source, 'instagram');
+  assert.equal(page.storage.get('crolab_unsent'), '[]');
+});
+
+test('what somebody did before they said no is forgotten, even if they agree later', async () => {
+  const page = openPage({ allowed: false });
+  await page.publish(...told('page_viewed'));
+  await page.say(false);
+  await page.publish(...told('product_viewed'));
+  await page.say(true);
+  assert.deepEqual(namesOf(page.batches), [['product_viewed']]);
+});
+
+test('whoever says the same again is not counted twice', async () => {
+  const page = openPage({ allowed: false });
+  await page.publish(...told('page_viewed'));
+  await page.say(true);
+  await page.say(true);
+  assert.deepEqual(namesOf(page.batches), [['page_viewed']]);
+});
+
+test('whoever takes their yes back is not counted from then on, nor what is unsent', async () => {
+  const page = openPage({ status: 0 });
+  await page.publish(...told('page_viewed'));
+  assert.equal(JSON.parse(page.storage.get('crolab_unsent')).length, 1);
+  await page.say(false);
+  await page.publish(...told('product_viewed'));
+  assert.equal(page.storage.get('crolab_unsent'), '[]');
+  assert.deepEqual(page.batches, []);
+});
 
 test('a hit goes out by itself, whatever became of the one before', async () => {
   const page = openPage({ status: NEVER });

@@ -50,7 +50,8 @@ tell us before you change the banner.
 ## What is not recorded
 
 The script does not read names, e-mail addresses or street addresses, and it does not send the
-address of a page that only one customer may open. Whoever says no leaves nothing at all.
+address of a page that only one customer may open. Whoever says no leaves nothing at all, and whoever
+takes their yes back is not counted from then on.
 
 Of those who say yes it sends a random number for the browser, the kind of device, the time, the
 pages, the prints and the prices, the site they came from and the tags of its link, the country once

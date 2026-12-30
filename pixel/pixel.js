@@ -1,7 +1,8 @@
 // Tells the desk how far a visit gets in the shop.
 //
 // Goes into Shopify under Settings, Customer events, Add custom pixel, with the permission
-// "Required: Analytics". Shopify then runs it only for visitors who have agreed to that.
+// "Not required", because it looks at the consent itself. With "Required" Shopify starts it only
+// after the consent, and promises only to the pixels of apps to tell them what came before that.
 
 const COLLECTOR = 'http://localhost:8941/collect';
 const STORAGE = 'crolab_unsent';
@@ -167,19 +168,46 @@ async function sendWhatIsLeft() {
   if (hits.length > 0) await send(hits);
 }
 
+/** @param {Hit} hit */
+function record(hit) {
+  rewrite((hits) => [...hits, hit]);
+  // The browser finishes this even if the page is gone by then.
+  void send([hit], { keepalive: true });
+}
+
+let hasAgreed = false;
+
+/**
+ * What the visitor did on this page before they agreed. It is written down nowhere, so if they never
+ * agree, it is gone with the page.
+ *
+ * @type {Hit[]}
+ */
+let waiting = [];
+
 /** @template {Hit['name']} Name @param {Name} name */
 function listen(name) {
   analytics.subscribe(name, (event) => {
     const { data } = /** @type {PixelEvents[Name]} */ (event);
     const hit = toHit(/** @type {StandardEvent} */ (event), name, DETAILS[name](data));
-    rewrite((hits) => [...hits, hit]);
-    // The browser finishes this even if the page is gone by then.
-    void send([hit], { keepalive: true });
+    if (hasAgreed) record(hit);
+    else waiting.push(hit);
   });
 }
 
-// Shopify has checked this already, unless somebody sets the permission to "Not required".
-if (init.customerPrivacy.analyticsProcessingAllowed) {
-  void sendWhatIsLeft();
-  /** @type {Hit['name'][]} */ (Object.keys(DETAILS)).forEach((name) => listen(name));
+/** @param {{ customerPrivacy: { analyticsProcessingAllowed: boolean } }} answer */
+function heed({ customerPrivacy }) {
+  const hadAgreed = hasAgreed;
+  hasAgreed = customerPrivacy.analyticsProcessingAllowed;
+  if (hasAgreed && !hadAgreed) {
+    void sendWhatIsLeft();
+    waiting.forEach(record);
+  }
+  if (hadAgreed && !hasAgreed) rewrite(() => []);
+  waiting = [];
 }
+
+/** @type {Hit['name'][]} */ (Object.keys(DETAILS)).forEach((name) => listen(name));
+// `init` has the consent as it was when the page was loaded. Most people give it after that.
+heed(init);
+api.customerPrivacy.subscribe('visitorConsentCollected', heed);

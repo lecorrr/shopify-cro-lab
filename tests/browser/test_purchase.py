@@ -60,9 +60,9 @@ class LiveView:
             assert monotonic() < give_up, f"{what} is there {count} times, and not {times}"
 
     def _visitor(self) -> str:
-        """What Shopify calls this browser, from its first hit on."""
+        """The number of this browser, which it has from the moment its owner agreed."""
         cookies = self._customer.cookies(SHOP)
-        names = [cookie["value"] for cookie in cookies if cookie["name"] == "_shopify_y"]
+        names = [cookie["value"] for cookie in cookies if cookie["name"] == "_client_id"]
         return names[0][:8] if names else "nobody yet"
 
 
@@ -181,4 +181,4 @@ def test_whoever_does_not_agree_leaves_nothing_behind(
         page.wait_for_load_state("networkidle")
     assert sent == []
     assert page.evaluate("Object.keys(localStorage)") == []
-    assert "_shopify_y" not in {cookie["name"] for cookie in context.cookies()}
+    assert "_client_id" not in {cookie["name"] for cookie in context.cookies()}

@@ -8,7 +8,7 @@ from lab.shopify.front.events import Event
 
 
 def head(seen: list[Event]) -> str:
-    """The server knows what a page shows. The browser tells it to the pixel, if it may."""
+    """The server knows what a page shows. The browser tells it to the pixel."""
     told = {
         "pixel": "/web-pixels/custom.js",
         "events": [{"name": event.name, "data": event.data} for event in seen],
@@ -17,5 +17,5 @@ def head(seen: list[Event]) -> str:
     return (
         '<link rel="stylesheet" href="/cdn/shopifycloud/runtime.css">'
         f'<script type="application/json" id="shopify-page">{written}</script>'
-        '<script src="/cdn/shopifycloud/runtime.js" defer></script>'
+        '<script src="/cdn/shopifycloud/runtime.js" type="module"></script>'
     )

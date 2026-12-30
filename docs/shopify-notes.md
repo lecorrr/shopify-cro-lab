@@ -16,6 +16,8 @@ as what it was copied from. So here is what the code takes for granted, and wher
 | Most internal errors come with the status 200 and the code `INTERNAL_SERVER_ERROR` | [Admin API, errors](https://shopify.dev/docs/api/admin-graphql) |
 | Shopify answers for a retired version of the API with the oldest one it still has, and names it in `X-Shopify-API-Version` | [API versioning](https://shopify.dev/docs/api/usage/versioning) |
 | A custom pixel runs in a frame with `sandbox="allow-scripts allow-forms"`, so it has no origin | [Web Pixels API](https://shopify.dev/docs/api/web-pixels-api) |
+| The consent in `init` is that of the moment when the page was loaded. An answer that is given later is told by `visitorConsentCollected`, once, and a pixel may act on both itself | [init](https://shopify.dev/docs/api/web-pixels-api/standard-api/init), [Pixel privacy](https://shopify.dev/docs/api/web-pixels-api/pixel-privacy), [Customer Privacy API](https://shopify.dev/docs/api/customer-privacy) |
+| `clientId` is the number of a browser. The cookie `_shopify_y`, where it used to be, is gone since 2026 | [Changelog](https://shopify.dev/changelog/posts/shopifyy-and-shopifys-cookies-will-no-longer-be-set) |
 | The events of a pixel and everything in them | The types in `@shopify/web-pixels-extension`. The pixel and the events of the stand-in are both compiled against them |
 | `checkout_started` comes every time somebody enters the checkout | The same types. A visit counts it once |
 | `checkout_completed` comes once for a checkout, and never if the page that says thank you does not open | [checkout_completed](https://shopify.dev/docs/api/web-pixels-api/standard-events/checkout_completed) |
@@ -27,6 +29,7 @@ as what it was copied from. So here is what the code takes for granted, and wher
 | What | What the desk does |
 |---|---|
 | `checkout_completed` can [come a second time](https://community.shopify.com/t/meta-pixel-fires-purchase-twice-when-customer-returns-from-a-payment-redirect-paytrail-shop-pay-mobilepay-1-34-events-per-order/662047), with another id, when a customer comes back from the bank or opens the page of the order again. Shopify says that it does not | An order counts for the first visit that ended with it, and for no other |
+| Whoever agrees to be counted [is missing on the page where they did](https://community.shopify.dev/t/shopify-pixels-shopify-consent-banner-and-google-consent-mode-v2/2123). Shopify promises only to the pixels of apps to tell them later what came before the consent | The pixel does not leave it to Shopify who is counted. It listens from the start, keeps what it hears in the memory of the page, and sends it when the visitor agrees |
 | [Shop Pay, PayPal and Google Pay](https://community.shopify.dev/t/no-checkout-webhooks-or-pixel-events-for-express-checkout-shop-pay-paypal-google-pay-what-is-the-recommended-way-to-track-them/40223) can leave out the events between the cart and the order | A visit counts for every step up to the furthest it reached |
 | An order that was made or changed is found by the search [some minutes later](https://community.shopify.dev/t/consistency-delay-for-graphql-orders-queries/38219), and Shopify promises no limit | Every run reads the last hour again, and says of no moment in it that all orders are there |
 
@@ -36,7 +39,8 @@ Part 5 runs on a development store and settles these.
 
 | What | If it is wrong |
 |---|---|
-| Whoever agrees to be counted is told the events of the page they are on as well, and not only those of the next | The way to the shop would be missing for everybody who agrees on the first page |
+| With the permission "Not required" a pixel runs before the question about cookies is answered. [Some have seen theirs wait](https://community.shopify.com/t/incorrect-customer-privacy-api-web-pixel-connection/338069) | The page on which somebody agrees could be missing, and with it the way they came to the shop |
+| A visitor has the same `clientId` before and after they agree | That page would count as a visit of its own |
 | `payment_info_submitted` comes when somebody presses the button to pay, also where the bank takes over | The last two steps would say something else |
 | Every event of a checkout has its token. The types allow `null`, and nothing says when | The desk would refuse the hit, and the steps after the cart would lack visits |
 | Orders older than 60 days are left out without an error | The refresh would stop, with the message of the error |

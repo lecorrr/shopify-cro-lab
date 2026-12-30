@@ -100,6 +100,7 @@ from it, and the pipeline fails if the two differ.
 |---|---|---|
 | All visits are built anew with every refresh | A late hit can join two visits. Anything smarter has to find out which ones | It grows with every hit that was ever sent. Beyond some ten million it has to go day by day |
 | Step and channel are worked out when a hit arrives | The rules are in Python, tested without a database, and exist once | If a rule changes, old hits have to be worked out again by a migration |
+| The pixel looks at the consent itself, and does not leave that to a setting in Shopify | It hears of the page on which somebody agrees, and with it of the way they came. And no setting can make it count somebody who did not agree | The rule is ours to get right. Until they agree, a page keeps in its memory what they did on it |
 | The report has no script | It opens from a mail, prints, and needs no permission from a browser | Nothing can be filtered. The counts are in tables behind every figure |
 | A difference counts only if chance makes one like it once in a thousand times | About 25 comparisons in every report | Small differences are not mentioned |
 | The desk, the commands and the owner of the tables are three users of the database | Whoever gets in through the collector gets no further than adding hits | Three passwords, and migrations in a container of their own |
