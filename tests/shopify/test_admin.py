@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
 import httpx2
@@ -95,6 +96,14 @@ def reply(body: object = NOTHING_CHANGED, version: str = "2026-10") -> httpx2.Re
 
 def refusal(message: str, **extensions: str) -> httpx2.Response:
     return reply({"errors": [{"message": message, "extensions": extensions}]})
+
+
+def test_a_moment_is_written_as_shopify_writes_it() -> None:
+    asked: list[httpx2.Request] = []
+    two_in_amsterdam = datetime(2026, 9, 7, 2, tzinfo=timezone(timedelta(hours=2)))
+    read(AdminApi(answers(reply(), asked=asked)), two_in_amsterdam)
+    variables = json.loads(asked[0].content)["variables"]
+    assert variables == {"changed": "updated_at:>='2026-09-07T00:00:00Z'", "after": None}
 
 
 def order_with(**changes: object) -> httpx2.Response:

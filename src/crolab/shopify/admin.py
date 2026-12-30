@@ -20,7 +20,8 @@ from crolab.contracts import Order
 API_VERSION = "2026-10"
 ATTEMPTS = 5
 
-# One query may cost 1,000 points, and an order with its two sums costs five.
+# One query may cost 1,000 points. An order with its two sums is five objects, and as a rule an
+# object costs one point.
 ORDERS = """
 query ChangedOrders($changed: String!, $after: String) {
   orders(first: 100, after: $after, query: $changed, sortKey: UPDATED_AT) {
@@ -162,7 +163,7 @@ class AdminApi:
 
         So whoever stops after any page can go on later from the newest change they have.
         """
-        changed = f"updated_at:>='{moment.astimezone(UTC).isoformat()}'"
+        changed = f"updated_at:>='{moment.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}'"
         after: str | None = None
         while True:
             data = self._ask(ORDERS, {"changed": changed, "after": after})

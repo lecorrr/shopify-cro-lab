@@ -14,15 +14,17 @@ as what it was copied from. So here is what the code takes for granted, and wher
 | The query for the orders, its fields and its types | The schema of the Admin API 2026-10, from the package `@shopify/dev-mcp`. `make schema` downloads it again and cuts out what is used |
 | `checkoutToken` is there to tie an order to the events of a pixel | The same schema |
 | `subtotalPriceSet` is after discounts and before returns, with tax if the prices have it | The same schema |
-| An app is shown the orders of the last 60 days, unless it is allowed `read_all_orders`. The eight weeks of the baseline are 56 days | [Access scopes](https://shopify.dev/docs/api/usage/access-scopes) |
-| A query may cost 1,000 points, and what a shop gets back every second depends on its plan | [API limits](https://shopify.dev/docs/api/usage/limits). The desk takes the numbers from the answer |
+| An app is shown the orders that were made in the last 60 days, unless it is allowed `read_all_orders`. The eight weeks of the baseline are 56 days | [Access scopes](https://shopify.dev/docs/api/usage/access-scopes) |
+| A query may cost 1,000 points, and an object in it costs one as a rule. What a shop gets back every second depends on its plan | [Rate limits](https://shopify.dev/docs/apps/build/apis/graphql-admin/rate-limits). The desk takes the numbers from the answer |
+| The search for orders takes a moment as a text in quotes | [Search syntax](https://shopify.dev/docs/api/usage/search-syntax), [orders](https://shopify.dev/docs/api/admin-graphql/latest/queries/orders) |
 | Most internal errors come with the status 200 and the code `INTERNAL_SERVER_ERROR` | [Admin API, errors](https://shopify.dev/docs/api/admin-graphql) |
 | Shopify answers for a retired version of the API with the oldest one it still has, and names it in `X-Shopify-API-Version` | [API versioning](https://shopify.dev/docs/api/usage/versioning) |
-| A custom pixel runs in a frame with `sandbox="allow-scripts allow-forms"`, so it has no origin | [Web Pixels API](https://shopify.dev/docs/api/web-pixels-api) |
+| A custom pixel runs in a frame with `sandbox="allow-scripts allow-forms"`, so it has no origin | [About web pixels](https://shopify.dev/docs/apps/build/marketing/pixels) |
 | The consent in `init` is that of the moment when the page was loaded. An answer that is given later is told by `visitorConsentCollected`, once, and a pixel may act on both itself | [init](https://shopify.dev/docs/api/web-pixels-api/standard-api/init), [Pixel privacy](https://shopify.dev/docs/api/web-pixels-api/pixel-privacy), [Customer Privacy API](https://shopify.dev/docs/api/customer-privacy) |
 | `clientId` is the number of a browser. The cookie `_shopify_y`, where it used to be, is gone since 2026 | [Changelog](https://shopify.dev/changelog/posts/shopifyy-and-shopifys-cookies-will-no-longer-be-set) |
 | The events of a pixel and everything in them | The types in `@shopify/web-pixels-extension`. The pixel and the events of the stand-in are both compiled against them |
-| `checkout_started` comes every time somebody enters the checkout | The same types. A visit counts it once |
+| The pixel of an app is shown no name and no address without a permission for it. A custom pixel is not concerned, and this one reads nothing of an address but the country | [Changelog](https://shopify.dev/changelog/posts/protected-customer-data-scopes-required) |
+| `checkout_started` comes every time somebody enters the checkout. A visit counts it once | [checkout_started](https://shopify.dev/docs/api/web-pixels-api/standard-events/checkout_started) |
 | `checkout_completed` comes once for a checkout, and never if the page that says thank you does not open | [checkout_completed](https://shopify.dev/docs/api/web-pixels-api/standard-events/checkout_completed) |
 | A shop can ask for an account before the checkout. Then the cart has no buttons for Apple Pay and the like | [Help, checkout options](https://help.shopify.com/en/manual/checkout-settings/checkout-form-options) |
 | What the theme may use | `@shopify/theme-check-node`, Shopify's own linter, with all of its rules |
@@ -45,6 +47,7 @@ Part 5 runs on a development store and settles these.
 | With the permission "Not required" a pixel runs before the question about cookies is answered. [Some have seen theirs wait](https://community.shopify.com/t/incorrect-customer-privacy-api-web-pixel-connection/338069) | The page on which somebody agrees could be missing, and with it the way they came to the shop |
 | A visitor has the same `clientId` before and after they agree | That page would count as a visit of its own |
 | `payment_info_submitted` comes when somebody presses the button to pay, also where the bank takes over | The last two steps would say something else |
+| The events of the checkout come one after the other, also where all of it is on one page | The steps between its beginning and the payment would say something else |
 | Every event of a checkout has its token. The types allow `null`, and nothing says when | The desk would refuse the hit, and the steps after the cart would lack visits |
 | Orders older than 60 days are left out without an error | The refresh would stop, with the message of the error |
 | An order that is cancelled when it is older than that still counts, because the desk is not told | The desk would hear of it, and count right |
@@ -57,7 +60,9 @@ Part 5 runs on a development store and settles these.
 - It has no discount codes. The cart asks for one, and whatever is typed there is ignored.
 - It throws away what is typed into the newsletter form.
 - It answers one query of the Admin API, the one for orders. It does not hide orders older than 60 days,
-  and its tokens end when it is started again, not after a day.
+  its tokens end when it is started again and not after a day, and it takes a point for every object,
+  where Shopify may take less.
+- It has the checkout on three pages. Shopify also has it on one.
 - It tells the pixel about a payment on the page that follows, and not at the moment of the click.
 - It has no admin and no theme editor. The theme is read from its files.
 
