@@ -16,7 +16,7 @@ from pydantic_settings import BaseSettings
 from crolab.config import Desk, Owner, ShopifyAccess
 from crolab.db.schema import migrate as migrate_schema
 from crolab.refresh import refresh as refresh_desk
-from crolab.shopify.admin import AdminApi, ShopifyError
+from crolab.shopify.admin import AdminApi, ClientCredentials, ShopifyError
 from crolab.web.app import create_app
 from crolab.web.render import load_report, render_report, standalone_style
 
@@ -52,12 +52,9 @@ def refresh() -> None:
     """Read new and changed orders from Shopify, and put the hits together to visits."""
     desk, access, now = _read(Desk), _read(ShopifyAccess), datetime.now(UTC)
     shown_since = now - timedelta(days=access.oldest_order_days)
+    credentials = ClientCredentials(access.client_id, access.client_secret.get_secret_value())
     with (
-        httpx2.Client(
-            base_url=access.shop_url,
-            headers={"X-Shopify-Access-Token": access.admin_token.get_secret_value()},
-            timeout=30,
-        ) as client,
+        httpx2.Client(base_url=access.shop_url, auth=credentials, timeout=30) as client,
         psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection,
     ):
         try:

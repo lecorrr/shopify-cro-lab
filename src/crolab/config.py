@@ -42,7 +42,9 @@ class ShopifyAccess(BaseSettings):
     model_config = _FROM_ENVIRONMENT
 
     shop_url: str
-    admin_token: SecretStr
+    # Of an app of the shop. Both are in its settings, in Shopify's Dev Dashboard.
+    client_id: str
+    client_secret: SecretStr
     # An app is shown the orders of 60 days, unless Shopify has allowed it to read all of them.
     oldest_order_days: Annotated[int, Field(ge=1)] = 60
 

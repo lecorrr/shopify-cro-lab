@@ -80,7 +80,8 @@ services:
     <<: *lab
     build: { context: ., target: lab }
     environment:
-      LAB_ADMIN_TOKEN: ${SHOPIFY_ADMIN_TOKEN:?run make env first}
+      LAB_CLIENT_ID: ${SHOPIFY_CLIENT_ID:?run make env first}
+      LAB_CLIENT_SECRET: ${SHOPIFY_CLIENT_SECRET:?run make env first}
       # Where the pixel finds the desk, seen from the browser.
       LAB_COLLECTOR_URL: http://localhost:${DESK_PORT:-8941}/collect
     ports: ["127.0.0.1:${SHOP_PORT:-8940}:8940"]
@@ -99,7 +100,8 @@ services:
     environment:
       <<: *desk-settings
       CROLAB_SHOP_URL: http://shop:8940
-      CROLAB_ADMIN_TOKEN: ${SHOPIFY_ADMIN_TOKEN}
+      CROLAB_CLIENT_ID: ${SHOPIFY_CLIENT_ID}
+      CROLAB_CLIENT_SECRET: ${SHOPIFY_CLIENT_SECRET}
       # The stand-in shows all orders, and Shopify those of 60 days.
       CROLAB_OLDEST_ORDER_DAYS: "3650"
     depends_on: &both
@@ -119,7 +121,8 @@ services:
     profiles: [commands]
     command: [shoppers]
     environment:
-      LAB_ADMIN_TOKEN: ${SHOPIFY_ADMIN_TOKEN}
+      LAB_CLIENT_ID: ${SHOPIFY_CLIENT_ID}
+      LAB_CLIENT_SECRET: ${SHOPIFY_CLIENT_SECRET}
       LAB_SHOP_URL: http://shop:8940
       LAB_DESK_URL: http://desk:8941
     depends_on: *both

@@ -39,7 +39,8 @@ secret = $$(head -c 24 /dev/urandom | od -An -vtx1 | tr -d ' \n')
 		"POSTGRES_PASSWORD=$(secret)" \
 		"CROLAB_DATABASE_PASSWORD=$(secret)" \
 		"CROLAB_DESK_PASSWORD=$(secret)" \
-		"SHOPIFY_ADMIN_TOKEN=shpat_$(secret)" > .env
+		"SHOPIFY_CLIENT_ID=desk" \
+		"SHOPIFY_CLIENT_SECRET=shpss_$(secret)" > .env
 	@echo "wrote .env with new passwords"
 
 demo: up shoppers refresh truth

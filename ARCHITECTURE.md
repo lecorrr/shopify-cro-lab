@@ -91,7 +91,7 @@ from it, and the pipeline fails if the two differ.
 | | Rewriting what is there | The desk signs in to the database as a user that reads and adds hits, and does nothing else. No hit and no order can be changed through it |
 | People who work on the shop, to the pages | Anybody else reads them | They have no sign-in and listen on this machine only. See below |
 | The pixel to the desk | An address with a key in it: to a checkout, an order, or an account whose password was forgotten | It sends the whole path only of pages that everybody can open, and of all others the first word |
-| The desk to Shopify | The token leaks | It can read orders and nothing else. It is not in the image, in git or in a log. The query asks for no name and no address |
+| The desk to Shopify | The secret of its app leaks | It opens the orders of one shop for reading, and nothing else. It is not in the image, in git or in a log, and the shop can change it. Every run trades it for a token that ends after a day. The query asks for no name and no address |
 | The desk to the client | The file holds too much | It holds sums, and no visitor and no order |
 
 ## Decisions
@@ -121,6 +121,6 @@ from it, and the pipeline fails if the two differ.
 - **An event of the pixel:** a name in `HitName`, its step in `core/funnel.py`, what to read from it in
   `pixel.js`, a migration for the constraint. A test or a type fails for each one that is missing.
 - **A rule for a channel:** `core/channels.py` and a line in `test_channels.py`.
-- **Another shop:** its name, the first Monday of its baseline, the address of its Admin API, a token
-  and a database, see `config.py`. The address of the desk stands at the top of `pixel.js`. The report
+- **Another shop:** its name, the first Monday of its baseline, its address, an app that may read its
+  orders, and a database, see `config.py`. The address of the desk stands at the top of `pixel.js`. The report
   speaks of euros and of prints, in `web/words.py` and in its template.

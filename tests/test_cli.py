@@ -44,7 +44,8 @@ def refresh(database: Database, **more: str) -> tuple[int, str]:
         CROLAB_SHOP_NAME="Hangwell",
         CROLAB_BASELINE_FROM=MONDAY,
         CROLAB_SHOP_URL="http://127.0.0.1:9",
-        CROLAB_ADMIN_TOKEN="shpat_test",
+        CROLAB_CLIENT_ID="desk",
+        CROLAB_CLIENT_SECRET="shpss_test",
         **more,
     )
 

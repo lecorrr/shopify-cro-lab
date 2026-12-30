@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -13,7 +12,7 @@ from fastapi.responses import Response
 from pydantic import DirectoryPath, FilePath, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from lab.shopify.admin import Bucket, admin_api
+from lab.shopify.admin import Access, Bucket, admin_api
 from lab.shopify.front.checkout_pages import checkout_pages
 from lab.shopify.front.files import COLLECTOR, files
 from lab.shopify.front.pages import ShopFront, cart_pages, shop_pages
@@ -24,7 +23,8 @@ from lab.shopify.store import NewOrder, Store
 class Shop(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="LAB_", frozen=True)
 
-    admin_token: SecretStr
+    client_id: str
+    client_secret: SecretStr
     database: Path = Path("out/shop.sqlite")
     theme: DirectoryPath = Path("theme")
     pictures: DirectoryPath = Path("out/pictures")
@@ -38,11 +38,11 @@ def _now() -> datetime:
 
 def create_app(shop: Shop, now: Callable[[], datetime] = _now) -> FastAPI:
     app = FastAPI(title="Stand-in for Shopify", docs_url=None, redoc_url=None, openapi_url=None)
-    token = shop.admin_token.get_secret_value()
+    access = Access(shop.client_id, shop.client_secret.get_secret_value())
     store = Store(shop.database)
     front = ShopFront(Theme(shop.theme), store)
 
-    app.include_router(admin_api(store, token, Bucket(20_000, 1_000)))
+    app.include_router(admin_api(store, access, Bucket(20_000, 1_000)))
     app.include_router(files(shop.theme, shop.pictures, shop.pixel, shop.collector_url))
     app.include_router(checkout_pages(store, now))
     app.include_router(cart_pages(front))
@@ -53,7 +53,7 @@ def create_app(shop: Shop, now: Callable[[], datetime] = _now) -> FastAPI:
         orders: list[NewOrder], x_shopify_access_token: Annotated[str, Header()] = ""
     ) -> None:
         """Eight weeks of orders at once, which no real shop can be given."""
-        if not secrets.compare_digest(x_shopify_access_token, token):
+        if not access.allows(x_shopify_access_token):
             raise HTTPException(401)
         store.add_orders(orders)
 

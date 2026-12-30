@@ -97,8 +97,8 @@ to be counted.
 
 | Until | What | Who |
 |---|---|---|
-| Wed 2 September | An access token that can read orders, and nothing else | Hangwell |
-| Fri 4 September | The script is in the shop, and the list above has been gone through | Agency |
+| Wed 2 September | One of us has the role "App developer" in your Shopify | Hangwell |
+| Fri 4 September | An app of your own reads the orders, without names and addresses, and may do nothing else. The script is in the shop, and the list above has been gone through | Agency |
 | Sat 5 September | The list is signed | Hangwell |
 | Mon 7 September to Sun 1 November | Eight whole weeks are counted | |
 | Every Monday | Orders in Shopify against orders on the desk, and how many of them the script saw, week by week | Agency |

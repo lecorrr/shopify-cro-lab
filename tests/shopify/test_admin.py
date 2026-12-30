@@ -13,7 +13,7 @@ from crolab.contracts import Order
 from crolab.shopify.admin import AdminApi, ShopifyError
 from lab.shopify.admin import Bucket
 from lab.shopify.store import Store, stamp
-from tests.shopify.orders import MONDAY, client, new_order
+from tests.shopify.orders import MONDAY, client, credentials, new_order
 
 
 def read(api: AdminApi, since: datetime = MONDAY) -> list[Order]:
@@ -67,11 +67,15 @@ def test_a_throttled_client_waits_as_long_as_it_takes(store: Store) -> None:
     assert waits == [pytest.approx(4.04)]
 
 
-def answers(*responses: httpx2.Response | Exception) -> httpx2.Client:
-    """A Shopify that gives these answers, one after the other."""
+def answers(
+    *responses: httpx2.Response | Exception, asked: list[httpx2.Request] | None = None
+) -> httpx2.Client:
+    """A Shopify that gives these answers, one after the other, and notes what it was asked."""
     left = list(responses)
 
-    def answer(_request: httpx2.Request) -> httpx2.Response:
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        if asked is not None:
+            asked.append(request)
         response = left.pop(0)
         if isinstance(response, Exception):
             raise response
@@ -127,9 +131,11 @@ def test_a_short_outage_is_waited_out() -> None:
     ("shop", "message"),
     [
         (lambda: answers(*[httpx2.ReadTimeout("slow")] * 5), "after 5 attempts, last: ReadTimeout"),
-        (lambda: answers(httpx2.Response(403)), "refused the access token"),
-        (lambda: answers(refusal("Not for you", code="ACCESS_DENIED")), "refused the access token"),
         (lambda: answers(httpx2.Response(404, text="no shop")), "HTTP 404 from Shopify: no shop"),
+        (
+            lambda: answers(refusal("Required access: `read_orders`", code="ACCESS_DENIED")),
+            "refused the query: Required access: `read_orders`",
+        ),
         (lambda: answers(reply(version="2027-01")), "Shopify answered with 2027-01"),
         (lambda: answers(refusal("No such field", code="undefinedField")), "No such field"),
         (lambda: answers(reply({"errors": [{"message": "Not a query"}]})), "Not a query"),
@@ -156,6 +162,56 @@ def test_what_cannot_be_used_says_why(shop: Callable[[], httpx2.Client], message
         read(AdminApi(shop(), lambda _seconds: None))
 
 
-def test_a_wrong_token_is_refused_by_the_stand_in_too(store: Store) -> None:
-    with pytest.raises(ShopifyError, match="refused the access token"):
-        read(AdminApi(client(store, token="shpat_other")))
+def token(value: str = "shpat_1") -> httpx2.Response:
+    body = {"access_token": value, "scope": "read_orders", "expires_in": 86399}
+    return httpx2.Response(200, json=body)
+
+
+def test_the_app_signs_in_once_and_shows_its_token_from_then_on() -> None:
+    asked: list[httpx2.Request] = []
+    shop = answers(token(), reply(), reply(), asked=asked)
+    shop.auth, shop.timeout = credentials(), httpx2.Timeout(30)
+    api = AdminApi(shop)
+    assert read(api) == read(api) == []
+
+    sign_in, *queries = asked
+    assert sign_in.url == "https://shop.example/admin/oauth/access_token"
+    assert sign_in.content == (
+        b"grant_type=client_credentials&client_id=desk&client_secret=shpss_test"
+    )
+    assert [query.headers["X-Shopify-Access-Token"] for query in queries] == ["shpat_1"] * 2
+    # A request that is made while signing in has no timeout of its own.
+    assert sign_in.extensions["timeout"] == queries[0].extensions["timeout"]
+    assert sign_in.headers["User-Agent"] == queries[0].headers["User-Agent"]
+
+
+def test_an_outage_while_signing_in_is_waited_out_as_well() -> None:
+    waits: list[float] = []
+    shop = answers(httpx2.ConnectError("refused"), httpx2.Response(503), token(), reply())
+    shop.auth = credentials()
+    assert read(AdminApi(shop, waits.append)) == []
+    assert waits == [1, 2]
+
+
+@pytest.mark.parametrize("body", ["", "<html>", "{}", '{"token": "shpat_1"}', "[]"])
+def test_an_answer_without_a_token_is_not_repeated_to_anybody(body: str) -> None:
+    shop = answers(httpx2.Response(200, text=body))
+    shop.auth = credentials()
+    with pytest.raises(ShopifyError) as error:
+        read(AdminApi(shop))
+    assert str(error.value) == "Shopify let the app sign in, and gave it no token"
+
+
+def test_the_stand_in_refuses_an_app_that_it_does_not_know(store: Store) -> None:
+    shop = client(store)
+    shop.auth = credentials("shpss_other")
+    with pytest.raises(ShopifyError, match="HTTP 400 from Shopify: Oauth error application_cannot"):
+        read(AdminApi(shop))
+
+
+def test_the_stand_in_refuses_a_token_that_it_has_not_given_out(store: Store) -> None:
+    shop = client(store)
+    shop.auth = lambda request: request
+    shop.headers["X-Shopify-Access-Token"] = "shpat_other"
+    with pytest.raises(ShopifyError, match=r"HTTP 401 from Shopify: .*Invalid API key"):
+        read(AdminApi(shop))

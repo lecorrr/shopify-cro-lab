@@ -13,7 +13,7 @@ from lab.shopify.app import Shop, create_app
 from lab.shopify.catalogue import BY_HANDLE
 from lab.shopify.store import Store
 from tests.shopify.customer import Customer
-from tests.shopify.orders import TOKEN
+from tests.shopify.orders import CLIENT_ID, CLIENT_SECRET
 
 NOW = datetime(2026, 9, 7, 12, tzinfo=UTC)
 
@@ -31,7 +31,10 @@ def shop(tmp_path: Path) -> FastAPI:
         for width in (600, 1200, 3000):
             (pictures / f"{handle}-{width}.jpg").write_text(f"{width}")
     settings = Shop(
-        admin_token=SecretStr(TOKEN), database=tmp_path / "shop.sqlite", pictures=pictures
+        client_id=CLIENT_ID,
+        client_secret=SecretStr(CLIENT_SECRET),
+        database=tmp_path / "shop.sqlite",
+        pictures=pictures,
     )
     return create_app(settings, lambda: NOW)
 

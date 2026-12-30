@@ -26,7 +26,7 @@ from lab.shoppers.history import Person, everybody
 from lab.shoppers.truth import Kind, count
 from lab.shoppers.world import Reached, Tags
 from tests.conftest import Database
-from tests.shopify.orders import TOKEN
+from tests.shopify.orders import credentials
 
 MONDAY, SUNDAY = date(2026, 9, 7), date(2026, 11, 1)
 NOW = datetime(2026, 11, 3, tzinfo=UTC)
@@ -132,7 +132,7 @@ def test_a_desk_that_takes_only_new_hits_says_so(client: TestClient, database: D
 def test_the_desk_counts_what_really_happened(
     client: TestClient, connection: Connection, database: Database
 ) -> None:
-    client.headers["X-Shopify-Access-Token"] = TOKEN
+    client.auth = credentials()
     with desk_for(database, oldest_hit_days=400) as desk:
         first = deliver(client, desk)
         again = deliver(client, desk)

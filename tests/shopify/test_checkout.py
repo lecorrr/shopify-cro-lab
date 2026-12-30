@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from crolab.shopify.admin import AdminApi
 from tests.shopify.customer import ADDRESS, CARD, Customer
-from tests.shopify.orders import MONDAY, TOKEN
+from tests.shopify.orders import MONDAY, credentials
 
 
 def test_a_customer_signs_in_before_anything_else(customer: Customer) -> None:
@@ -92,14 +92,14 @@ def test_the_order_reaches_the_admin_api_as_a_test(customer: Customer, client: T
     customer.come_to_payment()
     customer.pay()
     token = customer.checkout.rsplit("/", 1)[1]
-    client.headers["X-Shopify-Access-Token"] = TOKEN
+    client.auth = credentials()
     assert isinstance(client, httpx2.Client)
     [[order]] = list(AdminApi(client).orders_changed_since(MONDAY))
     assert (order.checkout, order.is_test) == (token, True)
     assert (str(order.subtotal), str(order.delivery)) == ("24.95", "5.95")
 
 
-def test_only_who_has_the_token_can_hand_in_orders(client: TestClient) -> None:
+def test_only_an_app_of_the_shop_can_hand_in_orders(client: TestClient) -> None:
     assert client.post("/lab/orders", json=[]).status_code == 401
-    headers = {"X-Shopify-Access-Token": TOKEN}
-    assert client.post("/lab/orders", json=[], headers=headers).status_code == 204
+    client.auth = credentials()
+    assert client.post("/lab/orders", json=[]).status_code == 204

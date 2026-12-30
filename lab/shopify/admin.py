@@ -1,4 +1,4 @@
-"""The Admin API of the stand-in. It answers one query, in the schema that Shopify publishes."""
+"""The Admin API of the stand-in: one app, and one query, in the schema that Shopify publishes."""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ from collections.abc import Callable
 from decimal import Decimal
 from functools import partial
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Header, Request
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Form, Header, Request
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from graphql import GraphQLError, build_schema, graphql_sync
 
 from lab.shopify.store import Store, StoredOrder
@@ -46,14 +46,44 @@ class Bucket:
         return True
 
 
-def admin_api(store: Store, token: str, bucket: Bucket) -> APIRouter:
+class Access:
+    """The app that the shop has made for the desk, and its token."""
+
+    def __init__(self, client_id: str, client_secret: str) -> None:
+        self._credentials = f"{client_id}:{client_secret}"
+        self.token = f"shpat_{secrets.token_hex(16)}"
+
+    def knows(self, client_id: str, client_secret: str) -> bool:
+        return _is_same(f"{client_id}:{client_secret}", self._credentials)
+
+    def allows(self, token: str) -> bool:
+        return _is_same(token, self.token)
+
+
+def _is_same(given: str, secret: str) -> bool:
+    return secrets.compare_digest(given.encode(), secret.encode())
+
+
+def admin_api(store: Store, access: Access, bucket: Bucket) -> APIRouter:
     router = APIRouter()
+
+    @router.post("/admin/oauth/access_token")
+    def access_token(
+        grant_type: Annotated[Literal["client_credentials"], Form()],
+        client_id: Annotated[str, Form()],
+        client_secret: Annotated[str, Form()],
+    ) -> Response:
+        if not access.knows(client_id, client_secret):
+            refusal = f"Could not find Shopify API application with api_key {client_id}"
+            return PlainTextResponse(f"Oauth error application_cannot_be_found: {refusal}", 400)
+        granted = {"access_token": access.token, "scope": "read_orders", "expires_in": 86_399}
+        return JSONResponse(granted)
 
     @router.post("/admin/api/{version}/graphql.json")
     async def graphql(
         request: Request, x_shopify_access_token: Annotated[str, Header()] = ""
     ) -> JSONResponse:
-        if not secrets.compare_digest(x_shopify_access_token, token):
+        if not access.allows(x_shopify_access_token):
             return JSONResponse({"errors": "[API] Invalid API key or access token"}, 401)
         asked = await request.json()
         cost = _cost(asked["query"])

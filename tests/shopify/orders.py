@@ -8,11 +8,12 @@ import httpx2
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from lab.shopify.admin import Bucket, admin_api
+from crolab.shopify.admin import ClientCredentials
+from lab.shopify.admin import Access, Bucket, admin_api
 from lab.shopify.store import NewOrder, Store, stamp
 
 MONDAY = datetime(2026, 9, 7, tzinfo=UTC)
-TOKEN = "shpat_test"
+CLIENT_ID, CLIENT_SECRET = "desk", "shpss_test"
 
 
 def new_order(number: int, **changes: object) -> NewOrder:
@@ -30,7 +31,14 @@ def new_order(number: int, **changes: object) -> NewOrder:
     return NewOrder(**usual | changes)  # type: ignore[arg-type]
 
 
-def client(store: Store, bucket: Bucket | None = None, token: str = TOKEN) -> httpx2.Client:
+def credentials(client_secret: str = CLIENT_SECRET) -> ClientCredentials:
+    return ClientCredentials(CLIENT_ID, client_secret)
+
+
+def client(store: Store, bucket: Bucket | None = None) -> httpx2.Client:
     app = FastAPI()
-    app.include_router(admin_api(store, TOKEN, bucket or Bucket(20_000, 1_000)))
-    return TestClient(app, headers={"X-Shopify-Access-Token": token})
+    access = Access(CLIENT_ID, CLIENT_SECRET)
+    app.include_router(admin_api(store, access, bucket or Bucket(20_000, 1_000)))
+    client = TestClient(app)
+    client.auth = credentials()
+    return client

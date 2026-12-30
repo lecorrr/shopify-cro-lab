@@ -1,4 +1,4 @@
-"""Reads orders out of Shopify, through the GraphQL Admin API.
+"""Reads orders out of Shopify, through the GraphQL Admin API, as an app of the shop.
 
 Asks for no name, e-mail or address, so none can get lost here.
 """
@@ -6,10 +6,10 @@ Asks for no name, e-mail or address, so none can get lost here.
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, override
 
 import httpx2
 from pydantic import AwareDatetime, BaseModel, BeforeValidator, ConfigDict, ValidationError
@@ -39,9 +39,6 @@ query ChangedOrders($changed: String!, $after: String) {
   }
 }
 """
-
-
-NOT_ALLOWED = "Shopify refused the access token, or it lacks the scope read_orders"
 
 
 class ShopifyError(Exception):
@@ -106,8 +103,56 @@ class _Orders(_Answer):
     page_info: _PageInfo
 
 
+class _Token(BaseModel):
+    access_token: str
+
+
+class ClientCredentials(httpx2.Auth):
+    """An app that the shop has made for itself signs in with its ID and its secret.
+
+    The token it gets for them is good for a day, and a run takes minutes. So one is enough, and it
+    is kept nowhere.
+    """
+
+    requires_response_body = True
+
+    def __init__(self, client_id: str, client_secret: str) -> None:
+        self._credentials = {
+            "grant_type": "client_credentials",
+            "client_id": client_id,
+            "client_secret": client_secret,
+        }
+        self._token: str | None = None
+
+    @override
+    def auth_flow(self, request: httpx2.Request) -> Generator[httpx2.Request, httpx2.Response]:
+        if self._token is None:
+            answer = yield httpx2.Request(
+                "POST",
+                request.url.join("/admin/oauth/access_token"),
+                data=self._credentials,
+                headers={"User-Agent": request.headers["User-Agent"]},
+                # The timeout is in there. Without it this request would wait for ever.
+                extensions=request.extensions,
+            )
+            if answer.status_code != 200:
+                # Whoever wanted something of the shop gets this instead, and knows what to do.
+                return
+            self._token = _token_in(answer)
+        request.headers["X-Shopify-Access-Token"] = self._token
+        yield request
+
+
+def _token_in(answer: httpx2.Response) -> str:
+    try:
+        return _Token.model_validate_json(answer.content).access_token
+    except ValidationError:
+        # Without the answer, and without the error either: a token could stand in both.
+        raise ShopifyError("Shopify let the app sign in, and gave it no token") from None
+
+
 class AdminApi:
-    """`client` knows the address of the shop and the access token."""
+    """`client` knows the address of the shop, and signs in there."""
 
     def __init__(self, client: httpx2.Client, sleep: Callable[[float], None] = time.sleep) -> None:
         self._client, self._sleep = client, sleep
@@ -156,10 +201,8 @@ class AdminApi:
 def _checked(response: httpx2.Response) -> dict[str, Any]:
     if response.status_code == 429 or response.status_code >= 500:
         raise _NotNow(f"HTTP {response.status_code}")
-    if response.status_code in {401, 403}:
-        raise ShopifyError(NOT_ALLOWED)
     if response.status_code != 200:
-        raise ShopifyError(f"HTTP {response.status_code} from Shopify: {response.text[:200]}")
+        raise ShopifyError(f"HTTP {response.status_code} from Shopify: {response.text[:500]}")
     served = response.headers.get("X-Shopify-API-Version")
     if served != API_VERSION:
         # A version that is no longer supported is answered by another one, without an error.
@@ -179,10 +222,8 @@ def _refusal(answer: dict[str, Any]) -> _NotNow | ShopifyError:
             return _NotNow("still throttled", _until_enough_points(answer["extensions"]["cost"]))
         case "INTERNAL_SERVER_ERROR":
             return _NotNow("an internal error")
-        case "ACCESS_DENIED":
-            return ShopifyError(NOT_ALLOWED)
         case _:
-            return ShopifyError(f"Shopify did not understand the query: {first['message']}")
+            return ShopifyError(f"Shopify refused the query: {first['message']}")
 
 
 def _until_enough_points(cost: dict[str, Any]) -> float:

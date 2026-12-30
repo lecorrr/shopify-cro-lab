@@ -12,6 +12,7 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from crolab.config import Desk
+from crolab.shopify.admin import ClientCredentials
 from lab.shopify.app import Shop, create_app
 from lab.shoppers.check import compare
 from lab.shoppers.delivery import deliver
@@ -24,7 +25,8 @@ app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False, add_comp
 class Addresses(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="LAB_", frozen=True)
 
-    admin_token: SecretStr
+    client_id: str
+    client_secret: SecretStr
     shop_url: str = "http://127.0.0.1:8940"
     desk_url: str = "http://127.0.0.1:8941"
 
@@ -42,9 +44,10 @@ def shop(host: str = "127.0.0.1", port: int = 8940) -> None:
 def shoppers() -> None:
     """Ten weeks of customers. They come only once, however often this is run."""
     addresses = Addresses()
-    token = {"X-Shopify-Access-Token": addresses.admin_token.get_secret_value()}
+    secret = addresses.client_secret.get_secret_value()
+    credentials = ClientCredentials(addresses.client_id, secret)
     with (
-        httpx2.Client(base_url=addresses.shop_url, headers=token, timeout=60) as shop,
+        httpx2.Client(base_url=addresses.shop_url, auth=credentials, timeout=60) as shop,
         httpx2.Client(base_url=addresses.desk_url, timeout=60) as desk,
     ):
         became = deliver(shop, desk)

@@ -8,6 +8,9 @@ as what it was copied from. So here is what the code takes for granted, and wher
 | What | Where |
 |---|---|
 | A session ends after 30 minutes without activity and at midnight UTC. The conversion rate is the share of sessions with a completed checkout | [Help, behaviour reports](https://help.shopify.com/en/manual/reports-and-analytics/shopify-reports/report-types/default-reports/behaviour-reports) |
+| An app that belongs to a shop gets a token for its ID and its secret, and the token is good for 24 hours. The tokens without an end, which a shop could once make in its admin, are no longer given out | [Client credentials grant](https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant), [Access tokens](https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens) |
+| A shop needs no partner account to have such an app. Somebody with the role "App developer" makes it | [Dev Dashboard](https://shopify.dev/docs/apps/build/dev-dashboard) |
+| Orders are protected customer data, also without a name in them. Besides `read_orders` the app has to ask for that once, and a custom app gets it right away | [Protected customer data](https://shopify.dev/docs/apps/launch/protected-customer-data) |
 | The query for the orders, its fields and its types | The schema of the Admin API 2026-10, from the package `@shopify/dev-mcp`. `make schema` downloads it again and cuts out what is used |
 | `checkoutToken` is there to tie an order to the events of a pixel | The same schema |
 | `subtotalPriceSet` is after discounts and before returns, with tax if the prices have it | The same schema |
@@ -53,7 +56,8 @@ Part 5 runs on a development store and settles these.
 - It sends no e-mail. The code for signing in stands on the page.
 - It has no discount codes. The cart asks for one, and whatever is typed there is ignored.
 - It throws away what is typed into the newsletter form.
-- It answers one query of the Admin API, the one for orders. It does not hide orders older than 60 days.
+- It answers one query of the Admin API, the one for orders. It does not hide orders older than 60 days,
+  and its tokens end when it is started again, not after a day.
 - It tells the pixel about a payment on the page that follows, and not at the moment of the click.
 - It has no admin and no theme editor. The theme is read from its files.
 
