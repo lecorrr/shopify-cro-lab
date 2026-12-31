@@ -13,12 +13,13 @@ import uvicorn
 from pydantic import ValidationError
 from pydantic_settings import BaseSettings
 
-from crolab.audit_folder import AuditError
+from crolab.audit_folder import AuditError, read_audit
 from crolab.config import Desk, Owner, ShopifyAccess
 from crolab.db.schema import migrate as migrate_schema
 from crolab.refresh import refresh as refresh_desk
 from crolab.shopify.admin import AdminApi, ClientCredentials, ShopifyError
 from crolab.web.app import create_app
+from crolab.web.audit import load_audit, render_audit
 from crolab.web.render import load_report, render_report, standalone_style
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False, add_completion=False)
@@ -75,6 +76,20 @@ def report() -> None:
     desk = _read(Desk)
     with psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection:
         typer.echo(render_report(load_report(connection, desk), style=standalone_style()))
+
+
+@app.command()
+def audit() -> None:
+    """Print the audit as one HTML file that can be sent to the client."""
+    desk = _read(Desk)
+    if desk.audit is None:
+        raise _stop("CROLAB_AUDIT: there is no audit without its folder")
+    try:
+        folder = read_audit(desk.audit)
+    except AuditError as error:
+        raise _stop(*error.wrong) from None
+    with psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection:
+        typer.echo(render_audit(load_audit(connection, desk, folder), style=standalone_style()))
 
 
 def _read[Settings: BaseSettings](settings: type[Settings]) -> Settings:

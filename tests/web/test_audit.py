@@ -27,6 +27,7 @@ from crolab.db.orders import OrdersRead, count_orders, note_orders_read, save_or
 from crolab.findings import Finding, Findings, How
 from crolab.web.app import create_app
 from crolab.web.audit import AuditReport, load_audit, render_audit
+from crolab.web.render import standalone_style
 from tests.builders import CHECKOUT, NOON, hit, order
 from tests.conftest import Database
 from tests.core.builders import FOUR_WEEKS, checkout, facts, finding, orders, paths, product
@@ -182,6 +183,20 @@ def test_a_picture_keeps_its_place_while_it_loads(picture: Picture) -> None:
     html = render_audit(report_of(shown, pictures={"sold-out": picture}, **SOLD_OUT_AT_FIRST))
     assert 'src="/audit/pictures/sold-out.jpg" width="412" height="839"' in html
     assert "Low Tide on a phone" in read(html).text
+
+
+def test_the_file_for_the_client_has_the_pictures_in_it(picture: Picture) -> None:
+    shown = finding(
+        "opens-in-stock", photographs=[{"name": "sold-out", "shows": "Low Tide on a phone"}]
+    )
+    report = report_of(shown, pictures={"sold-out": picture}, **SOLD_OUT_AT_FIRST)
+    loads = read(render_audit(report, style=standalone_style())).loads
+    inside = [address for address in loads if not address.startswith("https://")]
+    assert [address[:23] for address in inside] == [
+        "data:font/woff2;base64,",
+        "#idea-1",
+        "data:image/jpeg;base64,",
+    ]
 
 
 def test_what_somebody_wrote_is_text_and_code_is_marked() -> None:

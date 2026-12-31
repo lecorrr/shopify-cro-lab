@@ -15,6 +15,7 @@ from tests.conftest import Database
 from tests.core.builders import facts
 
 MONDAY = "2026-09-07"
+HANGWELL = Path(__file__).parents[1] / "audit"
 DESK = {
     "CROLAB_DATABASE_URL": "postgresql://desk:secret@db/desk",
     "CROLAB_SHOP_NAME": "Hangwell",
@@ -85,26 +86,44 @@ def test_the_refresh_is_told_how_old_the_orders_are_that_shopify_shows(
 
 
 @pytest.mark.integration
-def test_the_report_is_printed_and_nothing_else_with_it(database: Database) -> None:
+@pytest.mark.parametrize(
+    ("command", "title"),
+    [
+        ("report", "Baseline of Hangwell, 7 September to 1 November 2026"),
+        ("audit", "Audit of Hangwell, "),
+    ],
+)
+def test_a_page_is_printed_and_nothing_else_with_it(
+    database: Database, command: str, title: str
+) -> None:
     code, output = run(
-        "report",
+        command,
         CROLAB_DATABASE_URL=database.commands,
         CROLAB_SHOP_NAME="Hangwell",
         CROLAB_BASELINE_FROM=MONDAY,
+        CROLAB_AUDIT=str(HANGWELL),
     )
     assert code == 0
     assert output.startswith("<!doctype html>")
     assert output.endswith("</html>\n")
-    assert "Baseline of Hangwell, 7 September to 1 November 2026" in output
+    assert title in output
 
 
-def test_an_audit_that_contradicts_itself_stops_the_desk(tmp_path: Path) -> None:
+@pytest.mark.parametrize("command", ["serve", "audit"])
+def test_an_audit_that_contradicts_itself_stops_the_desk(tmp_path: Path, command: str) -> None:
     findings = '[[findings]]\nrules = ["no-codes"]\ntitle = "x"\nwhy = "x"\nchange = "x"\n'
     (tmp_path / "facts.json").write_text(facts(asks_for_a_code=True).model_dump_json())
     (tmp_path / "findings.toml").write_text(findings + 'how = "do"\nbecause = "x"\ndays = 1\n')
-    code, output = run("serve", **DESK, CROLAB_AUDIT=str(tmp_path))
+    code, output = run(command, **DESK, CROLAB_AUDIT=str(tmp_path))
     assert code == 2
     assert output.splitlines() == [
         "no finding speaks of no-code-asked-for, which is broken",
         "a finding speaks of no-codes, which is no rule",
     ]
+
+
+def test_there_is_no_audit_without_its_folder(tmp_path: Path) -> None:
+    code, output = run("audit", **DESK)
+    assert (code, output) == (2, "CROLAB_AUDIT: there is no audit without its folder\n")
+    code, output = run("audit", **DESK, CROLAB_AUDIT=str(tmp_path / "nowhere"))
+    assert (code, output) == (2, "CROLAB_AUDIT: Path does not point to a directory\n")

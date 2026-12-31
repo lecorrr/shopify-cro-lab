@@ -1,13 +1,14 @@
-"""The audit as a page of the desk."""
+"""The audit as a page of the desk, and as a file for the client."""
 
 from __future__ import annotations
 
+from base64 import b64encode
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 from psycopg import Connection
 
-from crolab.audit_folder import AuditFolder
+from crolab.audit_folder import AuditFolder, Picture
 from crolab.config import Desk
 from crolab.core.audit import Audit, Idea, build_audit
 from crolab.core.trials import HOPED_FOR
@@ -38,14 +39,15 @@ def load_audit(connection: Connection, desk: Desk, folder: AuditFolder) -> Audit
     return AuditReport(desk.shop_name, audit, folder, read, desk.note)
 
 
-def render_audit(report: AuditReport, *, nav: Sequence[Link] = ()) -> str:
+def render_audit(report: AuditReport, *, nav: Sequence[Link] = (), style: str | None = None) -> str:
+    """With `style` the page needs nothing but itself, and can be sent as a file."""
     pictures = {
-        name: (f"/audit/pictures/{picture.path.name}", picture)
+        name: (_embedded(picture) if style else f"/audit/pictures/{picture.path.name}", picture)
         for name, picture in report.folder.pictures.items()
     }
     return environment.get_template("audit.html").render(
         nav=nav,
-        style=None,
+        style=style,
         report=report,
         audit=report.audit,
         pictures=pictures,
@@ -60,3 +62,7 @@ def render_audit(report: AuditReport, *, nav: Sequence[Link] = ()) -> str:
 
 def _orders(idea: Idea) -> float:
     return idea.gain.orders if idea.gain else 0
+
+
+def _embedded(picture: Picture) -> str:
+    return f"data:image/jpeg;base64,{b64encode(picture.path.read_bytes()).decode()}"

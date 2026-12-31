@@ -14,7 +14,7 @@ help:
 	@echo "  demo           build and start everything, let ten weeks of customers in, count them,"
 	@echo "                 and hold the result against what really happened"
 	@echo "  drill          the same, but killed twice in the middle: is anything lost, or counted twice? (after demo)"
-	@echo "  report         write the baseline into out/hangwell-baseline.html, as the client gets it"
+	@echo "  report         write the baseline and the audit into out/, as the client gets them"
 	@echo "  walk           go through the shop in a browser again, and write down what the audit is about"
 	@echo "  refresh        read new orders, and put new hits together to visits"
 	@echo "  down           stop everything and keep the data"
@@ -68,7 +68,9 @@ report: .env
 	@mkdir -p out
 	docker compose --progress quiet run --rm --no-TTY report > out/.report
 	@mv out/.report out/hangwell-baseline.html
-	@echo "wrote out/hangwell-baseline.html"
+	docker compose --progress quiet run --rm --no-TTY report audit > out/.report
+	@mv out/.report out/hangwell-audit.html
+	@echo "wrote out/hangwell-baseline.html and out/hangwell-audit.html"
 
 # The stand-in shows the code to sign in with on its page, where a real shop sends it. And it is
 # ours, so it does not matter whether the browser finds a sandbox.
