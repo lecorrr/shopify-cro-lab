@@ -11,11 +11,12 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from crolab.contracts import Device
-from crolab.facts import PATIENCE, WATCHED_FOR, Ends, Facts, Page, Pictures
+from crolab.facts import PATIENCE, WATCHED_FOR, Ends, Facts, Page, Pictures, Product
 
 FAST_ENOUGH = 2.5
 STILL_ENOUGH = 0.1
 TIMES_TOO_WIDE = 2
+SCREENS_TO_BUY = 2
 
 _PAGES = {
     Page.HOME: "the home page",
@@ -64,6 +65,18 @@ def _ends_within(screens: float, ends: Ends) -> Seen:
 
 def way_is_in_sight(facts: Facts) -> Seen:
     return _ends_within(1, facts.way_to_products)
+
+
+def price_is_in_sight(facts: Facts) -> Seen:
+    return _ends_within(1, facts.price)
+
+
+def button_is_in_sight(facts: Facts) -> Seen:
+    return _ends_within(SCREENS_TO_BUY, facts.button_to_buy)
+
+
+def checkout_is_in_sight(facts: Facts) -> Seen:
+    return _ends_within(2, facts.button_to_checkout)
 
 
 def comes_in_time(facts: Facts) -> Seen:
@@ -126,3 +139,43 @@ def cards_are_complete(facts: Facts) -> Seen:
         f"Of {cards.shown}, {cards.with_picture} have a picture, {cards.with_name} a name and "
         f"{cards.with_price} a price.",
     )
+
+
+def sold_out_at_first(facts: Facts) -> list[Product]:
+    """Those that greet a visitor with “Sold out”, although another variant is in stock."""
+    return [each for each in facts.products if each.variants_in_stock and not each.opens_in_stock]
+
+
+def opens_in_stock(facts: Facts) -> Seen:
+    closed, all_listed = sold_out_at_first(facts), len(facts.products)
+    if not closed:
+        return Seen(
+            Verdict.HOLDS,
+            f"All {all_listed} on the first page of the list do, as long as one is in stock.",
+        )
+    return Seen(
+        Verdict.BROKEN,
+        f"Of the {all_listed} on the first page of the list, {len(closed)} open on one that is "
+        f"sold out, while others are in stock: {listed(each.title for each in closed)}.",
+    )
+
+
+def shown_to_scale(facts: Facts) -> Seen:
+    alone = sum(each.pictures < 2 for each in facts.products)
+    if alone:
+        return Seen(
+            Verdict.BROKEN,
+            f"Of the {len(facts.products)} on the first page of the list, {alone} have no more "
+            "than one picture.",
+        )
+    return Seen(
+        Verdict.UNSEEN,
+        f"All {len(facts.products)} on the first page of the list have several pictures. A person "
+        "has to look at what they show.",
+    )
+
+
+def asks_for_no_code(facts: Facts) -> Seen:
+    if facts.asks_for_a_code:
+        return Seen(Verdict.BROKEN, "The cart has an open field for one.")
+    return Seen(Verdict.HOLDS, "The cart has no open field for one.")

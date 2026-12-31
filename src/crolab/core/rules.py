@@ -27,6 +27,7 @@ class Rule:
 
 _ON_COMPUTERS = "That was counted on computers, and we know of no such count for phones."
 _FIRST_SCREEN = f"People spend 57% of their time on a page without scrolling. {_ON_COMPUTERS}"
+_TWO_SCREENS = f"People spend 74% of their time on the first two screens. {_ON_COMPUTERS}"
 
 _NNG = Source("NN/g, 2018", "https://www.nngroup.com/articles/scrolling-and-attention/")
 
@@ -103,6 +104,62 @@ RULES = (
         because="People pass over a product that lacks one of them.",
         sources=(Source("Baymard", "https://baymard.com/blog/product-listing-information"),),
         check=checks.cards_are_complete,
+    ),
+    Rule(
+        key="price-in-sight",
+        step=Step.CART,
+        demands="The price is on the first screen of a product",
+        because=_FIRST_SCREEN,
+        sources=(_NNG,),
+        check=checks.price_is_in_sight,
+    ),
+    Rule(
+        key="button-in-sight",
+        step=Step.CART,
+        demands="The button to buy is on the first two screens of a product",
+        because=_TWO_SCREENS,
+        sources=(_NNG,),
+        check=checks.button_is_in_sight,
+    ),
+    Rule(
+        key="opens-in-stock",
+        step=Step.CART,
+        demands="A product opens on a variant that can be bought",
+        because=(
+            "Shopify has a value for themes that finds one, `selected_or_first_available_variant`."
+        ),
+        sources=(Source("Shopify", "https://shopify.dev/docs/api/liquid/objects/product"),),
+        check=checks.opens_in_stock,
+    ),
+    Rule(
+        key="shown-to-scale",
+        step=Step.CART,
+        demands="The pictures show a product by itself, and how large it is",
+        because=(
+            "42% of people judge the size by the pictures, and 37% of all shops have no picture "
+            "for that."
+        ),
+        sources=(Source("Baymard, 2026", "https://baymard.com/blog/in-scale-product-images"),),
+        check=checks.shown_to_scale,
+    ),
+    Rule(
+        key="checkout-in-sight",
+        step=Step.CHECKOUT,
+        demands="The button to the checkout is on the first two screens of the cart",
+        because=_TWO_SCREENS,
+        sources=(_NNG,),
+        check=checks.checkout_is_in_sight,
+    ),
+    Rule(
+        key="no-code-asked-for",
+        step=Step.CHECKOUT,
+        demands="The cart does not ask everybody for a discount code",
+        because=(
+            "Some who have none leave to look for one. Behind a link the field is still found by "
+            "those who have."
+        ),
+        sources=(Source("Baymard", "https://baymard.com/blog/checkout-flow-average-form-fields"),),
+        check=checks.asks_for_no_code,
     ),
 )
 BY_KEY = {rule.key: rule for rule in RULES}

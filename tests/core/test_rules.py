@@ -8,7 +8,7 @@ from crolab.contracts import Device
 from crolab.core.checks import Seen, Verdict
 from crolab.core.rules import BY_KEY, RULES
 from crolab.facts import Facts, Page
-from tests.core.builders import facts
+from tests.core.builders import facts, product
 
 
 def judged(found: Facts) -> dict[str, Seen]:
@@ -17,6 +17,8 @@ def judged(found: Facts) -> dict[str, Seen]:
 
 def test_a_shop_can_do_everything_right() -> None:
     verdicts = {key: seen.verdict for key, seen in judged(facts()).items()}
+    # Several pictures of a product may all show the same.
+    assert verdicts.pop("shown-to-scale") is Verdict.UNSEEN
     assert set(verdicts.values()) == {Verdict.HOLDS}
 
 
@@ -36,6 +38,21 @@ def pictures(**changes: Any) -> dict[str, Any]:
             "way-to-products",
             facts(way_to_products={"phone": 1.1, "computer": 0.6}),
             "On a phone it ends after 1.1 screens, on a computer after 0.6.",
+        ),
+        (
+            "price-in-sight",
+            facts(price={"phone": 0.6, "computer": 1.1}),
+            "On a phone it ends after 0.6 screens, on a computer after 1.1.",
+        ),
+        (
+            "button-in-sight",
+            facts(button_to_buy={"phone": 2.3, "computer": 0.6}),
+            "On a phone it ends after 2.3 screens, on a computer after 0.6.",
+        ),
+        (
+            "checkout-in-sight",
+            facts(button_to_checkout={"phone": 2.1, "computer": 1}),
+            "On a phone it ends after 2.1 screens, on a computer after 1.0.",
         ),
         (
             "in-time",
@@ -79,6 +96,29 @@ def pictures(**changes: Any) -> dict[str, Any]:
             facts(cards={"shown": 12, "with_picture": 11, "with_name": 12, "with_price": 9}),
             "Of 12, 11 have a picture, 12 a name and 9 a price.",
         ),
+        (
+            "opens-in-stock",
+            facts(
+                products=[
+                    product(),
+                    product(title="Ridge Line", opens_in_stock=False),
+                    product(title="Eclipse", opens_in_stock=False),
+                    product(title="Dune", opens_in_stock=False, variants_in_stock=0),
+                ]
+            ),
+            "Of the 4 on the first page of the list, 2 open on one that is sold out, while others "
+            "are in stock: Ridge Line and Eclipse.",
+        ),
+        (
+            "shown-to-scale",
+            facts(products=[product(pictures=2), product(pictures=1), product(pictures=0)]),
+            "Of the 3 on the first page of the list, 2 have no more than one picture.",
+        ),
+        (
+            "no-code-asked-for",
+            facts(asks_for_a_code=True),
+            "The cart has an open field for one.",
+        ),
     ],
 )
 def test_one_mistake_breaks_one_rule(rule: str, found: Facts, says: str) -> None:
@@ -107,11 +147,32 @@ def test_one_mistake_breaks_one_rule(rule: str, found: Facts, says: str) -> None
             "Nothing did within 12 seconds.",
         ),
         ("complete-cards", facts(), "All 12 have the three."),
+        (
+            "opens-in-stock",
+            facts(products=[product(), product(opens_in_stock=False, variants_in_stock=0)]),
+            "All 2 on the first page of the list do, as long as one is in stock.",
+        ),
         # The shop has taken something off, so the goods cost less than their price.
+        ("no-code-asked-for", facts(), "The cart has no open field for one."),
     ],
 )
 def test_what_is_right_is_said_with_its_numbers_too(rule: str, found: Facts, says: str) -> None:
     assert BY_KEY[rule].check(found) == Seen(Verdict.HOLDS, says)
+
+
+@pytest.mark.parametrize(
+    ("rule", "found", "says"),
+    [
+        (
+            "shown-to-scale",
+            facts(products=[product(), product()]),
+            "All 2 on the first page of the list have several pictures. A person has to look at "
+            "what they show.",
+        ),
+    ],
+)
+def test_what_the_walk_cannot_know_is_not_called_right(rule: str, found: Facts, says: str) -> None:
+    assert BY_KEY[rule].check(found) == Seen(Verdict.UNSEEN, says)
 
 
 @pytest.mark.parametrize("lacking", ["with_picture", "with_name", "with_price"])
