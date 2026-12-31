@@ -17,7 +17,7 @@ from crolab.core.countries import country_name
 from crolab.core.counts import PathCount, funnel_of
 from crolab.core.funnel import Funnel, Step
 from crolab.core.lags import Lag, find_lags, likely_lost, orders_lost
-from crolab.core.rules import BY_KEY, Source
+from crolab.core.rules import BY_KEY, LEFT_FOR_AN_ACCOUNT, ONLY_LOOKED_AROUND, Source
 from crolab.facts import Facts
 
 # How sure we are of it, in the steps of RICE. All of it, which is 1, takes a test.
@@ -70,7 +70,8 @@ class Worth:
     doubt: Doubt
     # Where fewer get to because of the mistake.
     step: Step
-    gap: Gap
+    # None if a survey has to say it, because everybody in the shop meets the mistake.
+    gap: Gap | None = None
     # The truth lies between these two, 95 times out of 100, if nothing but chance has moved it.
     likely: tuple[float, float] | None = None
 
@@ -97,6 +98,11 @@ _COUNTRIES_DIFFER = Doubt(
     "These countries may differ in more than that. And in the others, too, some people miss their "
     "way to pay, which no comparison between countries can show."
 )
+_ONLY_SAID = Doubt(
+    "That is what people said of other shops. In this one everybody meets it, so its own numbers "
+    "cannot tell.",
+    LOW,
+)
 
 
 def find_worth(rules: Iterable[str], evidence: Evidence) -> Worth | None:
@@ -110,6 +116,9 @@ def find_worth(rules: Iterable[str], evidence: Evidence) -> Worth | None:
 
 def _find_worth(rule: str, evidence: Evidence, whole: Funnel) -> Worth | None:
     step = BY_KEY[rule].step
+    if rule in _SURVEYED:
+        more = _by_survey(whole, _SURVEYED[rule])
+        return Worth(more, _ONLY_SAID, step) if more else None
     sides = _SIDES[rule](evidence) if rule in _SIDES else None
     if sides is None:
         return None
@@ -134,6 +143,17 @@ def _as_a_share(more: float, gap: Gap, sides: Sides, whole: Funnel) -> Worth:
         gap=gap,
         likely=(likely[0] / orders, likely[1] / orders) if likely else None,
     )
+
+
+def _by_survey(whole: Funnel, share: float) -> float:
+    """If so many of those who left a cart, and did not only look around, left for this reason.
+
+    They would get into the checkout, and from there on do as the others do.
+    """
+    in_cart, in_checkout = whole.reached(Step.CART), whole.reached(Step.CHECKOUT)
+    left_for_this = (in_cart - whole.reached(Step.ORDER)) * (1 - ONLY_LOOKED_AROUND) * share
+    # No more can be won at this step than are lost there.
+    return min(left_for_this, in_cart - in_checkout) / in_checkout
 
 
 def _by_device(_: Evidence, doubt: Doubt = _NOBODY_TIMED_A_COMPUTER) -> Sides:
@@ -190,3 +210,4 @@ _SIDES: Mapping[str, Callable[[Evidence], Sides | None]] = {
     "delivery-told-early": _by_delivery_cost,
     "usual-ways-to-pay": _by_way_to_pay,
 }
+_SURVEYED = {"no-account-needed": LEFT_FOR_AN_ACCOUNT}

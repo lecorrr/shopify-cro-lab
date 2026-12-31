@@ -12,7 +12,7 @@ from crolab.contracts import Device
 from crolab.core.counts import PathCount
 from crolab.core.funnel import Step
 from crolab.core.rates import Rate
-from crolab.core.worth import Evidence, Gap, Worth, find_worth
+from crolab.core.worth import LOW, MEDIUM, Evidence, Gap, Worth, find_worth
 from tests.core.builders import checkout, facts, paths, product
 
 
@@ -25,6 +25,7 @@ def worth_of(rule: str, *counts: PathCount, limit: int | None = None, **found: A
 def gap_of(rule: str, *counts: PathCount, limit: int | None = None, **found: Any) -> Gap:
     worth = worth_of(rule, *counts, limit=limit, **found)
     assert worth
+    assert worth.gap
     return worth.gap
 
 
@@ -40,6 +41,7 @@ def test_what_comes_late_on_a_phone_is_held_against_computers() -> None:
     ]
     worth = worth_of("in-time", *counts)
     assert worth
+    assert worth.gap
     assert (worth.gap.who, worth.gap.others) == ("Phones", "Computers")
     assert (worth.gap.lag.rate, worth.gap.lag.others) == (Rate(400, 1000), Rate(800, 1000))
     # Twice as many of them see a product, so a hundred more order.
@@ -122,6 +124,7 @@ def test_countries_without_their_way_to_pay_are_held_against_those_that_have_it(
     ways = {"NL": ["card"], "BE": ["card", "iDEAL"], "FR": ["card"], "IE": ["card"]}
     worth = worth_of("usual-ways-to-pay", *counts, checkout=checkout_with(ways))
     assert worth
+    assert worth.gap
     assert (worth.gap.who, worth.gap.others) == ("Netherlands and Belgium", "France")
     assert (worth.gap.lag.rate, worth.gap.lag.others) == (Rate(400, 1000), Rate(900, 1000))
     assert "miss their way to pay" in worth.doubt.says
@@ -131,6 +134,28 @@ def test_countries_without_their_way_to_pay_are_held_against_those_that_have_it(
 
 def checkout_with(ways: dict[str, list[str]]) -> dict[str, Any]:
     return checkout(total="29.00", ways_to_pay=ways)
+
+
+def test_where_everybody_meets_it_a_survey_has_to_say_it() -> None:
+    worth = worth_of(
+        "no-account-needed",
+        paths(1000, Step.CART),
+        paths(400, Step.CHECKOUT),
+        paths(100, Step.ORDER),
+    )
+    assert worth
+    assert (worth.gap, worth.likely, worth.step) == (None, None, Step.CHECKOUT)
+    # 1,400 carts were left, 58% of them not only to look around, and 18% of those for this.
+    # 146 more in the checkout, of which one in five orders, are 29 more than the 100 orders.
+    assert worth.more_orders == pytest.approx(1400 * 0.58 * 0.18 / 500)
+
+
+def test_no_more_can_be_won_at_a_step_than_are_lost_there() -> None:
+    left_later = (paths(680, Step.CHECKOUT), paths(300, Step.ORDER))
+    worth = worth_of("no-account-needed", paths(20, Step.CART), *left_later)
+    assert worth
+    assert worth.more_orders == pytest.approx(20 / 980)
+    assert worth_of("no-account-needed", *left_later) is None
 
 
 def test_a_difference_within_chance_is_worth_nothing_that_we_know_of() -> None:
@@ -143,6 +168,11 @@ def test_a_difference_within_chance_is_worth_nothing_that_we_know_of() -> None:
     assert worth_of("in-time", *counts) is None
 
 
+def test_without_an_order_nobody_can_say_anything() -> None:
+    assert worth_of("no-account-needed", paths(1000, Step.PAYMENT)) is None
+    assert worth_of("no-account-needed") is None
+
+
 def test_a_gap_between_two_that_never_order_brings_no_orders() -> None:
     counts = [
         paths(900),
@@ -152,3 +182,36 @@ def test_a_gap_between_two_that_never_order_brings_no_orders() -> None:
         paths(50, Step.ORDER, device=Device.TABLET),
     ]
     assert worth_of("in-time", *counts) is None
+
+
+def test_the_first_rule_that_anybody_knows_something_about_says_it() -> None:
+    evidence = Evidence(facts(), [paths(1000, Step.CART), paths(100, Step.ORDER)])
+    by_the_third = find_worth(["shown-to-scale", "in-time", "no-account-needed"], evidence)
+    assert by_the_third
+    assert by_the_third == find_worth(["no-account-needed"], evidence)
+    assert find_worth(["shown-to-scale", "in-time"], evidence) is None
+
+
+def test_we_are_less_sure_of_what_differs_in_every_shop_and_of_what_others_said() -> None:
+    phones = [
+        paths(900),
+        paths(100, Step.ORDER),
+        paths(100, device=Device.COMPUTER),
+        paths(900, Step.ORDER, device=Device.COMPUTER),
+    ]
+    prints = [
+        paths(900, Step.PRODUCT, first_product=8101),
+        paths(900, Step.ORDER, first_product=8102),
+    ]
+    sure = {
+        "in-time": worth_of("in-time", *phones),
+        "no-account-needed": worth_of("no-account-needed", *phones, paths(90, Step.CART)),
+        "opens-in-stock": worth_of(
+            "opens-in-stock", *prints, products=[product(opens_in_stock=False), product(id="8102")]
+        ),
+    }
+    assert {rule: worth and worth.doubt.confidence for rule, worth in sure.items()} == {
+        "in-time": LOW,
+        "no-account-needed": LOW,
+        "opens-in-stock": MEDIUM,
+    }
