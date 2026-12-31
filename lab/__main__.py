@@ -15,7 +15,7 @@ from crolab.config import Desk
 from crolab.shopify.admin import ClientCredentials
 from lab.shopify.app import Shop, create_app
 from lab.shoppers.check import compare
-from lab.shoppers.delivery import deliver
+from lab.shoppers.delivery import DeskGone, deliver
 from lab.shoppers.history import everybody
 from lab.shoppers.truth import count
 
@@ -50,7 +50,11 @@ def shoppers() -> None:
         httpx2.Client(base_url=addresses.shop_url, auth=credentials, timeout=60) as shop,
         httpx2.Client(base_url=addresses.desk_url, timeout=60) as desk,
     ):
-        became = deliver(shop, desk)
+        try:
+            became = deliver(shop, desk)
+        except DeskGone as gone:
+            print(gone)
+            raise typer.Exit(1) from gone
     print(
         f"{became['saved']:,} hits saved, {became['repeated']:,} the desk knew already, "
         f"{became['orders']:,} orders at the shop"

@@ -22,6 +22,10 @@ REQUESTS_AT_ONCE = 4
 ORDERS_IN_A_REQUEST = 1_000
 
 
+class DeskGone(Exception):
+    """In the middle of it. Says how many hits the desk had called saved until then."""
+
+
 def deliver(shop: httpx2.Client, desk: httpx2.Client) -> Counter[str]:
     """What became of the hits. To do all of it again changes nothing."""
     random = Random(SEED + 2)
@@ -31,8 +35,12 @@ def deliver(shop: httpx2.Client, desk: httpx2.Client) -> Counter[str]:
         for people in batched(everybody(), PEOPLE_AT_ONCE, strict=False):
             orders += orders_of(people)
             requests = batched(hits_of(people, random), HITS_IN_A_REQUEST, strict=False)
-            for answer in threads.map(lambda hits: _send_hits(desk, hits), requests):
-                became += answer
+            try:
+                for answer in threads.map(lambda hits: _send_hits(desk, hits), requests):
+                    became += answer
+            except httpx2.HTTPError as error:
+                saved = f"after it had saved {became['saved']} hits"
+                raise DeskGone(f"the desk has gone, {saved}: {error}") from error
     _send_orders(shop, sorted(orders, key=attrgetter("created_at")))
     return became + Counter(orders=len(orders))
 

@@ -4,6 +4,7 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
+import httpx2
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
@@ -16,7 +17,7 @@ from crolab.refresh import refresh
 from crolab.shopify.admin import AdminApi
 from crolab.web.app import create_app
 from lab.shopify.store import Line, NewOrder
-from lab.shoppers import crowd
+from lab.shoppers import crowd, delivery
 from lab.shoppers.baskets import Basket
 from lab.shoppers.check import compare
 from lab.shoppers.crowd import Visit, Visitor
@@ -138,6 +139,23 @@ def test_a_desk_that_takes_only_new_hits_says_so(client: TestClient, database: D
         pytest.raises(ValueError, match=r"the desk refuses hits: .*too long ago"),
     ):
         deliver(client, desk)
+
+
+@pytest.mark.usefixtures("quiet_shop")
+def test_a_delivery_that_is_cut_short_says_what_the_desk_had_saved(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answers = iter([httpx2.Response(200, json={"saved": 400, "repeated": 9, "refused": []})] * 3)
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        return next(answers, None) or httpx2.Response(500, request=request)
+
+    monkeypatch.setattr(delivery, "REQUESTS_AT_ONCE", 1)
+    with (
+        httpx2.Client(base_url="http://desk", transport=httpx2.MockTransport(answer)) as desk,
+        pytest.raises(delivery.DeskGone, match=r"after it had saved 1200 hits: Server error '500"),
+    ):
+        deliver(desk, desk)
 
 
 @pytest.mark.integration
