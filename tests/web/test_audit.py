@@ -20,6 +20,8 @@ from crolab.core.audit import build_audit
 from crolab.core.counts import DayOfOrders, PathCount
 from crolab.core.funnel import Step
 from crolab.core.periods import Period
+from crolab.core.rules import RULES
+from crolab.core.trials import smallest_seen
 from crolab.db.hits import rebuild_visits, save_hits
 from crolab.db.orders import OrdersRead, count_orders, note_orders_read, save_orders
 from crolab.findings import Finding, Findings, How
@@ -139,6 +141,13 @@ def test_a_test_comes_with_its_plan() -> None:
     assert "4 weeks, whatever it says before." in without
 
 
+def test_it_is_told_how_little_a_test_of_the_whole_shop_would_show() -> None:
+    text = read(render_audit(report_of(finding("opens-in-stock"), **SOLD_OUT_AT_FIRST))).text
+    # 1,500 of 20,000 visits order. In eight weeks both halves have 20,000 of them.
+    assert smallest_seen(0.075, 20_000) == pytest.approx(0.0825, abs=1e-4)
+    assert "can tell 10% more orders from chance, and it needs 8 weeks for that." in text
+
+
 def test_the_page_begins_with_what_was_kept_and_what_was_not() -> None:
     each = (finding("opens-in-stock"), finding("no-code-asked-for"))
     wrong = report_of(*each, asks_for_a_code=True, **SOLD_OUT_AT_FIRST)
@@ -150,6 +159,22 @@ def test_the_page_begins_with_what_was_kept_and_what_was_not() -> None:
     assert "Hangwell does 8 and misses 11, some of them for the same reason. Here is" in text
 
 
+def test_every_rule_is_told_once_whatever_became_of_it() -> None:
+    folder = read_audit(HANGWELL)
+    audit = build_audit(FOUR_WEEKS, folder.facts, folder.findings, list(TWO_PRINTS), [])
+    text = read(render_audit(AuditReport("Hangwell", audit, folder, ALL))).text
+    assert {rule.key: text.count(f"{rule.demands}") for rule in RULES} == dict.fromkeys(
+        (rule.key for rule in RULES), 1
+    )
+
+
+def test_what_nobody_could_look_at_is_not_called_fine() -> None:
+    text = read(render_audit(report_of(barriers=None))).text
+    fine, unseen = text.split("What is fine")[1].split("What nobody has looked at")
+    assert "A machine finds nothing" not in fine
+    assert "A machine finds nothing" in unseen
+
+
 def test_a_picture_keeps_its_place_while_it_loads(picture: Picture) -> None:
     shown = finding(
         "opens-in-stock", photographs=[{"name": "sold-out", "shows": "Low Tide on a phone"}]
@@ -157,6 +182,20 @@ def test_a_picture_keeps_its_place_while_it_loads(picture: Picture) -> None:
     html = render_audit(report_of(shown, pictures={"sold-out": picture}, **SOLD_OUT_AT_FIRST))
     assert 'src="/audit/pictures/sold-out.jpg" width="412" height="839"' in html
     assert "Low Tide on a phone" in read(html).text
+
+
+def test_what_somebody_wrote_is_text_and_code_is_marked() -> None:
+    html = render_audit(
+        report_of(
+            finding("opens-in-stock", why="A `<form>` & a <b>button</b>."),
+            shop="<script>alert(1)</script>",
+            also_seen=("`cart.liquid` is empty.",),
+            **SOLD_OUT_AT_FIRST,
+        )
+    )
+    assert "<script" not in html
+    assert "A <code>&lt;form&gt;</code> &amp; a &lt;b&gt;button&lt;/b&gt;." in html
+    assert "<code>cart.liquid</code> is empty." in html
 
 
 def test_an_audit_that_may_lack_orders_says_so() -> None:

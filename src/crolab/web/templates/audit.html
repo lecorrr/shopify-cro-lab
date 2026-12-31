@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "marks.html" import dot %}
 {% set here = "/audit" %}
+{% set period = audit.period %}
 {% set walked_on = audit.facts.walked_on %}
 
 {% macro said_by(because, sources) %}
@@ -15,7 +16,6 @@
   <h1><em>{{ audit.ideas | length }}</em> things to mend, and which of them first</h1>
   {% set broken = audit.answers | length - audit.kept | length - audit.unseen | length %}
   <p class="lead">Of {{ audit.answers | length }} things that a shop should do, {{ report.shop }} does {{ audit.kept | length }} and misses {{ broken }}{{ ", some of them for the same reason" if broken > audit.ideas | length }}.{{ " The rest nobody has looked at." if audit.unseen }} Here is what is wrong, what it costs, and what we would do about it.</p>
-  {% set period = audit.period %}
   {% include "missing.html" %}
 </header>
 
@@ -154,6 +154,62 @@
   </div>
 </section>
 {% endfor %}
+
+<section>
+  <div class="about">
+    <h2>What is fine</h2>
+    <p>Whoever changes the shop should keep it so.</p>
+  </div>
+  <dl class="terms">
+    {% for answer in audit.kept %}
+    <div><dt>{{ answer.rule.demands }}</dt><dd>{{ answer.seen.what }} {{ said_by(answer.rule.because, answer.rule.sources) }}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+
+{% if audit.also_seen %}
+<section>
+  <div class="about">
+    <h2>Seen on the way</h2>
+    <p>None of our {{ audit.answers | length }} rules asks for it.</p>
+  </div>
+  <ul class="notes">
+    {% for note in audit.also_seen %}
+    <li>{{ note | code }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section>
+  <div class="about">
+    <h2>What nobody has looked at</h2>
+  </div>
+  <ul class="notes">
+    {% for answer in audit.unseen %}
+    <li>{{ answer.rule.demands }}: {{ answer.seen.what }}</li>
+    {% endfor %}
+    <li>Nobody has watched customers, or asked them. Recordings of visits, a survey after the order and five people who try to buy something would tell more about the reasons.</li>
+    <li>A browser has played a Pixel 7 and a computer. No real phone, no Safari and no screen reader was used.</li>
+    <li>How long real visitors wait is not known. The slow connection was played, too.</li>
+    <li>The walk ends where somebody would pay, and on a computer in the cart. Nobody has looked at the checkout on a computer, or at what comes after it: the last page, the mails, a parcel that goes back.</li>
+  </ul>
+</section>
+
+<section>
+  <div class="about">
+    <h2>How it was found out</h2>
+  </div>
+  <dl class="terms">
+    <div><dt>What is wrong</dt><dd>A browser went through the shop on {{ walked_on | day }}, from the first page to the payment, and wrote down what is there. Whether that is right follows from {{ audit.answers | length }} rules.</dd></div>
+    <div><dt>What it costs</dt><dd>If those who meet a mistake went on at this one step as often as the others, and then did as before, at the prices that they pay now. Counted with the visits of {{ period | span }}, as in the baseline.</dd></div>
+    <div><dt>A month</dt><dd>One like these {{ period.weeks }} weeks, with all the orders that Shopify knows. Whoever did not want to be counted is taken to do as the others.</dd></div>
+    <div><dt>Likely</dt><dd>The true number lies there 95 times out of 100, if nothing but chance has moved it. What else may have done so is said with every gap.</dd></div>
+    <div><dt>How sure</dt><dd>80% if the shop's own numbers show a gap that is more than chance. 50% if there would be a gap without the mistake as well, or if we only know it from other shops. Nothing gets 100% before it was tested.</dd></div>
+    <div><dt>The order</dt><dd>Orders a month, times how sure we are, divided by the days of work. This is known as RICE.</dd></div>
+    <div><dt>What is tested</dt><dd>What may also go wrong, or costs much work, and is large enough to be seen.{% if audit.trial %} With the visits that {{ report.shop }} has, a test of the whole shop can tell {{ audit.trial.rise | percent(0) }} more orders from chance, and it needs {{ audit.trial.weeks }} weeks for that.{% endif %} So there is one test at a time.</dd></div>
+  </dl>
+</section>
 
 <footer>
   <p>{% if report.read %}Orders up to {{ report.read.newest_change | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>
