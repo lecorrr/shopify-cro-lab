@@ -74,7 +74,7 @@
     </dl>
   </div>
   <div{% if alone %} class="beside"{% endif %}>
-    <div class="strip">
+    <div class="strip"{% if finding.photographs | length > 1 %} tabindex="0"{% endif %}>
     {% for photograph in finding.photographs %}
       {% set address, picture = pictures[photograph.name] %}
       <figure{% if picture.is_wide %} class="wide"{% endif %}>

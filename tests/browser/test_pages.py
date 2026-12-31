@@ -1,12 +1,16 @@
 """How the pages stand on a small and on a large screen."""
 
+from pathlib import Path
+
 import pytest
 from playwright.sync_api import ConsoleMessage, Page, expect
 
 from tests.browser.conftest import DESK, SHOP, NewContext
+from walk.pages import WCAG_22_AA
 
 pytestmark = pytest.mark.browser
 
+ROOT = Path(__file__).parents[2]
 PAGES = [
     f"{DESK}/",
     f"{DESK}/audit",
@@ -73,6 +77,21 @@ def test_whoever_pays_for_the_work_reads_one_page(visitor: NewContext) -> None:
     page.evaluate("document.querySelector('main').style.width = '680px'")
     ends_at = page.locator(".ideas").evaluate("(list) => list.getBoundingClientRect().bottom")
     assert ends_at <= 1001
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("path", ["/", "/audit", "/live"])
+def test_the_desk_keeps_the_rule_that_it_holds_a_shop_against(
+    visitor: NewContext, path: str, scheme: str
+) -> None:
+    page = visitor(viewport={"width": 390, "height": 800}, color_scheme=scheme).new_page()
+    page.goto(DESK + path)
+    page.evaluate("document.querySelectorAll('details').forEach((each) => { each.open = true })")
+    page.evaluate((ROOT / "node_modules" / "axe-core" / "axe.min.js").read_text())
+    found = page.evaluate("tags => axe.run(document, { runOnly: tags })", WCAG_22_AA)
+    # The live hits load themselves anew every three seconds. That is all they are for.
+    allowed = {"meta-refresh"} if path == "/live" else set()
+    assert {each["id"] for each in found["violations"]} == allowed
 
 
 def test_a_week_opens_its_counts_for_the_keyboard(visitor: NewContext) -> None:

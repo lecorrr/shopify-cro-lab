@@ -117,7 +117,7 @@
   </table>
   <details>
     <summary>The counts</summary>
-    <div class="scroll">
+    <div class="scroll" tabindex="0">
     <table>
       <thead>
         <tr><th scope="col">Visits that got at least so far</th><th scope="col" class="n">All</th>{% for device in baseline.devices %}<th scope="col" class="n">{{ device | capitalize }}</th>{% endfor %}</tr>
@@ -168,7 +168,7 @@
   </table>
   <details>
     <summary>The counts</summary>
-    <div class="scroll">
+    <div class="scroll" tabindex="0">
     <table>
       <thead>
         <tr><th scope="col">Visits that got at least so far</th>{% for step, name in counted_with_a_country %}<th scope="col" class="n">{{ name }}</th>{% endfor %}</tr>
@@ -246,7 +246,7 @@
     </div>
     <details>
       <summary>The counts</summary>
-      <div class="scroll">
+      <div class="scroll" tabindex="0">
       <table class="by-week">
         <thead>
           <tr><th scope="col">Week of</th><th scope="col" class="n">Visits</th><th scope="col" class="n">Conversion</th><th scope="col" class="n">Likely</th><th scope="col" class="n">Orders</th><th scope="col" class="n">Revenue</th><th scope="col" class="n">Orders that the pixel saw</th></tr>
@@ -304,7 +304,7 @@
   </table>
   <details>
     <summary>The counts</summary>
-    <div class="scroll">
+    <div class="scroll" tabindex="0">
     <table>
       <thead>
         <tr><th scope="col">Channel</th><th scope="col" class="n">Visits</th><th scope="col" class="n">With an order</th><th scope="col" class="n">Conversion likely</th><th scope="col" class="n">Revenue</th><th scope="col" class="n">Per visit</th></tr>
