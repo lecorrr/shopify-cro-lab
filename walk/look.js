@@ -26,6 +26,8 @@ globalThis.crolab = (() => {
   const TOTAL = /\b(total|order summary)\b/gi;
   // Smaller than this part of the screen is a button in a corner, and not a window.
   const IS_A_WINDOW = 0.1;
+  // Some lists grow for as long as somebody scrolls.
+  const MOST_SCREENS = 40;
 
   /** @param {number} ms */
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -266,6 +268,80 @@ globalThis.crolab = (() => {
     return opened;
   }
 
+  // Both are told while the page loads, so somebody has to listen from the beginning.
+  /** @type {any} */
+  let largest;
+  const burst = { sum: 0, began: 0, last: 0, most: 0 };
+  new PerformanceObserver((list) => {
+    largest = list.getEntries().at(-1);
+  }).observe({ type: 'largest-contentful-paint', buffered: true });
+  new PerformanceObserver((list) => {
+    for (const { startTime, value, hadRecentInput } of /** @type {any[]} */ (list.getEntries())) {
+      if (hadRecentInput) continue;
+      // As web.dev counts it: what moves within five seconds and without a second of rest.
+      const goesOn = startTime - burst.last < 1000 && startTime - burst.began < 5000;
+      if (!goesOn) Object.assign(burst, { sum: 0, began: startTime });
+      burst.sum += value;
+      burst.last = startTime;
+      burst.most = Math.max(burst.most, burst.sum);
+    }
+  }).observe({ type: 'layout-shift', buffered: true });
+
+  /** When the largest thing on the first screen was there. A picture is not until all of it is. */
+  function arrival() {
+    const isWaiting = [...document.images].some(
+      (img) => !img.complete && onScreen(img) > (largest?.size ?? 0),
+    );
+    return {
+      largest_after: isWaiting || !largest ? null : largest.startTime / 1000,
+      shift: burst.most,
+    };
+  }
+
+  /** Some pictures wait until somebody comes near. */
+  async function loadAll() {
+    const end = () => Math.min(document.body.scrollHeight, MOST_SCREENS * innerHeight);
+    for (let y = 0; y < end(); y += innerHeight / 2) {
+      scrollTo(0, y);
+      await pause(50);
+    }
+    const shown = /** @type {HTMLImageElement[]} */ (visible('img'));
+    await Promise.all(shown.map((img) => img.decode().catch(() => {})));
+    scrollTo(0, 0);
+  }
+
+  /** Of all of a picture, also of what its place cuts off. @param {HTMLImageElement} img */
+  function shownWidth(img) {
+    const { width, height } = img.getBoundingClientRect();
+    const byHeight = (height * img.naturalWidth) / img.naturalHeight;
+    const { objectFit } = getComputedStyle(img);
+    if (objectFit === 'cover') return Math.max(width, byHeight);
+    return /contain|scale-down/.test(objectFit) ? Math.min(width, byHeight) : width;
+  }
+
+  /**
+   * How many pixels wide a picture was sent, and how many of them the screen has for it. A drawing
+   * has no pixels. Its address does not always say so, so those that are known are given.
+   * @param {string[]} drawings
+   */
+  async function widths(drawings) {
+    const isDrawing = (/** @type {string} */ address) =>
+      drawings.includes(address) || /^data:image\/svg/.test(address);
+    const shown = /** @type {HTMLImageElement[]} */ (visible('img')).filter(
+      (img) => img.naturalWidth && !isDrawing(img.currentSrc),
+    );
+    return Promise.all(
+      shown.map(async (img) => {
+        // Of one that is offered in several widths, the page itself is told another width.
+        const file = new Image();
+        file.src = img.currentSrc;
+        await file.decode();
+        const width = Math.round(shownWidth(img) * devicePixelRatio);
+        return { sent_width: file.naturalWidth, shown_width: width };
+      }),
+    );
+  }
+
   /** Draws a line around something, for a picture of it. @param {keyof typeof things} name */
   function mark(name) {
     const thing = things[name]();
@@ -288,6 +364,9 @@ globalThis.crolab = (() => {
     cookieQuestion,
     sayNo,
     whatOpens,
+    arrival,
+    loadAll,
+    widths,
     mark,
     words,
     asksForACode: () => Boolean(things.codeField()),

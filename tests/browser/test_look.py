@@ -265,6 +265,61 @@ def test_what_a_page_says_stands_in_its_pictures_too(show: Any) -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("size", "shown_width"),
+    [
+        ("width:2px;height:2px", 4),
+        # What its place cuts off was sent as well.
+        ("width:10px;height:30px;object-fit:cover", 60),
+        ("width:30px;height:10px;object-fit:contain", 20),
+        ("width:10px;height:30px", 20),
+    ],
+)
+def test_a_picture_is_measured_as_it_was_sent_and_as_it_is_shown(
+    show: Any, size: str, shown_width: int
+) -> None:
+    page = show(f'<img src="{RED_DOT}" srcset="{RED_DOT} 5w" sizes="2px" style="{size}">')
+    assert page.evaluate("crolab.widths([])") == [{"sent_width": 5, "shown_width": shown_width}]
+
+
+def test_a_drawing_has_no_width_in_pixels(show: Any) -> None:
+    drawing = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+    page = show(f'<img src="{drawing}"><img src="{RED_DOT}">')
+    assert page.evaluate(f"crolab.widths(['{RED_DOT}'])") == []
+
+
+def test_a_list_that_grows_for_ever_is_not_walked_for_ever(show: Any) -> None:
+    page = show("""<p style="height:2000px">Prints</p><script>addEventListener('scroll', () =>
+        document.body.insertAdjacentHTML('beforeend', '<p style="height:800px">More</p>'))
+        </script>""")
+    page.evaluate("crolab.loadAll()")
+    assert page.evaluate("scrollY") == 0
+
+
+def test_the_largest_thing_is_late_as_long_as_its_picture_is_on_its_way(show: Any) -> None:
+    page = show("<h1>Prints for quiet walls</h1>")
+    page.wait_for_function("crolab.arrival().largest_after")
+    arrival = page.evaluate("crolab.arrival()")
+    assert 0 < arrival["largest_after"] < 2
+    assert arrival["shift"] == 0
+    page.route("**/hero.png", lambda _: None)
+    hero = '<img src="/hero.png" width="400" height="600">'
+    page.evaluate("html => document.body.insertAdjacentHTML('beforeend', html)", hero)
+    assert page.evaluate("crolab.arrival()")["largest_after"] is None
+
+
+def test_what_moves_is_counted_as_browsers_do(show: Any) -> None:
+    page = show(
+        """
+        <p style="height:0" id="top"></p><p style="height:400px;background:gold">Prints</p>
+        <script>setTimeout(() => { top.style.height = '200px' }, 200)</script>
+    """.replace("top.style", "document.getElementById('top').style")
+    )
+    page.wait_for_timeout(500)
+    # Three quarters of the screen are touched, and it moves by a quarter of it.
+    assert page.evaluate("crolab.arrival()")["shift"] == pytest.approx(0.75 * 0.25, abs=0.03)
+
+
 def test_a_field_for_a_code_is_found_by_its_name_or_by_what_stands_beside_it(show: Any) -> None:
     asks = "crolab.asksForACode()"
     assert show('<label for="a">Discount code</label><input id="a">').evaluate(asks)
