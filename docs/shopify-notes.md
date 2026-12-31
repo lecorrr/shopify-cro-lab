@@ -57,6 +57,11 @@ Part 5 runs on a development store and settles these.
 | Orders older than 60 days are left out without an error | The refresh would stop, with the message of the error |
 | An order that is cancelled when it is older than that still counts, because the desk is not told | The desk would hear of it, and count right |
 | No pixel runs on the page for signing in, and `checkout_started` comes after it | Customers who leave there would show one step later |
+| Each page of the checkout is loaded anew, its fields have the usual values of `autocomplete`, and its buttons say "Continue" | The [walk](../walk) of an audit would stop, and say what it did not find |
+| The number of a card is typed on the page itself, or into a frame whose title speaks of a card number | It would stop there, too |
+| What everything costs stands after "Total" or "Order summary". On a phone the summary is folded, and may stay so | The audit would say that no page has a total |
+| Ways to pay stand on the page as text or as the names of pictures | One that the walk does not know it would leave out, so a person has to look at the picture of that page |
+| A question about cookies has the words "cookies" or "consent" in it, and one of the usual answers | The walk would take it for a window that opens over the page. It would press no button in it, so nobody has agreed to anything |
 
 ## What the stand-in does not do
 
@@ -67,7 +72,8 @@ Part 5 runs on a development store and settles these.
 - It answers one query of the Admin API, the one for orders. It does not hide orders older than 60 days,
   its tokens end when it is started again and not after a day, and it takes a point for every object,
   where Shopify may take less.
-- It has the checkout on three pages. Shopify also has it on one.
+- It has the checkout on three pages. Shopify also has it on one, and the walk of an audit does not know
+  that one yet.
 - It tells the pixel about a payment on the page that follows, and not at the moment of the click.
 - It has no admin and no theme editor. The theme is read from its files.
 
