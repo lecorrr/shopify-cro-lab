@@ -122,6 +122,114 @@ Next to the client's own GA4 the rows will be alike and not equal:
   as social here, and the rest as "Referral" or "Other".
 - GA4 needs a consent of its own, and does not count the same visitors.
 
+## What a mistake costs
+
+The audit asks what would happen if a mistake of the shop were gone. The visits can answer that where some
+of them meet it and others do not. Both are compared at one step, the first that fewer visits reach because
+of the mistake:
+
+    orders of those who met it × (rate of the others ÷ their own rate − 1) ÷ all orders
+
+That is the sum for the baseline, see above, and it is only made if the gap is more than chance. Chance may
+still have made a part of it, so beside the number stands where the true one lies, 95 times out of 100. For
+that, the rate of the others ÷ their own is once divided by w and once multiplied with it. This is Katz's
+formula, where a₁ of n₁ visits went on, and a₂ of n₂:
+
+    w = e^(1.96 × √(1/a₁ − 1/n₁ + 1/a₂ − 1/n₂))
+
+| What is wrong | Who has met it | Who has not | Step |
+|---|---|---|---|
+| Pages come too late | Phones | Computers | Looked at a product |
+| The button to buy stands too low, on a phone only | Phones | Computers | Had something in the cart |
+| Some products open "Sold out" | Visits that began with one of these | Visits that began with another one in stock | Had something in the cart |
+| What the delivery costs is a surprise | Goods below the amount from which it is free | Goods for more | Chose the delivery |
+| The usual way to pay is missing | Countries where it is | Countries where it is not | Tried to pay |
+
+Two of these compare with less than one would like. Nobody has measured how long a computer waits, only that a
+phone waits too long. And what is in stock is known of the day of the walk, not of the weeks before it.
+
+Where everybody meets the mistake, the shop's own numbers say nothing. One of these has been asked about in
+other shops: 18% of those who left a cart, and had not only looked around, did so because the shop wanted an
+account. 42% had only looked around.
+
+    carts left behind × (1 − 42%) × 18% ÷ visits in the checkout
+
+Those who are won get into the checkout, and from there on do as the others do. They cannot be more than are
+lost between the cart and the checkout. The survey asked people and not carts, and it asked them in America, so
+it is a guess with a source. For everything else the audit says that nobody knows.
+
+A month is one of 30.4 days, as good as the eight weeks of the baseline, with all the orders that Shopify
+knows. So whoever did not want to be counted is taken to do as the others. In euros it is what those pay for an
+order today who meet the mistake: whoever pays for the delivery buys for less than the average.
+
+Each number is for one mistake alone. Mended together they bring more than the sum, because whoever is won at
+one step finds the next one mended too.
+
+## How sure the audit is
+
+| | When |
+|---|---|
+| 80% | The shop's own numbers show a gap that is more than chance |
+| 50% | They do, but there would be a gap without the mistake as well, as between phones and computers. Or only a survey says it |
+
+Nothing gets 100% before it was tested. These are the steps of
+[RICE](https://www.intercom.com/blog/rice-simple-prioritization-for-product-managers/), and so is the order:
+
+    more orders a month × how sure ÷ days of work
+
+What the law asks for has no number, so it stands below these, and is to be done at once all the same. What
+nobody can put a number to comes last.
+
+"How sure" is about what else may be behind a gap, and not about chance. Chance is in the range beside the
+number, and where two ranges overlap, the order of the two may be the other way round. A gap that is only just
+more than chance is more often too large than too small, because where chance has made it smaller, nobody speaks
+of it.
+
+## How long a test takes
+
+Half of the visits see the shop as it is, and half of them the new one. A visit takes part when it gets to the
+step before the one that is to change. For each half it takes
+
+    2.8² × (p₁ × (1 − p₁) + p₂ × (1 − p₂)) ÷ (p₂ − p₁)²
+
+visits to tell a rate p₂ from p₁. In 2.8 are the two usual promises: a difference that is not there is found
+once in twenty times (1.96), and one that is there is overlooked once in five times (0.84).
+
+- p₁ is how many order today, and p₂ is that and half of what the change could bring. The test has whole weeks,
+  at least two and at most eight. After two months too many visitors have lost the cookie that says which of the
+  two shops is theirs.
+- If eight weeks are not enough, or nobody knows what the change could bring, it runs for four. It counts who
+  gets to the step itself, because more visits do that than order, and says which rise it finds in four of five
+  cases. A smaller one it may find too, only less often.
+- Some mistakes meet all visits and belong to no step, a missing imprint for one. Only the orders of all visits
+  can show what these cost, and that takes the eight weeks.
+
+## How far off the audit is
+
+`make truth` holds it against what each mistake really costs the invented customers. That is worked out from
+their chances, and with it from everything that they do after the mistake, a second visit included.
+
+| | Audit | Truth |
+|---|---|---|
+| Nobody can check out without an account | +13.0% | +16.3% |
+| On a phone the button comes after the text | +32.2% | +12.9% |
+| What delivery costs is told after the address | +9.0% | +8.3% |
+| There is only a credit card to pay with | +6.3% | +8.1% |
+| A size is chosen already, though sold out | +4.9% | +6.4% |
+| Nothing shows how large a size is on a wall | nobody knows | +4.1% |
+| Every picture is sent 3,000 pixels wide | +8.9% | +3.4% |
+| The cart asks for a discount code | nobody knows | +0.9% |
+
+No estimate was changed after this was known. For a real shop two things can be learned from it:
+
+- **Behind a gap between phones and computers is more than one reason.** Here there are three: the button, what
+  every shop loses on phones, and the channels, because social networks bring more phones and people who want
+  less. The audit gives all of it to the button. To compare only visits from the same channel would take out one
+  of the other two. Only a test takes out both.
+- **What serves as a measure has losses of its own.** In France and Austria, too, some miss their way to pay. And
+  whoever comes back to a full cart opens no product, so nobody sees that they began with one that opens "Sold
+  out". Both make an estimate too low.
+
 ## Days, devices and other small print
 
 - Days are days in UTC, as in Shopify's sessions. In summer an order at half past one at night in
