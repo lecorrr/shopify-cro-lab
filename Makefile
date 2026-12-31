@@ -43,11 +43,15 @@ secret = $$(head -c 24 /dev/urandom | od -An -vtx1 | tr -d ' \n')
 		"SHOPIFY_CLIENT_SECRET=shpss_$(secret)" > .env
 	@echo "wrote .env with new passwords"
 
+# Both can have another port in .env.
+SHOP = http://localhost:$$(docker compose port shop 8940 | cut -d: -f2)
+DESK = http://localhost:$$(docker compose port desk 8941 | cut -d: -f2)
+
 demo: up shoppers refresh truth
 	@echo ""
-	@echo "The shop:      http://localhost:$$(docker compose port shop 8940 | cut -d: -f2)"
-	@echo "The baseline:  http://localhost:$$(docker compose port desk 8941 | cut -d: -f2)"
-	@echo "Live hits:     http://localhost:$$(docker compose port desk 8941 | cut -d: -f2)/live"
+	@echo "The shop:      $(SHOP)"
+	@echo "The baseline:  $(DESK)"
+	@echo "Live hits:     $(DESK)/live"
 
 drill: .env
 	@scripts/drill.sh
@@ -107,11 +111,11 @@ theme: node_modules
 # With CHROMIUM=/usr/bin/chromium it takes that browser instead of downloading one.
 browser:
 	@test -n "$$CHROMIUM" || uv run playwright install chromium
-	uv run pytest -m browser tests/browser
+	SHOP_URL=$(SHOP) DESK_URL=$(DESK) uv run pytest -m browser tests/browser
 
 docs: report
 	@test -n "$$CHROMIUM" || uv run playwright install chromium
-	uv run python -m scripts.docs
+	SHOP_URL=$(SHOP) DESK_URL=$(DESK) uv run python -m scripts.docs
 
 format:
 	uv run ruff format .
