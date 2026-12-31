@@ -14,9 +14,21 @@ globalThis.crolab = (() => {
     String.raw`€[^\S\n]?${NUMBER}(?!\d)|${NUMBER}[^\S\n]?€(?!\d)`,
     'g',
   );
+  // They do something here. Any other link leads away.
+  const BUTTONS = `button, [role="button"], input:is([type="button"], [type="submit"]),
+    a:is(:not([href]), [href^="#"], [href^="javascript:"])`;
+  // “Allow selection” is neither.
+  const AGREE = /\b(accept|agree|allow|yes|ok|okay|got it)\b(?!.*\bselect)/i;
+  const REFUSE =
+    /\b(decline|reject|refuse|deny|disagree|no|not|without|only|necessary|essential|required|opt out)\b/i;
   const CODE = /discount|coupon|promo|voucher/i;
   // On a phone the summary may be folded. Then its heading says what all of it costs.
   const TOTAL = /\b(total|order summary)\b/gi;
+  // Smaller than this part of the screen is a button in a corner, and not a window.
+  const IS_A_WINDOW = 0.1;
+
+  /** @param {number} ms */
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   /** Drawn, and neither beside the page nor folded away. @param {Element} element */
   function isVisible(element) {
@@ -47,6 +59,14 @@ globalThis.crolab = (() => {
     /** @type {HTMLElement[]} */ ([...root.querySelectorAll(selector)]).filter(isVisible);
 
   const content = () => document.querySelector('main') ?? document.body;
+
+  /** How much of the screen it takes, before anybody scrolls. @param {Element} element */
+  function onScreen(element) {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    const width = Math.min(right, innerWidth) - Math.max(left, 0);
+    const height = Math.min(bottom, innerHeight) - Math.max(top, 0);
+    return Math.max(width, 0) * Math.max(height, 0);
+  }
 
   /** “€1.234,50” and “1,234.50 €” are both 1234.50. @param {string} text */
   const amountsIn = (text) =>
@@ -145,6 +165,107 @@ globalThis.crolab = (() => {
     return [...new Map(found.map((link) => [JSON.stringify(link), link])).values()];
   };
 
+  /** @param {HTMLElement} button */
+  const saidBy = (button) =>
+    (button.innerText || /** @type {HTMLInputElement} */ (button).value || '').trim();
+
+  /** @param {HTMLElement} button */
+  function describe(button) {
+    const { color, backgroundColor, border, font } = getComputedStyle(button);
+    return { says: saidBy(button), look: [color, backgroundColor, border, font].join(', ') };
+  }
+
+  /** Over the page, wherever somebody scrolls. @param {Element} element */
+  function floats(element) {
+    /** @type {Element | null} */
+    let each = element;
+    while (each) {
+      if (each.matches(':modal, :popover-open')) return true;
+      if (/fixed|sticky/.test(getComputedStyle(each).position)) return true;
+      each = each.parentElement;
+    }
+    return false;
+  }
+
+  /**
+   * With those in the shadow of an element, where some ask about cookies.
+   * @param {Document | ShadowRoot} tree
+   * @returns {(Document | ShadowRoot)[]}
+   */
+  const treesIn = (tree) => [
+    tree,
+    ...[...tree.querySelectorAll('*')].flatMap(({ shadowRoot }) =>
+      shadowRoot ? treesIn(shadowRoot) : [],
+    ),
+  ];
+
+  /** The two buttons under a question about cookies, or the first one if there is no other. */
+  function answers() {
+    // In the footer there may be an “OK” for a newsletter, and a page about cookies beside it.
+    const isAsking = (/** @type {HTMLElement} */ button) =>
+      AGREE.test(saidBy(button)) &&
+      !REFUSE.test(saidBy(button)) &&
+      (floats(button) || !button.closest('header, main, footer'));
+    const buttons = treesIn(document).flatMap((tree) => visible(BUTTONS, tree));
+    for (const agree of buttons.filter(isAsking)) {
+      for (
+        let around = agree.parentElement;
+        around && around !== document.body && !around.querySelector('main, footer');
+        around = around.parentElement
+      ) {
+        if (!/cookie|consent/i.test(`${around.innerText} ${around.ariaLabel}`)) continue;
+        const refuse = visible(BUTTONS, around).find((each) => REFUSE.test(saidBy(each)));
+        return { agree, refuse, around };
+      }
+    }
+    return null;
+  }
+
+  function cookieQuestion() {
+    const found = answers();
+    if (!found) return null;
+    return {
+      agree: describe(found.agree),
+      refuse: found.refuse ? describe(found.refuse) : null,
+    };
+  }
+
+  /** Whoever says no to cookies is not counted, and sees the page behind the question. */
+  const sayNo = () => answers()?.refuse?.click();
+
+  /** The dark sheet behind a window has nothing to say. @param {HTMLElement} element */
+  const saysSomething = (element) =>
+    /\S/.test(element.innerText) || Boolean(element.querySelector('img, video, iframe, input'));
+
+  const windows = () =>
+    /** @type {HTMLElement[]} */ ([...document.querySelectorAll('body *')]).filter(
+      (each) =>
+        (getComputedStyle(each).position === 'fixed' || each.matches(':modal, :popover-open')) &&
+        isVisible(each) &&
+        onScreen(each) / (innerWidth * innerHeight) >= IS_A_WINDOW &&
+        saysSomething(each),
+    );
+
+  /** By itself, within so many seconds. @param {number} seconds */
+  async function whatOpens(seconds) {
+    const before = new Set(windows());
+    let opened = null;
+    // The question about cookies may come after the window, and is none: a shop has to ask it.
+    while (performance.now() < seconds * 1000 && !(opened && answers())) {
+      const question = answers()?.around;
+      const isQuestion = (/** @type {Element} */ each) =>
+        question?.contains(each) || (question && each.contains(question));
+      const found = windows().find((each) => !before.has(each) && !isQuestion(each));
+      const after = performance.now() / 1000;
+      // Some come in from the side.
+      await pause(found && !opened ? 500 : 100);
+      if (found && !opened) {
+        opened = { after, covers: onScreen(found) / (innerWidth * innerHeight) };
+      }
+    }
+    return opened;
+  }
+
   /** Draws a line around something, for a picture of it. @param {keyof typeof things} name */
   function mark(name) {
     const thing = things[name]();
@@ -164,6 +285,9 @@ globalThis.crolab = (() => {
     cards,
     handles: () => [...products().keys()],
     links,
+    cookieQuestion,
+    sayNo,
+    whatOpens,
     mark,
     words,
     asksForACode: () => Boolean(things.codeField()),

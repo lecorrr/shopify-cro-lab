@@ -134,6 +134,129 @@ def test_links_lead_somewhere_in_the_shop_or_out_of_it(show: Any) -> None:
     ]
 
 
+BANNER = """
+    <button>Yes, show me prints</button>
+    <div aria-label="Cookies" style="position:fixed;bottom:0;width:100%;height:120px">
+      <p>May we?</p>{}
+    </div>
+"""
+
+
+def said_in(page: Page) -> tuple[str, str | None] | None:
+    question = page.evaluate("crolab.cookieQuestion()")
+    return question and (question["agree"]["says"], (question["refuse"] or {}).get("says"))
+
+
+@pytest.mark.parametrize(
+    ("yes", "no"),
+    [
+        ("Accept all", "Only necessary"),
+        ("Accept", "Decline"),
+        ("Agree and close", "Disagree and close"),
+        ("Accept all", "Accept only functional"),
+        ("Accept all", "Continue without accepting"),
+        ("Got it", "Opt out"),
+        ("Allow all", "Strictly required"),
+    ],
+)
+def test_a_question_about_cookies_has_two_answers(show: Any, yes: str, no: str) -> None:
+    more = '<a href="/pages/cookies">About necessary cookies</a><button>Allow selection</button>'
+    page = show(BANNER.format(f"{more}<button>{no}</button><button>{yes}</button>"))
+    assert said_in(page) == (yes, no)
+    look = "Object.values(crolab.cookieQuestion()).map(each => each.look)"
+    assert len(set(page.evaluate(look))) == 1
+
+
+def test_the_question_may_float_over_the_page_and_belong_to_its_footer(show: Any) -> None:
+    question = BANNER.format("<button>Accept</button><button>Decline</button>")
+    assert said_in(show(f"<footer>{question}</footer>")) == ("Accept", "Decline")
+
+
+def test_the_question_may_stand_in_the_shadow_of_an_element(show: Any) -> None:
+    page = show("""<div id="outer"></div><script>
+        const inside = (host, html) => {
+          host.attachShadow({ mode: 'open' }).innerHTML = html;
+          return host.shadowRoot;
+        };
+        const outer = inside(document.getElementById('outer'), '<div></div>');
+        inside(outer.querySelector('div'),
+          '<div>Cookies?<button>Accept</button><button>Deny</button></div>');
+    </script>""")
+    assert said_in(page) == ("Accept", "Deny")
+
+
+def test_not_everybody_who_says_ok_is_asked_about_cookies(show: Any) -> None:
+    page = show("""
+        <div>
+          <p>Free delivery from €99 <button>OK</button></p>
+          <header><button>Yes, show me prints</button></header>
+          <main><a href="/blogs/news/bath">Is a print OK in the bathroom?</a></main>
+          <footer><button>OK</button> for our letter <a href="/pages/cookies">Cookies</a></footer>
+        </div>
+    """)
+    assert said_in(page) is None
+
+
+def test_an_answer_may_look_like_less_than_the_other_one(show: Any) -> None:
+    grey = '<button>Accept</button><button style="color:grey">Decline</button>'
+    question = show(BANNER.format(grey)).evaluate("crolab.cookieQuestion()")
+    assert question["agree"]["look"] != question["refuse"]["look"]
+    assert said_in(show(BANNER.format("<button>Accept</button>"))) == ("Accept", None)
+
+
+def test_saying_no_presses_the_button_that_says_it(show: Any) -> None:
+    page = show(BANNER.format('<button>OK</button><button onclick="document.title=1">No</button>'))
+    page.evaluate("crolab.sayNo()")
+    assert page.title() == "1"
+
+
+OPENS = """
+    <div style="position:fixed;top:0;width:100%;height:100px">Free delivery from €99</div>
+    <dialog style="width:300px;height:400px;padding:0;border:0">News</dialog>
+    <script>setTimeout(() => {}, 300)</script>
+"""
+
+
+def test_a_window_that_opens_by_itself_is_noticed(show: Any) -> None:
+    page = show(OPENS.replace("{}", "document.querySelector('dialog').showModal()"))
+    opened = page.evaluate("crolab.whatOpens(2)")
+    assert 0.3 <= opened["after"] < 1
+    assert opened["covers"] == pytest.approx(300 * 400 / (400 * 800))
+
+
+def test_what_was_there_from_the_start_or_is_small_did_not_open(show: Any) -> None:
+    page = show(OPENS)
+    assert page.evaluate("crolab.whatOpens(0.6)") is None
+    button = "document.body.insertAdjacentHTML('beforeend', '<b style=position:fixed>Help</b>')"
+    assert show(OPENS.replace("{}", button)).evaluate("crolab.whatOpens(0.6)") is None
+
+
+def later(html: str, ms: int) -> str:
+    add = f"document.body.insertAdjacentHTML('beforeend', `{html}`)"
+    return f"<script>setTimeout(() => {add}, {ms})</script>"
+
+
+def test_the_question_about_cookies_may_come_late_and_is_no_window(show: Any) -> None:
+    dark = '<div style="position:fixed;inset:0;background:#0008"></div>'
+    question = BANNER.format("<button>Accept</button><button>Decline</button>")
+    page = show(later(dark + question, 200))
+    assert page.evaluate("crolab.whatOpens(0.6)") is None
+    assert said_in(page) == ("Accept", "Decline")
+
+
+def test_a_window_may_come_before_the_question_and_from_the_side(show: Any) -> None:
+    window = """<style>@keyframes in { from { left: 360px } to { left: 0 } }</style>
+        <div style="height:0;overflow:hidden">
+          <div style="position:fixed;width:400px;height:400px;animation:in .3s both">News</div>
+        </div>"""
+    question = BANNER.format("<button>Accept</button><button>Decline</button>")
+    page = show(later(window, 200) + later(question, 1500))
+    opened = page.evaluate("crolab.whatOpens(4)")
+    assert opened["after"] < 1
+    assert opened["covers"] == 0.5
+    assert said_in(page) == ("Accept", "Decline")
+
+
 def test_what_a_page_says_stands_in_its_pictures_too(show: Any) -> None:
     page = show(f"""<p>Pay with</p><img alt="iDEAL" src="{RED_DOT}"><i aria-label="PayPal">P</i>
         <svg width="9" height="9"><title>Klarna</title></svg>""")
