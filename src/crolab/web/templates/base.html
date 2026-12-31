@@ -14,10 +14,11 @@
   {% endif %}
 </head>
 <body>
-{% if not style %}
+{% if nav %}
 <nav class="top" aria-label="The desk">
-  <a href="/"{% if here == "baseline" %} aria-current="page"{% endif %}>Baseline</a>
-  <a href="/live"{% if here == "live" %} aria-current="page"{% endif %}>Live hits</a>
+  {% for link in nav %}
+  <a href="{{ link.address }}"{% if link.address == here %} aria-current="page"{% endif %}>{{ link.name }}</a>
+  {% endfor %}
 </nav>
 {% endif %}
 <main>

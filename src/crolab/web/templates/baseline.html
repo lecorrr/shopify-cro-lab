@@ -1,16 +1,9 @@
 {% extends "base.html" %}
-{% set here = "baseline" %}
+{% from "marks.html" import dot %}
+{% set here = "/" %}
 {% set whole = baseline.whole %}
 {% set funnel = whole.funnel %}
 {% set period = whole.period %}
-
-{% macro dot(scale, rate, kind="") %}
-{% set place = scale.dot(rate) %}
-{% if place %}
-<line class="likely {{ kind }}" x1="{{ place.low }}" x2="{{ place.high }}" y1="50%" y2="50%"/>
-<circle class="dot {{ kind }}" cx="{{ place.at }}" cy="50%" r="5"/>
-{% endif %}
-{% endmacro %}
 
 {% block title %}{{ report.shop }}, baseline of {{ period | span }}{% endblock %}
 
@@ -23,9 +16,7 @@
   <h1>No visits yet</h1>
   {% endif %}
   <p class="lead">This is how the shop does before anything is changed. Every later change is measured against it.</p>
-  {% if not report.is_complete %}
-  <p class="notice">Some orders of these {{ period.weeks }} weeks may be missing. {% if report.read %}The desk knows those that last changed between {{ report.read.since | moment }} and {{ report.read.known_until | moment }}.{% else %}The desk has not read any yet.{% endif %}</p>
-  {% endif %}
+  {% include "missing.html" %}
 </header>
 
 {% set first, second = baseline.first_half, baseline.second_half %}

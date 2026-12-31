@@ -60,6 +60,10 @@ class OrdersRead:
         """In the order of their last change, every order up to here was read."""
         return max(self.newest_change, self.complete_until)
 
+    def covers(self, period: Period) -> bool:
+        """Is there no order of this period that the desk may not know?"""
+        return self.since <= period.start and self.complete_until >= period.end
+
 
 def save_orders(connection: Connection, orders: Sequence[Order]) -> None:
     """An older state of an order never replaces a newer one.

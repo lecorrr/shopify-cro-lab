@@ -1,0 +1,3 @@
+{% if not (report.read and report.read.covers(period)) %}
+<p class="notice">Some orders of these {{ period.weeks }} weeks may be missing. {% if report.read %}The desk knows those that last changed between {{ report.read.since | moment }} and {{ report.read.known_until | moment }}.{% else %}The desk has not read any yet.{% endif %}</p>
+{% endif %}

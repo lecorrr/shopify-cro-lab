@@ -1,0 +1,7 @@
+{% macro dot(scale, rate, kind="") %}
+{% set place = scale.dot(rate) %}
+{% if place %}
+<line class="likely {{ kind }}" x1="{{ place.low }}" x2="{{ place.high }}" y1="50%" y2="50%"/>
+<circle class="dot {{ kind }}" cx="{{ place.at }}" cy="50%" r="5"/>
+{% endif %}
+{% endmacro %}
