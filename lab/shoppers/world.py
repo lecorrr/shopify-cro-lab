@@ -137,14 +137,14 @@ TABLETS = 0.03
 class Mistake(StrEnum):
     """What this shop does wrong. Eight things, and some of them matter more than others."""
 
-    HEAVY_PICTURES = "every picture is sent three thousand pixels wide"
-    BUTTON_BELOW_TEXT = "on a phone, size, frame and button stand below all of the text"
+    HEAVY_PICTURES = "every picture is sent 3,000 pixels wide"
+    BUTTON_BELOW_TEXT = "on a phone the button comes after the text"
     SIZES_WITHOUT_SCALE = "nothing shows how large a size is on a wall"
-    SOLD_OUT_FIRST = "a size is chosen already, even when it is sold out"
+    SOLD_OUT_FIRST = "a size is chosen already, though sold out"
     ACCOUNT_REQUIRED = "nobody can check out without an account"
     DISCOUNT_BOX = "the cart asks for a discount code"
     LATE_DELIVERY_COST = "what delivery costs is told after the address"
-    CARDS_ONLY = "there is nothing but a credit card to pay with"
+    CARDS_ONLY = "there is only a credit card to pay with"
 
 
 EVERY_MISTAKE = frozenset(Mistake)

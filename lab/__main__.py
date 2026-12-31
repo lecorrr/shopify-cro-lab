@@ -11,13 +11,18 @@ import uvicorn
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from crolab.audit_folder import read_audit
 from crolab.config import Desk
 from crolab.shopify.admin import ClientCredentials
+from crolab.web.audit import load_audit
 from lab.shopify.app import Shop, create_app
-from lab.shoppers.check import compare
+from lab.shoppers.audited import Found, find_mistakes
+from lab.shoppers.check import Figure, compare
 from lab.shoppers.delivery import DeskGone, deliver
 from lab.shoppers.history import everybody
-from lab.shoppers.truth import count
+from lab.shoppers.mending import what_mending_brings
+from lab.shoppers.truth import Truth, count
+from lab.shoppers.world import Mistake
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False, add_completion=False)
 
@@ -63,20 +68,35 @@ def shoppers() -> None:
 
 @app.command()
 def check() -> None:
-    """Is what the desk has counted what really happened?"""
+    """Is what the desk has counted what really happened, and has the audit found every mistake?"""
     desk = Desk()
     truth = count(everybody(), desk.baseline.monday, desk.baseline.last_day)
-    with psycopg.connect(desk.database_url.get_secret_value()) as connection:
+    found = None
+    with psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection:
         figures = compare(connection, desk.baseline, truth)
+        if desk.audit:
+            audit = load_audit(connection, desk, read_audit(desk.audit)).audit
+            found = find_mistakes(audit, what_mending_brings(truth.newcomers))
 
     print(f"{desk.baseline.monday:%-d %B} to {desk.baseline.last_day:%-d %B %Y}\n")
+    is_right = _print_figures(figures)
+    _print_everybody(truth)
+    if found is not None:
+        is_right &= _print_mistakes(found)
+    raise typer.Exit(0 if is_right else 1)
+
+
+def _print_figures(figures: list[Figure]) -> bool:
     print(f"{'':46}{'the desk':>14}{'the truth':>14}")
     for figure in figures:
         ending = "" if figure.is_equal else "  <- wrong"
         print(f"{figure.what:46}{figure.desk:14,}{figure.truth:14,}{ending}")
-    wrong = sum(not figure.is_equal for figure in figures)
-    print(f"\n{len(figures) - wrong} of {len(figures)} equal what really happened.")
+    right = sum(figure.is_equal for figure in figures)
+    print(f"\n{right} of {len(figures)} equal what really happened.")
+    return right == len(figures)
 
+
+def _print_everybody(truth: Truth) -> None:
     seen = sum(truth.visits.values())
     bought = truth.everybody_who_bought / truth.everybody
     print(
@@ -84,7 +104,19 @@ def check() -> None:
         f"visits,\nand {bought:.2%} of them bought. The pixel saw {seen / truth.everybody:.0%} "
         f"of them."
     )
-    raise typer.Exit(1 if wrong else 0)
+
+
+def _print_mistakes(found: list[Found]) -> bool:
+    print(f"\n{'What it brings to mend one of them alone':46}{'more orders':>16}{'place':>16}")
+    print(f"{'':46}{'audit':>8}{'truth':>8}{'audit':>8}{'truth':>8}")
+    for each in found:
+        said = "?" if each.said is None else f"{each.said:+.0%}"
+        place = "?" if each.place is None else each.place
+        print(f"{each.mistake:46}{said:>8}{each.really:+8.0%}{place:>8}{each.really_at:8}")
+    for mistake in set(Mistake) - {each.mistake for each in found}:
+        print(f"{mistake:46}  <- the audit does not know of it")
+    print(f"\nThe audit has found {len(found)} of {len(Mistake)} mistakes.")
+    return len(found) == len(Mistake)
 
 
 if __name__ == "__main__":
