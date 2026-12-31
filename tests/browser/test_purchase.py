@@ -24,9 +24,9 @@ PERSONAL = {
     "E-mail address": "mila@example.com",
     "First name": "Mila",
     "Last name": "Jansen",
-    "Street and number": "Kinderhuissingel 12",
-    "Postal code": "2013 AS",
-    "City": "Haarlem",
+    "Street and number": "Museumstraat 1",
+    "Postal code": "1071 XX",
+    "City": "Amsterdam",
 }
 
 

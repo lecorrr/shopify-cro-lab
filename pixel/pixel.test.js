@@ -15,9 +15,9 @@ const CHECKOUT = {
   shippingAddress: {
     firstName: 'Mila',
     lastName: 'Jansen',
-    address1: 'Kinderhuissingel 12',
-    zip: '2013 AS',
-    city: 'Haarlem',
+    address1: 'Museumstraat 1',
+    zip: '1071 XX',
+    city: 'Amsterdam',
     countryCode: 'NL',
   },
   lineItems: [{ quantity: 2, title: 'Low Tide', variant: LOW_TIDE }],

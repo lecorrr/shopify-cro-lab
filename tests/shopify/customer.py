@@ -14,9 +14,9 @@ ADDRESS = {
     "country": "NL",
     "first_name": "Mila",
     "last_name": "Jansen",
-    "street": "Kinderhuissingel 12",
-    "postal_code": "2013 AS",
-    "city": "Haarlem",
+    "street": "Museumstraat 1",
+    "postal_code": "1071 XX",
+    "city": "Amsterdam",
 }
 CARD = {"number": "1", "name": "M Jansen", "expiry": "12 / 29", "security_code": "123"}
 
