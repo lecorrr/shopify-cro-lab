@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated, Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import DirectoryPath, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from crolab.core.periods import Period
@@ -27,6 +27,8 @@ class Desk(BaseSettings):
     baseline_weeks: Annotated[int, Field(ge=2, le=16)] = 8
     # Whatever the pixel could not send, it tries again on the next page, which may be days later.
     oldest_hit_days: Annotated[int, Field(ge=1)] = 7
+    # The folder of an audit, see crolab.audit_folder. Without one the desk has no such page.
+    audit: DirectoryPath | None = None
 
     @model_validator(mode="after")
     def _has_two_halves(self) -> Self:

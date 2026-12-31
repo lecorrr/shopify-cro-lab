@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
+from math import floor, log10
 
 from crolab.contracts import Device
+from crolab.core.audit import Group
 from crolab.core.countries import country_name
 from crolab.core.funnel import Step
 from crolab.core.periods import Period
 from crolab.core.rates import Rate
+from crolab.findings import How
 
 NOTHING = "n/a"
 
@@ -31,6 +34,17 @@ DOING = {
     Step.DELIVERY: "choosing the delivery",
     Step.PAYMENT: "starting to pay",
     Step.ORDER: "getting the payment through",
+}
+TO_DO = {
+    How.DO: "Mend it",
+    How.TEST: "Test it",
+    How.ASK: "Ask first",
+    How.MUST: "Do it anyway",
+}
+# The counted ones need no name, because they are what everybody looks for.
+GROUPS = {
+    Group.REQUIRED: "The law asks for it, whatever it brings",
+    Group.UNCOUNTED: "Nobody can say yet what it would bring",
 }
 
 
@@ -69,6 +83,12 @@ def euros(amount: Decimal | None, digits: int = 0) -> str:
     return NOTHING if amount is None else f"€{amount:,.{digits}f}"
 
 
+def roughly(value: float | Decimal) -> str:
+    """An estimate, in no more digits than it deserves."""
+    size = floor(log10(value)) if value >= 1 else 0
+    return f"{round(value, 1 - size if size > 1 else 0):,.0f}"
+
+
 def day(moment: date) -> str:
     return f"{moment:%-d %B %Y}"
 
@@ -95,6 +115,7 @@ FILTERS = {
     "of_a_thousand": of_a_thousand,
     "points": points,
     "euros": euros,
+    "roughly": roughly,
     "day": day,
     "short_day": short_day,
     "moment": moment,

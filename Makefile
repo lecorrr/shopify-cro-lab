@@ -52,6 +52,7 @@ demo: up shoppers refresh truth
 	@echo ""
 	@echo "The shop:      $(SHOP)"
 	@echo "The baseline:  $(DESK)"
+	@echo "The audit:     $(DESK)/audit"
 	@echo "Live hits:     $(DESK)/live"
 
 drill: .env

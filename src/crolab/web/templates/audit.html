@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% set here = "/audit" %}
+{% set walked_on = audit.facts.walked_on %}
+
+{% block title %}{{ report.shop }}, audit of {{ walked_on | day }}{% endblock %}
+
+{% block main %}
+<header class="opening">
+  <p class="what">Audit of {{ report.shop }}, {{ walked_on | day }}</p>
+  <h1><em>{{ audit.ideas | length }}</em> things to mend, and which of them first</h1>
+  {% set broken = audit.answers | length - audit.kept | length - audit.unseen | length %}
+  <p class="lead">Of {{ audit.answers | length }} things that a shop should do, {{ report.shop }} does {{ audit.kept | length }} and misses {{ broken }}{{ ", some of them for the same reason" if broken > audit.ideas | length }}.{{ " The rest nobody has looked at." if audit.unseen }} Here is what is wrong, what it costs, and what we would do about it.</p>
+  {% set period = audit.period %}
+  {% include "missing.html" %}
+</header>
+
+<section>
+  <div class="about">
+    <h2>What to do first</h2>
+    <p>What brings most orders for a day of work comes first. What we are less sure of counts for less. Where two are close, chance may have put one before the other.</p>
+    <p>Each gain is for mending that one alone. All together would bring more than their sum, because whoever is won at one place finds the next one mended too.</p>
+  </div>
+  <table class="ideas">
+    <thead>
+      <tr>
+        <th scope="col" aria-label="Rank"></th>
+        <th scope="col">What is wrong</th>
+        <th scope="col" class="how">What to do</th>
+        <th scope="col" class="gain" colspan="2">More orders a month</th>
+        <th scope="col" class="n sure">How sure</th>
+        <th scope="col" class="n days">Days of work</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for idea in audit.ideas %}
+      {% if loop.changed(idea.group) and idea.group in groups %}
+      <tr class="group"><td></td><th scope="colgroup" colspan="6">{{ groups[idea.group] }}</th></tr>
+      {% endif %}
+      <tr>
+        <td class="rank">{{ loop.index }}</td>
+        <th scope="row">{{ idea.finding.title }}</th>
+        <td class="how">{{ to_do[idea.finding.how] }}</td>
+        {% if idea.gain %}
+        <td class="figure" aria-hidden="true"><svg><rect class="bar" width="{{ of_gains.place(idea.gain.orders) }}" height="16" y="50%" rx="4"/><rect class="bar" width="4" height="16" y="50%"/></svg></td>
+        <td class="n"><strong>{{ idea.gain.orders | roughly }}</strong></td>
+        <td class="n sure">{{ idea.worth.doubt.confidence | percent(0) }}</td>
+        {% else %}
+        <td class="figure"></td><td></td><td class="sure"></td>
+        {% endif %}
+        <td class="n days">{{ "{:g}".format(idea.finding.days) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  <p>{% if report.read %}Orders up to {{ report.read.newest_change | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>
+</footer>
+{% endblock %}

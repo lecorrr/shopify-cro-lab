@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 from psycopg import Connection
@@ -11,8 +12,14 @@ from crolab.cli import app
 from crolab.contracts import Order
 from crolab.db.orders import find_orders_read
 from tests.conftest import Database
+from tests.core.builders import facts
 
 MONDAY = "2026-09-07"
+DESK = {
+    "CROLAB_DATABASE_URL": "postgresql://desk:secret@db/desk",
+    "CROLAB_SHOP_NAME": "Hangwell",
+    "CROLAB_BASELINE_FROM": MONDAY,
+}
 
 
 def run(*arguments: str, **environment: str) -> tuple[int, str]:
@@ -89,3 +96,15 @@ def test_the_report_is_printed_and_nothing_else_with_it(database: Database) -> N
     assert output.startswith("<!doctype html>")
     assert output.endswith("</html>\n")
     assert "Baseline of Hangwell, 7 September to 1 November 2026" in output
+
+
+def test_an_audit_that_contradicts_itself_stops_the_desk(tmp_path: Path) -> None:
+    findings = '[[findings]]\nrules = ["no-codes"]\ntitle = "x"\nwhy = "x"\nchange = "x"\n'
+    (tmp_path / "facts.json").write_text(facts(asks_for_a_code=True).model_dump_json())
+    (tmp_path / "findings.toml").write_text(findings + 'how = "do"\nbecause = "x"\ndays = 1\n')
+    code, output = run("serve", **DESK, CROLAB_AUDIT=str(tmp_path))
+    assert code == 2
+    assert output.splitlines() == [
+        "no finding speaks of no-code-asked-for, which is broken",
+        "a finding speaks of no-codes, which is no rule",
+    ]

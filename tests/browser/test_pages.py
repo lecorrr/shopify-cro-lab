@@ -9,6 +9,7 @@ pytestmark = pytest.mark.browser
 
 PAGES = [
     f"{DESK}/",
+    f"{DESK}/audit",
     f"{DESK}/live",
     f"{SHOP}/",
     f"{SHOP}/collections/all",
@@ -58,6 +59,17 @@ def test_a_mark_stays_in_the_middle_of_its_row(visitor: NewContext, text: str) -
     page.goto(DESK)
     page.evaluate("(size) => { document.documentElement.style.fontSize = size }", text)
     assert max(page.evaluate(FROM_THE_MIDDLE)) < 1.5
+
+
+def test_whoever_pays_for_the_work_reads_one_page(visitor: NewContext) -> None:
+    """In print the list of what to do first ends on the page that has the title."""
+    # A4, and what its margins leave of it.
+    page = visitor(viewport={"width": 794, "height": 1123}).new_page()
+    page.goto(f"{DESK}/audit")
+    page.emulate_media(media="print")
+    page.evaluate("document.querySelector('main').style.width = '680px'")
+    ends_at = page.locator(".ideas").evaluate("(list) => list.getBoundingClientRect().bottom")
+    assert ends_at <= 1001
 
 
 def test_a_week_opens_its_counts_for_the_keyboard(visitor: NewContext) -> None:

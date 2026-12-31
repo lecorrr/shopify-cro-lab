@@ -270,6 +270,16 @@ details .n:last-child { padding-right: 0; }
 .terms dt { font-weight: 600; }
 .terms dd { color: var(--soft); }
 
+/* The audit: a list in the order of work. */
+.ideas thead th { padding-right: 1rem; }
+.ideas tbody :is(th, td) { height: auto; padding: 0.7rem 1rem 0.7rem 0; vertical-align: top; }
+.ideas tr > :last-child { padding-right: 0; }
+.ideas .rank { width: 1.9rem; color: var(--soft); }
+.ideas .how { white-space: nowrap; }
+.ideas .figure { width: 18%; }
+.ideas .figure svg { height: 1.5rem; }
+.ideas .group :is(th, td) { padding-top: 1.75rem; font-size: 0.875rem; color: var(--soft); }
+
 footer { margin-top: 5rem; padding-top: 1rem; border-top: 1px solid var(--grid); font-size: 0.875rem; color: var(--soft); }
 
 .live h1 { font-size: 2rem; font-weight: 600; max-width: none; }
@@ -279,6 +289,9 @@ code { font: 0.875em ui-monospace, 'SFMono-Regular', Consolas, monospace; }
 
 @media (max-width: 47.99rem) {
   .places li { gap: 0 1rem; }
+  .ideas :is(.how, .figure, .sure, .days) { display: none; }
+  .ideas .gain { text-align: right; padding-right: 0; }
+  .ideas .n { padding-right: 0; }
 
   /* One block for each step: its bar, and under it how phones and computers went on. */
   .funnel tr { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) 3.25rem; }
@@ -337,4 +350,9 @@ code { font: 0.875em ui-monospace, 'SFMono-Regular', Consolas, monospace; }
   section,
   tr,
   .terms div { break-inside: avoid; }
+  /* The list of what to do first has to end on the page with the title. */
+  .lead,
+  .about p { max-width: none; }
+  .ideas tbody :is(th, td) { padding-block: 0.45rem; }
+  .ideas .figure { width: 12%; }
 }

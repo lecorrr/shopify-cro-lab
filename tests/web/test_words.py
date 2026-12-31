@@ -19,6 +19,14 @@ def test_numbers_are_written_as_people_write_them() -> None:
     assert words.euros(Decimal("68.662"), 2) == "€68.66"
 
 
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [(0.4, "0"), (7.6, "8"), (79.4, "79"), (102.8, "100"), (145, "140"), (9976, "10,000")],
+)
+def test_an_estimate_has_no_more_digits_than_it_deserves(value: float, text: str) -> None:
+    assert words.roughly(value) == text
+
+
 def test_a_difference_has_a_sign_and_a_real_minus() -> None:
     assert words.points(0.000377) == "+0.04"
     assert words.points(-0.00167) == "−0.17"

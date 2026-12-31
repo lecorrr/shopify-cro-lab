@@ -13,6 +13,7 @@ import uvicorn
 from pydantic import ValidationError
 from pydantic_settings import BaseSettings
 
+from crolab.audit_folder import AuditError
 from crolab.config import Desk, Owner, ShopifyAccess
 from crolab.db.schema import migrate as migrate_schema
 from crolab.refresh import refresh as refresh_desk
@@ -44,7 +45,11 @@ def migrate() -> None:
 @app.command()
 def serve(host: str = "127.0.0.1", port: int = 8941) -> None:
     """The collector and the pages."""
-    uvicorn.run(create_app(_read(Desk)), host=host, port=port, access_log=False)
+    try:
+        desk = create_app(_read(Desk))
+    except AuditError as error:
+        raise _stop(*error.wrong) from None
+    uvicorn.run(desk, host=host, port=port, access_log=False)
 
 
 @app.command()
