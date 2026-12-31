@@ -23,7 +23,7 @@ from lab.shoppers.crowd import Visit, Visitor
 from lab.shoppers.delivery import deliver
 from lab.shoppers.footsteps import Footstep, Told, Walk
 from lab.shoppers.history import Person, everybody
-from lab.shoppers.truth import Kind, count
+from lab.shoppers.truth import Kind, Way, count
 from lab.shoppers.world import Reached, Tags
 from tests.conftest import Database
 from tests.shopify.orders import credentials
@@ -101,6 +101,19 @@ def test_an_order_that_was_cancelled_is_no_money() -> None:
     assert truth.goods + sum(truth.money.values()) == Decimal(0)
 
 
+def test_a_way_has_the_print_that_was_opened_first_and_the_goods_of_its_checkout() -> None:
+    opened = [
+        (minute, Told("product_viewed", Reached.PRODUCT, {"product": product}))
+        for minute, product in enumerate(["8110", "8101"])
+    ]
+    (way,) = count([person(*opened, (2, CART), (3, PAID))], MONDAY, SUNDAY).ways
+    assert way == Way("phone", 8110, Decimal("24.95"), "NL", 7)
+    (way,) = count([person(*opened, (2, CART))], MONDAY, SUNDAY).ways
+    assert way == Way("phone", 8110, None, None, 3)
+    (way,) = count([person((0, CART))], MONDAY, SUNDAY).ways
+    assert way == Way("phone", None, None, None, 3)
+
+
 @pytest.fixture
 def quiet_shop(monkeypatch: pytest.MonkeyPatch) -> None:
     """A fiftieth of the customers, so that a test can wait for them."""
@@ -158,6 +171,7 @@ def test_the_desk_counts_what_really_happened(
         "that ordered",
         "paid in these visits",
         "kinds of visits with the right number and sum",
+        "ways through the shop with the right number",
     }
 
 

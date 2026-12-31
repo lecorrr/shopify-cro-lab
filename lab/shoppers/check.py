@@ -8,11 +8,11 @@ from decimal import Decimal
 
 from psycopg import Connection
 
-from crolab.core.counts import DayOfOrders, VisitCount
+from crolab.core.counts import DayOfOrders, PathCount, VisitCount
 from crolab.core.periods import Period
-from crolab.db.hits import count_visits
+from crolab.db.hits import count_paths, count_visits
 from crolab.db.orders import count_orders
-from lab.shoppers.truth import Kind, Truth
+from lab.shoppers.truth import Kind, Truth, Way
 from lab.shoppers.world import Reached
 
 STEPS = {
@@ -42,6 +42,7 @@ def compare(connection: Connection, period: Period, truth: Truth) -> list[Figure
     return [
         *_orders(count_orders(connection, period), truth),
         *_visits(count_visits(connection, period), truth),
+        _ways(count_paths(connection, period), truth),
     ]
 
 
@@ -72,3 +73,14 @@ def _visits(counts: list[VisitCount], truth: Truth) -> Iterator[Figure]:
     really = {kind: (visits, truth.money[kind]) for kind, visits in truth.visits.items()}
     equal = sum(desk_found.get(kind) == what for kind, what in really.items())
     yield Figure("kinds of visits with the right number and sum", equal, len(really))
+
+
+def _ways(counts: list[PathCount], truth: Truth) -> Figure:
+    desk_found = {
+        Way(each.device, each.first_product, each.goods, each.country, each.furthest_step): (
+            each.visits
+        )
+        for each in counts
+    }
+    equal = sum(desk_found.get(way) == visits for way, visits in truth.ways.items())
+    return Figure("ways through the shop with the right number", equal, len(truth.ways))

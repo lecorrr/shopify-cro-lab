@@ -7,6 +7,7 @@ from collections.abc import Callable, Hashable, Iterable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from typing import Protocol
 
 from crolab.contracts import Device
 from crolab.core.channels import Channel
@@ -14,13 +15,40 @@ from crolab.core.funnel import Funnel, Step
 from crolab.core.rates import Rate
 
 
+class Counted(Protocol):
+    """Visits that got equally far, and have more in common."""
+
+    @property
+    def furthest_step(self) -> Step: ...
+    @property
+    def visits(self) -> int: ...
+    @property
+    def revenue(self) -> Decimal: ...
+
+
 @dataclass(frozen=True, slots=True)
 class VisitCount:
-    """Visits that have all of this in common."""
+    """By when they came, and how."""
 
     day: date
     device: Device
     channel: Channel
+    country: str | None
+    furthest_step: Step
+    visits: int
+    revenue: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class PathCount:
+    """By what they met on their way through the shop."""
+
+    device: Device
+    # None if they opened none. Some come back to a full cart, and get far without it.
+    first_product: int | None
+    # What was in their checkout. None if they never got there.
+    goods: Decimal | None
+    # None before they give an address.
     country: str | None
     furthest_step: Step
     visits: int
@@ -56,7 +84,7 @@ class Sales:
         return self.subtotal / self.orders if self.orders else None
 
 
-def funnel_of(counts: Iterable[VisitCount]) -> Funnel:
+def funnel_of(counts: Iterable[Counted]) -> Funnel:
     ended_at = dict.fromkeys(Step, 0)
     revenue = Decimal(0)
     for count in counts:
@@ -65,11 +93,11 @@ def funnel_of(counts: Iterable[VisitCount]) -> Funnel:
     return Funnel(tuple(ended_at.values()), revenue)
 
 
-def funnels_by[Key: Hashable](
-    counts: Iterable[VisitCount], key: Callable[[VisitCount], Key]
+def funnels_by[Some: Counted, Key: Hashable](
+    counts: Iterable[Some], key: Callable[[Some], Key]
 ) -> dict[Key, Funnel]:
     """The one with the most visits first."""
-    groups: defaultdict[Key, list[VisitCount]] = defaultdict(list)
+    groups: defaultdict[Key, list[Some]] = defaultdict(list)
     for count in counts:
         groups[key(count)].append(count)
     funnels = [(name, funnel_of(group)) for name, group in groups.items()]

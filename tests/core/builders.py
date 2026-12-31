@@ -9,7 +9,7 @@ from typing import Any
 from crolab.contracts import Device
 from crolab.core.baseline import Baseline, build_baseline
 from crolab.core.channels import Channel
-from crolab.core.counts import DayOfOrders, VisitCount
+from crolab.core.counts import DayOfOrders, PathCount, VisitCount
 from crolab.core.funnel import Step
 from crolab.core.periods import Period
 from crolab.facts import Facts, Page
@@ -27,6 +27,17 @@ def visits(number: int, step: Step = Step.VISIT, *, week: int = 1, **changes: An
         "revenue": Decimal(0),
     }
     return VisitCount(furthest_step=step, visits=number, **usual | changes)
+
+
+def paths(number: int, step: Step = Step.VISIT, **changes: Any) -> PathCount:
+    usual: dict[str, Any] = {
+        "device": Device.PHONE,
+        "first_product": None,
+        "goods": None,
+        "country": None,
+        "revenue": Decimal(0),
+    }
+    return PathCount(furthest_step=step, visits=number, **usual | changes)
 
 
 def orders(number: int, *, week: int, seen: int = 0) -> DayOfOrders:

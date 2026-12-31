@@ -6,17 +6,25 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+import psycopg
 import pytest
 from psycopg import Connection
 
 from crolab.contracts import Device, Hit, HitName
 from crolab.core.channels import Channel
-from crolab.core.counts import VisitCount
+from crolab.core.counts import PathCount, VisitCount
 from crolab.core.funnel import Step
 from crolab.core.periods import Period
-from crolab.db.hits import count_visits, latest_hits, rebuild_visits, save_hits
+from crolab.db.hits import (
+    count_paths,
+    count_visits,
+    latest_hits,
+    rebuild_visits,
+    save_hits,
+)
 from crolab.db.orders import save_orders
 from tests.builders import CHECKOUT, NOON, hit, order
+from tests.conftest import Database
 
 pytestmark = pytest.mark.integration
 
@@ -139,10 +147,17 @@ def test_an_order_page_opened_again_days_later_is_not_a_second_order(
     ]
 
 
-def test_a_flood_with_one_token_holds_nobody_up(connection: Connection) -> None:
-    connection.execute("SET statement_timeout = '5s'")
+def test_a_flood_with_one_token_holds_nobody_up(database: Database, connection: Connection) -> None:
     flood = [completed(minutes=-seconds / 60) for seconds in range(20_000)]
-    assert visits(connection, flood) == [BOUGHT]
+    others = [order(order_id=number, checkout=f"other-{number}") for number in range(20_000)]
+    with psycopg.connect(database.tests) as sender, psycopg.connect(database.owner) as owner:
+        save_hits(sender, flood)
+        save_orders(sender, others)
+        # PostgreSQL does this by itself now and then. Here it finds many pages, and no row yet.
+        owner.execute("ANALYZE hits, orders")
+    connection.execute("SET statement_timeout = '5s'")
+    rebuild_visits(connection)
+    assert count_visits(connection, WEEK) == [BOUGHT]
 
 
 @pytest.mark.parametrize("nothing", [{"is_test": True}, {"cancelled_at": NOON}])
@@ -154,8 +169,48 @@ def test_test_orders_and_cancelled_ones_bring_nothing(
     assert row == BOUGHT
 
 
+def test_a_checkout_may_end_in_two_orders(connection: Connection) -> None:
+    save_orders(connection, [order(subtotal=Decimal(30)), order(order_id=2, subtotal=Decimal(5))])
+    (row,) = visits(connection, [hit(), completed()])
+    assert row == replace(BOUGHT, revenue=Decimal(35))
+
+
 def test_visits_of_other_weeks_are_not_counted(connection: Connection) -> None:
     assert visits(connection, [hit(at=WEEK.start - timedelta(days=1)), hit(at=WEEK.end)]) == []
+
+
+def test_a_visit_knows_the_product_it_opened_first_and_the_price_of_its_goods(
+    connection: Connection,
+) -> None:
+    save_orders(connection, [order(subtotal=Decimal("99.90"))])
+    save_hits(
+        connection,
+        [
+            hit(HitName.PRODUCT_VIEWED, minutes=2, product="8102", amount=24.95),
+            hit(HitName.PRODUCT_VIEWED, minutes=1, product="8101", amount=39.95),
+            hit(HitName.PRODUCT_ADDED_TO_CART, product="8103", amount=59.95),
+            hit(HitName.CHECKOUT_STARTED, minutes=3, checkout=CHECKOUT, amount=59.95),
+            completed(minutes=4, amount=99.90, country="NL"),
+            completed(minutes=5, country="NL"),
+        ],
+    )
+    rebuild_visits(connection)
+    goods, revenue = Decimal("99.90"), Decimal("99.90")
+    assert count_paths(connection, WEEK) == [
+        PathCount(Device.PHONE, 8101, goods, "NL", Step.ORDER, 1, revenue)
+    ]
+
+
+def test_visits_that_met_the_same_are_counted_together(connection: Connection) -> None:
+    looked = [hit(HitName.PRODUCT_VIEWED, product="8101", visitor=f"visitor-{n}") for n in range(3)]
+    later = [hit(at=WEEK.end + timedelta(minutes=n), visitor="visitor-0") for n in range(2)]
+    save_hits(connection, [*looked, *later, hit(visitor="visitor-9")])
+    rebuild_visits(connection)
+    paths = count_paths(connection, WEEK)
+    assert sorted((path.first_product or 0, path.furthest_step, path.visits) for path in paths) == [
+        (0, Step.VISIT, 1),
+        (8101, Step.PRODUCT, 3),
+    ]
 
 
 def test_the_latest_hits_come_first(connection: Connection) -> None:

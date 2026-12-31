@@ -31,10 +31,22 @@ class Kind:
     reached: int
 
 
+@dataclass(frozen=True, slots=True)
+class Way:
+    """Visits that met the same in the shop."""
+
+    device: str
+    first_product: int | None
+    goods: Decimal | None
+    country: str | None
+    reached: int
+
+
 @dataclass(slots=True)
 class Truth:
     # What the desk has to find.
     visits: Counter[Kind] = field(default_factory=Counter)
+    ways: Counter[Way] = field(default_factory=Counter)
     money: defaultdict[Kind, Decimal] = field(default_factory=lambda: defaultdict(Decimal))
     orders: int = 0
     seen_orders: int = 0
@@ -100,10 +112,23 @@ def _count_visit(truth: Truth, person: Person, visit: list[_Step]) -> None:
         reached=max(step.footstep.told.reached for step in visit),
     )
     truth.visits[kind] += 1
+    truth.ways[_way(person, visit, kind)] += 1
     for step in visit:
         order = step.walk.order
         if step.footstep.told.reached is Reached.ORDER and order and not order.cancelled_at:
             truth.money[kind] += Decimal(order.subtotal)
+
+
+def _way(person: Person, visit: list[_Step], kind: Kind) -> Way:
+    opened = [step for step in visit if step.footstep.told.name == "product_viewed"]
+    checkouts = [step.walk for step in visit if step.footstep.told.reached >= Reached.CHECKOUT]
+    return Way(
+        device=person.visitor.device,
+        first_product=int(opened[0].footstep.told.details["product"]) if opened else None,
+        goods=checkouts[-1].visit.basket.goods if checkouts else None,
+        country=kind.country,
+        reached=kind.reached,
+    )
 
 
 def _count_order(truth: Truth, person: Person, walk: Walk, first_day: date, last_day: date) -> None:

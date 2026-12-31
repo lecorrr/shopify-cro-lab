@@ -13,7 +13,7 @@ from psycopg.types.json import Jsonb
 
 from crolab.contracts import Device, Hit
 from crolab.core.channels import Arrival, Channel, channel_of
-from crolab.core.counts import VisitCount
+from crolab.core.counts import PathCount, VisitCount
 from crolab.core.funnel import Step, step_reached
 from crolab.core.periods import Period
 
@@ -90,6 +90,31 @@ def _visit_count(  # noqa: PLR0913, PLR0917 - a row of the query above
     revenue: Decimal,
 ) -> VisitCount:
     return VisitCount(day, Device(device), Channel(channel), country, Step(step), visits, revenue)
+
+
+def count_paths(connection: Connection, period: Period) -> list[PathCount]:
+    with connection.cursor(row_factory=args_row(_path_count)) as cursor:
+        return cursor.execute(
+            """
+            SELECT device, first_product, goods, country, furthest_step, count(*), sum(revenue)
+            FROM visits
+            WHERE began_at >= %s AND began_at < %s
+            GROUP BY 1, 2, 3, 4, 5
+            """,
+            (period.start, period.end),
+        ).fetchall()
+
+
+def _path_count(  # noqa: PLR0913, PLR0917 - a row of the query above
+    device: str,
+    first_product: int | None,
+    goods: Decimal | None,
+    country: str | None,
+    step: int,
+    visits: int,
+    revenue: Decimal,
+) -> PathCount:
+    return PathCount(Device(device), first_product, goods, country, Step(step), visits, revenue)
 
 
 @dataclass(frozen=True, slots=True)
