@@ -86,6 +86,11 @@ def button_is_in_sight(facts: Facts) -> Seen:
     return _ends_within(SCREENS_TO_BUY, facts.button_to_buy)
 
 
+def is_low_on_phones_only(facts: Facts) -> bool:
+    """The button to buy, so that computers can show how it would be otherwise."""
+    return facts.button_to_buy.computer <= SCREENS_TO_BUY < facts.button_to_buy.phone
+
+
 def checkout_is_in_sight(facts: Facts) -> Seen:
     return _ends_within(2, facts.button_to_checkout)
 
