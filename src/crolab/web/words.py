@@ -6,6 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from crolab.contracts import Device
+from crolab.core.countries import country_name
 from crolab.core.funnel import Step
 from crolab.core.periods import Period
 from crolab.core.rates import Rate
@@ -31,36 +32,10 @@ DOING = {
     Step.PAYMENT: "starting to pay",
     Step.ORDER: "getting the payment through",
 }
-_COUNTRIES = {
-    "AT": "Austria",
-    "BE": "Belgium",
-    "CH": "Switzerland",
-    "CZ": "Czechia",
-    "DE": "Germany",
-    "DK": "Denmark",
-    "ES": "Spain",
-    "FI": "Finland",
-    "FR": "France",
-    "GB": "United Kingdom",
-    "IE": "Ireland",
-    "IT": "Italy",
-    "LU": "Luxembourg",
-    "NL": "Netherlands",
-    "NO": "Norway",
-    "PL": "Poland",
-    "PT": "Portugal",
-    "SE": "Sweden",
-    "UA": "Ukraine",
-    "US": "United States",
-}
-
-
-def country(code: str) -> str:
-    return _COUNTRIES.get(code, code)
 
 
 def group(name: Device | str) -> str:
-    return "Phones" if name is Device.PHONE else country(name)
+    return "Phones" if name is Device.PHONE else country_name(name)
 
 
 def number(value: int) -> str:
@@ -112,7 +87,7 @@ def span(period: Period) -> str:
 
 
 FILTERS = {
-    "country": country,
+    "country": country_name,
     "group": group,
     "number": number,
     "percent": percent,
