@@ -62,7 +62,7 @@ def _cut_after(most: int) -> BeforeValidator:
     """Not refused, because a visit that loses its first hit looks as if it came from nowhere."""
 
     def cut(text: object) -> object:
-        return re.sub(r"[\x00-\x1f\x7f]", " ", text)[:most] if isinstance(text, str) else text
+        return re.sub(r"[\x00-\x1f\x7f-\x9f]", " ", text)[:most] if isinstance(text, str) else text
 
     return BeforeValidator(cut)
 
@@ -72,6 +72,8 @@ Token = Annotated[str, StringConstraints(pattern=r"^[!-~]{1,255}$")]
 # As many digits as always fit into a bigint.
 ShopifyId = Annotated[str, StringConstraints(pattern=r"^[0-9]{1,18}$")]
 Tag = Annotated[str, _cut_after(100), StringConstraints(strip_whitespace=True)]
+# What a shop has written: a name, a link, a button.
+Text = Annotated[str, _cut_after(500), StringConstraints(strip_whitespace=True)]
 
 
 class Hit(BaseModel):

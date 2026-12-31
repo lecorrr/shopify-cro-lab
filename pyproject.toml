@@ -127,7 +127,7 @@ include_external_packages = true
 [[tool.importlinter.contracts]]
 name = "The core has no files, network, database or web in it"
 type = "forbidden"
-source_modules = ["crolab.core", "crolab.contracts"]
+source_modules = ["crolab.core", "crolab.contracts", "crolab.facts"]
 forbidden_modules = [
     "alembic", "fastapi", "httpx2", "jinja2", "psycopg", "sqlalchemy", "starlette", "typer",
     "asyncio", "http", "io", "os", "pathlib", "shutil", "socket", "sqlite3", "subprocess", "urllib",

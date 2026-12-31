@@ -1,4 +1,4 @@
-"""Counts for a baseline of four weeks, without a database."""
+"""Counts of four weeks, and what a walk through a shop has found."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from crolab.core.channels import Channel
 from crolab.core.counts import DayOfOrders, VisitCount
 from crolab.core.funnel import Step
 from crolab.core.periods import Period
+from crolab.facts import Facts, Page
 
 MONDAY = date(2026, 9, 7)
 FOUR_WEEKS = Period(MONDAY, 4)
@@ -35,3 +36,69 @@ def orders(number: int, *, week: int, seen: int = 0) -> DayOfOrders:
 
 def build(*counts: VisitCount, days: tuple[DayOfOrders, ...] = ()) -> Baseline:
     return build_baseline(FOUR_WEEKS, list(counts), list(days))
+
+
+def facts(**changes: Any) -> Facts:
+    """Of a shop that breaks no rule."""
+    usual: dict[str, Any] = {
+        "shop": "https://shop.example",
+        "walked_on": MONDAY,
+        "loading": [{"page": Page.HOME, "largest_after": 2.5, "shift": 0}],
+        "pictures": [
+            {
+                "page": Page.PRODUCT,
+                "device": Device.PHONE,
+                "megabytes": 0.4,
+                "sent_width": 1200,
+                "shown_width": 600,
+            }
+        ],
+        "way_to_products": {"phone": 1, "computer": 0.6},
+        "price": {"phone": 1, "computer": 0.4},
+        "button_to_buy": {"phone": 2, "computer": 0.7},
+        "button_to_checkout": {"phone": 1.3, "computer": 2},
+        "barriers": [],
+        "cards": {"shown": 12, "with_picture": 12, "with_name": 12, "with_price": 12},
+        "products": [product()],
+        "cookie_question": {
+            "agree": {"says": "Yes", "look": "black"},
+            "refuse": {"says": "No", "look": "black"},
+        },
+        "pop_ups": [],
+        "asks_for_a_code": False,
+        "links": [
+            {"says": "Contact", "path": "/pages/contact"},
+            {"says": "Your data", "path": "/policies/privacy-policy"},
+            {"says": "Terms of service", "path": "/policies/terms"},
+            {"says": "Returns", "path": "/pages/returns"},
+            {"says": "Withdraw from contract here", "path": "/pages/withdraw"},
+        ],
+        "checkout": checkout(),
+    }
+    return Facts.model_validate(usual | changes)
+
+
+def product(**changes: Any) -> dict[str, Any]:
+    usual = {
+        "id": "8101",
+        "title": "Low Tide",
+        "pictures": 3,
+        "variants_in_stock": 9,
+        "opens_in_stock": True,
+    }
+    return usual | changes
+
+
+def checkout(**changes: Any) -> dict[str, Any]:
+    """The delivery costs €5.95, and the cart says so already."""
+    usual = {
+        "goods": "29.00",
+        "total": "34.95",
+        "stops": [
+            {"page": Page.PRODUCT, "amounts": ["29.00"]},
+            {"page": Page.CART, "amounts": ["29.00", "5.95"]},
+            {"page": Page.PAYMENT, "amounts": ["29.00", "5.95", "34.95"]},
+        ],
+        "ways_to_pay": {"NL": ["card", "iDEAL"], "FR": ["card"]},
+    }
+    return usual | changes
