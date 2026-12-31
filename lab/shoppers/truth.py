@@ -15,6 +15,7 @@ from operator import attrgetter
 
 from lab.shoppers.footsteps import Footstep, Walk
 from lab.shoppers.history import Person
+from lab.shoppers.mending import Newcomer
 from lab.shoppers.world import Reached
 
 HALF_AN_HOUR = timedelta(minutes=30)
@@ -52,9 +53,10 @@ class Truth:
     seen_orders: int = 0
     goods: Decimal = Decimal(0)
     delivery: Decimal = Decimal(0)
-    # What no shop can know: the same with everybody who was not counted.
+    # What no shop can know: the same with everybody who was not counted, and who they are.
     everybody: int = 0
     everybody_who_bought: int = 0
+    newcomers: Counter[Newcomer] = field(default_factory=Counter)
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +68,9 @@ class _Step:
 def count(people: Iterable[Person], first_day: date, last_day: date) -> Truth:
     truth = Truth()
     for person in people:
+        first_visit = person.walks[0].visit
+        if first_day <= _day(first_visit.at) <= last_day:
+            truth.newcomers[Newcomer.of(first_visit)] += 1
         for walk in person.walks:
             _count_order(truth, person, walk, first_day, last_day)
         for visit in _visits(person):
