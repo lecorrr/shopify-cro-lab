@@ -5,10 +5,10 @@ from typing import Any
 import pytest
 
 from crolab.contracts import Device
-from crolab.core.baseline import Lag, find_lags
 from crolab.core.channels import Channel
 from crolab.core.counts import Sales, funnels_by
 from crolab.core.funnel import NOBODY, Funnel, Step
+from crolab.core.lags import Lag
 from crolab.core.periods import Period
 from crolab.core.rates import Rate
 from tests.core.builders import build, orders, visits
@@ -50,16 +50,6 @@ def test_groups_come_with_the_largest_first() -> None:
 def test_a_country_that_nobody_knows_yet_is_not_a_country() -> None:
     baseline = build(visits(90), visits(10, Step.DETAILS, country="NL"))
     assert baseline.countries == {"NL": Funnel((0, 0, 0, 0, 10, 0, 0, 0))}
-
-
-def test_only_a_difference_beyond_chance_is_a_lag() -> None:
-    computer = Funnel((400, 400, 200, 0, 0, 0, 0, 0))
-    phone = Funnel((400, 500, 100, 0, 0, 0, 0, 0))
-    slightly_worse = Funnel((40, 41, 19, 0, 0, 0, 0, 0))
-    steps = [Step.PRODUCT, Step.CART]
-    assert find_lags(phone, computer, steps) == [Lag(Step.CART, Rate(100, 600), Rate(200, 600))]
-    assert find_lags(slightly_worse, computer, steps) == []
-    assert find_lags(computer, phone, steps) == []
 
 
 def test_phones_are_held_against_computers_and_not_against_tablets() -> None:
