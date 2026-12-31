@@ -81,6 +81,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Form"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S608", "PLR0913", "FBT"]
 "src/crolab/cli.py" = ["T20", "FBT", "PLR0913"]
+"walk/__main__.py" = ["PLR0913"]
 # What is invented has to be the same every time, not hard to guess.
 "lab/**" = ["S311"]
 "tests/shoppers/**" = ["S311"]

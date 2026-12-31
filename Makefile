@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help env demo drill up shoppers refresh truth report down destroy \
+.PHONY: help env demo drill up shoppers refresh truth report walk down destroy \
 	install check lint types test test-database pixel theme browser docs format mutate audit schema
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages ahead
@@ -15,6 +15,7 @@ help:
 	@echo "                 and hold the result against what really happened"
 	@echo "  drill          the same, but killed twice in the middle: is anything lost, or counted twice? (after demo)"
 	@echo "  report         write the baseline into out/hangwell-baseline.html, as the client gets it"
+	@echo "  walk           go through the shop in a browser again, and write down what the audit is about"
 	@echo "  refresh        read new orders, and put new hits together to visits"
 	@echo "  down           stop everything and keep the data"
 	@echo "  up             start it again"
@@ -68,6 +69,14 @@ report: .env
 	@mv out/.report out/hangwell-baseline.html
 	@echo "wrote out/hangwell-baseline.html"
 
+# The stand-in shows the code to sign in with on its page, where a real shop sends it. And it is
+# ours, so it does not matter whether the browser finds a sandbox.
+walk: node_modules
+	@test -n "$$CHROMIUM" || uv run playwright install chromium
+	uv run python -m walk "$(SHOP)" audit \
+		--axe node_modules/axe-core/axe.min.js --email audit@example.com --code-at ".note strong" \
+		--no-sandbox
+
 down:
 	docker compose down
 
@@ -110,7 +119,7 @@ theme: node_modules
 	node scripts/check-theme.js
 
 # With CHROMIUM=/usr/bin/chromium it takes that browser instead of downloading one.
-browser:
+browser: node_modules
 	@test -n "$$CHROMIUM" || uv run playwright install chromium
 	SHOP_URL=$(SHOP) DESK_URL=$(DESK) uv run pytest -m browser tests/browser
 

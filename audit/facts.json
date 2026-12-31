@@ -1,0 +1,362 @@
+{
+  "shop": "http://localhost:8940",
+  "walked_on": "2026-12-31",
+  "loading": [
+    {
+      "page": "home",
+      "largest_after": 0.9,
+      "shift": 0.0
+    },
+    {
+      "page": "collection",
+      "largest_after": null,
+      "shift": 0.0
+    },
+    {
+      "page": "product",
+      "largest_after": 9.9,
+      "shift": 0.0
+    }
+  ],
+  "pictures": [
+    {
+      "page": "home",
+      "device": "phone",
+      "megabytes": 15.3,
+      "sent_width": 3000,
+      "shown_width": 129
+    },
+    {
+      "page": "collection",
+      "device": "phone",
+      "megabytes": 23.2,
+      "sent_width": 3000,
+      "shown_width": 270
+    },
+    {
+      "page": "product",
+      "device": "phone",
+      "megabytes": 9.2,
+      "sent_width": 3000,
+      "shown_width": 270
+    },
+    {
+      "page": "cart",
+      "device": "phone",
+      "megabytes": 1.9,
+      "sent_width": 3000,
+      "shown_width": 118
+    },
+    {
+      "page": "home",
+      "device": "computer",
+      "megabytes": 15.3,
+      "sent_width": 3000,
+      "shown_width": 84
+    },
+    {
+      "page": "collection",
+      "device": "computer",
+      "megabytes": 23.2,
+      "sent_width": 3000,
+      "shown_width": 157
+    },
+    {
+      "page": "product",
+      "device": "computer",
+      "megabytes": 9.2,
+      "sent_width": 3000,
+      "shown_width": 157
+    },
+    {
+      "page": "cart",
+      "device": "computer",
+      "megabytes": 1.9,
+      "sent_width": 3000,
+      "shown_width": 58
+    }
+  ],
+  "way_to_products": {
+    "phone": 0.1,
+    "computer": 0.1
+  },
+  "price": {
+    "phone": 0.8,
+    "computer": 0.3
+  },
+  "button_to_buy": {
+    "phone": 2.3,
+    "computer": 0.8
+  },
+  "button_to_checkout": {
+    "phone": 1.0,
+    "computer": 0.8
+  },
+  "barriers": [],
+  "cards": {
+    "shown": 12,
+    "with_picture": 12,
+    "with_name": 12,
+    "with_price": 12
+  },
+  "products": [
+    {
+      "id": "8101",
+      "title": "Low Tide",
+      "pictures": 1,
+      "variants_in_stock": 8,
+      "opens_in_stock": false
+    },
+    {
+      "id": "8102",
+      "title": "Spring Tide",
+      "pictures": 1,
+      "variants_in_stock": 9,
+      "opens_in_stock": true
+    },
+    {
+      "id": "8103",
+      "title": "Ridge Line",
+      "pictures": 1,
+      "variants_in_stock": 8,
+      "opens_in_stock": false
+    },
+    {
+      "id": "8104",
+      "title": "Far Side",
+      "pictures": 1,
+      "variants_in_stock": 9,
+      "opens_in_stock": true
+    },
+    {
+      "id": "8105",
+      "title": "Contour No. 4",
+      "pictures": 1,
+      "variants_in_stock": 9,
+      "opens_in_stock": true
+    },
+    {
+      "id": "8106",
+      "title": "Contour No. 9",
+      "pictures": 1,
+      "variants_in_stock": 9,
+      "opens_in_stock": true
+    },
+    {
+      "id": "8107",
+      "title": "Two Arches",
+      "pictures": 1,
+      "variants_in_stock": 9,
+      "opens_in_stock": true
+    },
+    {
+      "id": "8108",
+      "title": "Corner Shop",
+      "pictures": 1,
+      "variants_in_stock": 9,
+      "opens_in_stock": true
+    },
+    {
+      "id": "8109",
+      "title": "Slow Orbit",
+      "pictures": 1,
+      "variants_in_stock": 9,
+      "opens_in_stock": true
+    },
+    {
+      "id": "8110",
+      "title": "Eclipse",
+      "pictures": 1,
+      "variants_in_stock": 9,
+      "opens_in_stock": true
+    },
+    {
+      "id": "8111",
+      "title": "Single Stem",
+      "pictures": 1,
+      "variants_in_stock": 9,
+      "opens_in_stock": true
+    },
+    {
+      "id": "8112",
+      "title": "Long Grass",
+      "pictures": 1,
+      "variants_in_stock": 9,
+      "opens_in_stock": true
+    }
+  ],
+  "cookie_question": {
+    "agree": {
+      "says": "Yes, count me",
+      "look": "rgb(31, 29, 26), rgba(0, 0, 0, 0), 1px solid rgb(31, 29, 26), 600 17px / 26.35px \"Instrument Sans\", system-ui, sans-serif"
+    },
+    "refuse": {
+      "says": "No",
+      "look": "rgb(31, 29, 26), rgba(0, 0, 0, 0), 1px solid rgb(31, 29, 26), 600 17px / 26.35px \"Instrument Sans\", system-ui, sans-serif"
+    }
+  },
+  "pop_ups": [
+    {
+      "device": "phone",
+      "after": 8.3,
+      "covers": 0.45
+    },
+    {
+      "device": "computer",
+      "after": 8.3,
+      "covers": 0.17
+    }
+  ],
+  "asks_for_a_code": true,
+  "links": [
+    {
+      "says": "Skip to the prints",
+      "path": "/"
+    },
+    {
+      "says": "Hangwell",
+      "path": "/"
+    },
+    {
+      "says": "All prints",
+      "path": "/collections/all"
+    },
+    {
+      "says": "Landscapes",
+      "path": "/collections/landscapes"
+    },
+    {
+      "says": "Shapes",
+      "path": "/collections/shapes"
+    },
+    {
+      "says": "Plants",
+      "path": "/collections/plants"
+    },
+    {
+      "says": "Cart",
+      "path": "/cart"
+    },
+    {
+      "says": "See all prints",
+      "path": "/collections/all"
+    },
+    {
+      "says": "",
+      "path": "/products/ridge-line"
+    },
+    {
+      "says": "",
+      "path": "/products/eclipse"
+    },
+    {
+      "says": "",
+      "path": "/products/single-stem"
+    },
+    {
+      "says": "",
+      "path": "/products/low-tide"
+    },
+    {
+      "says": "",
+      "path": "/products/corner-shop"
+    },
+    {
+      "says": "All twelve prints",
+      "path": "/collections/best-sellers"
+    },
+    {
+      "says": "Low Tide from €24.95",
+      "path": "/products/low-tide"
+    },
+    {
+      "says": "Ridge Line from €24.95",
+      "path": "/products/ridge-line"
+    },
+    {
+      "says": "Two Arches from €24.95",
+      "path": "/products/two-arches"
+    },
+    {
+      "says": "Single Stem from €24.95",
+      "path": "/products/single-stem"
+    },
+    {
+      "says": "Delivery and returns",
+      "path": "/pages/delivery"
+    },
+    {
+      "says": "About Hangwell",
+      "path": "/pages/about"
+    }
+  ],
+  "checkout": {
+    "goods": "24.95",
+    "total": "30.90",
+    "stops": [
+      {
+        "page": "product",
+        "amounts": [
+          "24.95"
+        ]
+      },
+      {
+        "page": "cart",
+        "amounts": [
+          "24.95"
+        ]
+      },
+      {
+        "page": "sign-in",
+        "amounts": [
+          "24.95",
+          "4.33"
+        ]
+      },
+      {
+        "page": "address",
+        "amounts": [
+          "24.95",
+          "4.33"
+        ]
+      },
+      {
+        "page": "delivery",
+        "amounts": [
+          "5.95",
+          "24.95",
+          "4.33"
+        ]
+      },
+      {
+        "page": "payment",
+        "amounts": [
+          "30.90",
+          "24.95",
+          "5.95",
+          "5.36"
+        ]
+      }
+    ],
+    "ways_to_pay": {
+      "NL": [
+        "card"
+      ],
+      "DE": [
+        "card"
+      ],
+      "BE": [
+        "card"
+      ],
+      "FR": [
+        "card"
+      ],
+      "AT": [
+        "card"
+      ],
+      "IE": [
+        "card"
+      ]
+    }
+  }
+}
