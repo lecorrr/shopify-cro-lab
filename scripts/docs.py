@@ -1,8 +1,9 @@
-"""Takes the pictures of the README, and prints the baseline as the client gets it."""
+"""Takes the pictures of the README, and prints the reports as the client gets them."""
 
 from __future__ import annotations
 
 import os
+from itertools import product
 from pathlib import Path
 
 from playwright.sync_api import Browser, Page, Playwright, sync_playwright
@@ -11,6 +12,8 @@ ROOT = Path(__file__).parents[1]
 PICTURES = ROOT / "docs" / "pictures"
 SHOP = os.environ.get("SHOP_URL", "http://localhost:8940")
 DESK = os.environ.get("DESK_URL", "http://localhost:8941")
+# Each with its address on the desk, and with the last thing that its picture shows.
+REPORTS = {"baseline": ("/", ".places"), "audit": ("/audit", ".ideas")}
 
 
 def open_page(browser: Browser, address: str, **device: object) -> Page:
@@ -24,11 +27,11 @@ def open_page(browser: Browser, address: str, **device: object) -> Page:
 
 def take_pictures(playwright: Playwright, browser: Browser) -> None:
     wide = {"width": 1200, "height": 760}
-    for scheme in ("light", "dark"):
-        page = open_page(browser, DESK, viewport=wide, color_scheme=scheme)
-        end = page.locator(".places").evaluate("(list) => list.getBoundingClientRect().bottom")
+    for scheme, (name, (path, last)) in product(("light", "dark"), REPORTS.items()):
+        page = open_page(browser, DESK + path, viewport=wide, color_scheme=scheme)
+        end = page.locator(last).evaluate("(list) => list.getBoundingClientRect().bottom")
         page.screenshot(
-            path=PICTURES / f"baseline-{scheme}.png",
+            path=PICTURES / f"{name}-{scheme}.png",
             full_page=True,
             clip={"x": 0, "y": 0, "width": wide["width"], "height": end + 32},
         )
@@ -39,9 +42,12 @@ def take_pictures(playwright: Playwright, browser: Browser) -> None:
     page.screenshot(path=PICTURES / "phone.jpg", quality=80)
 
 
-def print_report(browser: Browser) -> None:
-    page = open_page(browser, (ROOT / "out" / "hangwell-baseline.html").as_uri())
-    page.pdf(path=ROOT / "docs" / "client" / "baseline.pdf", format="A4", print_background=True)
+def print_reports(browser: Browser) -> None:
+    for name in REPORTS:
+        page = open_page(browser, (ROOT / "out" / f"hangwell-{name}.html").as_uri())
+        printed = ROOT / "docs" / "client" / f"{name}.pdf"
+        # The tags are for those who have it read to them.
+        page.pdf(path=printed, format="A4", print_background=True, tagged=True)
 
 
 def main() -> None:
@@ -49,7 +55,7 @@ def main() -> None:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
         take_pictures(playwright, browser)
-        print_report(browser)
+        print_reports(browser)
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@ help:
 	@echo "  install        install the dependencies from the lock files"
 	@echo "  check          format, lint, import rules, types, tests, coverage, pixel, theme"
 	@echo "  browser        buy a print in a real browser and look for it on the desk (after demo)"
-	@echo "  docs           take the pictures of the README and print the baseline (after demo)"
+	@echo "  docs           take the pictures of the README, and print both reports (after demo)"
 	@echo "  format         format and auto-fix lint findings"
 	@echo "  mutate         break the core on purpose, line by line, and see if a test notices"
 	@echo "  audit          look for known vulnerabilities in the dependencies"
