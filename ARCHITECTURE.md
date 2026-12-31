@@ -9,6 +9,9 @@
 3. A hit or an order is lost or counted twice, whatever is switched off in the middle.
 4. A report lacks something and does not say so.
 5. The desk gets to see what really happened. It is checked against that, and would prove nothing.
+6. The audit claims what nobody has seen. Behind every finding stand a rule with its source, a place in
+   the shop and what was measured there. What could not be looked at is listed too.
+7. The walk through a shop orders something there, or is counted as a visit.
 
 ## How much
 
@@ -106,7 +109,11 @@ from it, and the pipeline fails if the two differ.
 | The desk, the commands and the owner of the tables are three users of the database | Whoever gets in through the collector gets no further than adding hits | Three passwords, and migrations in a container of their own |
 | The stand-in renders the theme itself, with a Liquid library for Python | `shopify theme dev` needs an account, and nobody could try this without one | It knows only what this theme uses, and stops at anything else |
 | What really happened is counted by other code, from the customers and not from their hits | If both agree, one would have to make the mistake of the other | The rules for a visit are written twice |
-| The shop of the invented customers is not mended by hand | Its mistakes are what part 2 has to find | A visitor sees a shop that is worse than it could be |
+| The shop of the invented customers is not mended by hand | Its mistakes are what the audit has to find | A visitor sees a shop that is worse than it could be |
+| An audit is made of three things. A browser writes down what is there, rules say what of it is wrong, and a person writes why that matters and what to do | Each can be wrong by itself, so each is checked by itself: a rule without a browser, and the words against the rules. No text can hide that a rule holds | A new rule often needs a new fact, and that is two places to change |
+| Facts, words and pictures of an audit lie in the repository | Nobody needs a browser to read it, and the next walk shows as a difference what has changed in the shop | A megabyte of pictures. They get old, so the pipeline walks again and compares |
+| What a mistake costs is said as "at most", from the visits that met it, held against those that did not. Where everybody met it, a survey of other shops is borrowed, or nobody knows | Everything else would be a number that somebody made up | Not every finding has a number, and those without one cannot be ranked |
+| The order is worth × confidence ÷ days of work | Whoever disagrees can say with which of the three | The days are the estimate of a person |
 
 ## Left out on purpose
 
@@ -115,6 +122,8 @@ from it, and the pipeline fails if the two differ.
 - **A limit on how much one sender may send.** The same proxy does that.
 - **Deleting hits.** A real shop has to say how long it keeps them. Also part 5.
 - **Several shops on one desk, and several currencies in one shop.** Nobody needs them yet.
+- **Watching people.** Invented customers cannot be filmed or asked, so the audit has no recordings, no
+  survey and no user tests, and says so. Clarity comes with part 5.
 
 ## How to add
 
