@@ -9,7 +9,13 @@ from itertools import accumulate
 from random import Random
 
 from lab.shoppers.baskets import Basket, some_basket
-from lab.shoppers.mistakes import LOSSES, Customer
+from lab.shoppers.chances import (
+    chance_of,
+    chance_to_come_back,
+    has_made_an_account,
+    leaves_a_full_cart,
+)
+from lab.shoppers.mistakes import Customer, Wish, losses_to
 from lab.shoppers.world import (
     BLOCK_ADS,
     BY_HOUR,
@@ -18,12 +24,9 @@ from lab.shoppers.world import (
     CAMPAIGN_DAYS,
     CAMPAIGN_TIMES,
     CLOCKS_GO_BACK,
-    COME_BACK_AFTER,
-    COME_BACK_WITH_A_CART,
     COUNTRIES,
     EVERY_MISTAKE,
     FIRST_DAY,
-    GO_ON,
     SOURCES,
     SOURCES_OF_RETURNS,
     TABLETS,
@@ -37,7 +40,7 @@ from lab.shoppers.world import (
 
 _HOURS = tuple(accumulate(BY_HOUR))
 _COUNTRIES = tuple(accumulate(country.share for country in COUNTRIES.values()))
-_BY_CHANNEL = {source.channel: source for source in SOURCES}
+BY_CHANNEL = {source.channel: source for source in SOURCES}
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,7 +67,7 @@ class Visit:
 class Crowd:
     def __init__(self, random: Random, mistakes: frozenset[Mistake] = EVERY_MISTAKE) -> None:
         self._random = random
-        self._losses = [loss for loss in LOSSES if loss.mistake in mistakes]
+        self._losses = losses_to(mistakes)
 
     def people(self) -> Iterator[list[Visit]]:
         """The visits of one person after the other."""
@@ -93,15 +96,15 @@ class Crowd:
             basket=basket,
             has_old_basket=False,
         )
-        if random.random() >= COME_BACK_AFTER.get(reached, COME_BACK_WITH_A_CART):
+        if random.random() >= chance_to_come_back(reached):
             return [first]
         return [first, self._second_visit(first, day + timedelta(days=1 + self._days_away()))]
 
     def _second_visit(self, first: Visit, day: date) -> Visit:
         random = self._random
         channel = random.choices(list(SOURCES_OF_RETURNS), list(SOURCES_OF_RETURNS.values()))[0]
-        source = _BY_CHANNEL[channel]
-        has_old_basket = Reached.CART <= first.reached < Reached.ORDER
+        source = BY_CHANNEL[channel]
+        has_old_basket = leaves_a_full_cart(first.reached)
         basket = first.basket if has_old_basket else some_basket(random)
         return Visit(
             visitor=first.visitor,
@@ -129,25 +132,15 @@ class Crowd:
         self, visitor: Visitor, source: Source, basket: Basket, before: Reached = Reached.SHOP
     ) -> Reached:
         """Whoever comes back finds the cart as they left it, and knows their password."""
-        customer = Customer(visitor.device, visitor.country, before >= Reached.CHECKOUT, basket)
-        reached = Reached.CART if Reached.CART <= before < Reached.ORDER else Reached.SHOP
+        knows_password = has_made_an_account(before)
+        customer = Customer(visitor.device, visitor.country, knows_password, Wish.for_(basket))
+        reached = Reached.CART if leaves_a_full_cart(before) else Reached.SHOP
         while reached < Reached.ORDER:
             following = Reached(reached + 1)
-            if self._random.random() >= self._chance(customer, source, following):
+            if self._random.random() >= chance_of(following, customer, source, self._losses):
                 break
             reached = following
         return reached
-
-    def _chance(self, customer: Customer, source: Source, step: Reached) -> float:
-        chance = GO_ON[customer.device][step - 2]
-        if step is Reached.PRODUCT:
-            chance *= source.curiosity
-        if step is Reached.CART:
-            chance *= source.desire
-        for loss in self._losses:
-            if loss.before is step:
-                chance *= 1 - loss.share(customer)
-        return chance
 
     def _moment(self, day: date) -> datetime:
         hour = self._random.choices(range(24), cum_weights=_HOURS)[0]

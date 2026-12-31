@@ -12,7 +12,7 @@ from lab.shopify.catalogue import BY_VARIANT
 from lab.shopify.store import Line
 from lab.shoppers.baskets import POPULAR, Basket, some_basket
 from lab.shoppers.crowd import Crowd, Visit
-from lab.shoppers.mistakes import LOSSES, Customer
+from lab.shoppers.mistakes import LOSSES, Customer, Wish
 from lab.shoppers.world import (
     COUNTRIES,
     EVERY_MISTAKE,
@@ -74,8 +74,13 @@ def test_the_shop_loses_half_of_its_orders_to_its_mistakes() -> None:
     assert conversion(some_visits(mistakes=frozenset())) == pytest.approx(0.042, abs=0.006)
 
 
-def customer(device: str = "computer", country: str = "DE", basket: Basket = PLAIN) -> Customer:
-    return Customer(device, country, has_account=False, basket=basket)
+def customer(
+    device: str = "computer",
+    country: str = "DE",
+    basket: Basket = PLAIN,
+    has_account: bool = False,
+) -> Customer:
+    return Customer(device, country, has_account, Wish.for_(basket))
 
 
 @pytest.mark.parametrize(
@@ -84,11 +89,7 @@ def customer(device: str = "computer", country: str = "DE", basket: Basket = PLA
         (Mistake.HEAVY_PICTURES, customer("phone"), customer("computer")),
         (Mistake.BUTTON_BELOW_TEXT, customer("phone"), customer("tablet")),
         (Mistake.SOLD_OUT_FIRST, customer(basket=OF_A_SOLD_OUT_PRINT), customer()),
-        (
-            Mistake.ACCOUNT_REQUIRED,
-            customer(),
-            Customer("computer", "DE", has_account=True, basket=PLAIN),
-        ),
+        (Mistake.ACCOUNT_REQUIRED, customer(), customer(has_account=True)),
         (Mistake.LATE_DELIVERY_COST, customer(basket=FRAMED), customer()),
         (Mistake.LATE_DELIVERY_COST, customer(), customer(basket=MANY)),
         (Mistake.CARDS_ONLY, customer(country="NL"), customer(country="IE")),
