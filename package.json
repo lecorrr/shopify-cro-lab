@@ -3,10 +3,13 @@
   "private": true,
   "description": "Shopify's own tools, to check the pixel and the theme",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "devDependencies": {
     "@shopify/theme-check-node": "4.2.0",
     "@shopify/web-pixels-extension": "2.18.0",
+    "axe-core": "4.14.1",
     "typescript": "7.1.2"
   }
 }
