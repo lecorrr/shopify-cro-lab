@@ -40,10 +40,11 @@ dev = [
     "hypothesis>=6.150,<7",
     "import-linter>=2.5,<3",
     "mypy>=2.0,<3",
-    "playwright>=1.55,<2",
     "pytest>=9.0,<10",
     "ruff>=0.15,<0.18",
 ]
+# A browser, to walk through a shop and to buy something in ours.
+walk = ["playwright>=1.55,<2"]
 mutation = ["mutmut>=3.3,<4"]
 
 [build-system]
@@ -51,7 +52,7 @@ requires = ["uv_build>=0.11.20,<0.15"]
 build-backend = "uv_build"
 
 [tool.uv]
-default-groups = ["dev", "lab", "pictures"]
+default-groups = ["dev", "lab", "pictures", "walk"]
 # A release that turns out to be malicious is usually pulled within days.
 exclude-newer = "7 days"
 
@@ -90,7 +91,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Form"]
 strict = true
 python_version = "3.13"
 plugins = ["pydantic.mypy"]
-files = ["src", "lab", "tests", "scripts"]
+files = ["src", "lab", "walk", "tests", "scripts"]
 explicit_package_bases = true
 mypy_path = ["src", "."]
 
@@ -121,7 +122,7 @@ skip_covered = true
 exclude_also = ["if TYPE_CHECKING:"]
 
 [tool.importlinter]
-root_packages = ["crolab", "lab"]
+root_packages = ["crolab", "lab", "walk"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -134,9 +135,9 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "The desk knows nothing of the stand-in, and cannot look up what really happened"
+name = "The desk and the walk know nothing of the stand-in, and cannot look up what really happened"
 type = "forbidden"
-source_modules = ["crolab"]
+source_modules = ["crolab", "walk"]
 forbidden_modules = ["lab"]
 
 [tool.mutmut]

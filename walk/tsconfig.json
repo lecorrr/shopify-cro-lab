@@ -1,0 +1,4 @@
+{
+  "extends": "../pixel/tsconfig.json",
+  "include": ["look.js", "globals.d.ts"]
+}

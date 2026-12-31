@@ -87,11 +87,12 @@ lint:
 	uv run ruff format --check .
 	uv run ruff check .
 	uv run lint-imports
-	@git ls-files 'src/*.py' 'lab/*.py' | xargs wc -l \
+	@git ls-files 'src/*.py' 'walk/*' 'lab/*.py' | xargs wc -l \
 		| awk '$$2 != "total" && $$1 > 500 {print $$2, $$1, "lines"; long = 1} END {exit long}'
 
-types:
+types: node_modules
 	uv run mypy
+	npx tsc --project walk
 
 # Some tests ask Node: is the contract the same in pixel/, and are the invented hits like real ones?
 test: test-database node_modules
