@@ -8,10 +8,11 @@
 2. Anything is recorded about a visitor who did not agree.
 3. A hit or an order is lost or counted twice, whatever is switched off in the middle.
 4. A report lacks something and does not say so.
-5. The desk gets to see what really happened. It is checked against that, and would prove nothing.
+5. The desk or the audit gets to see what really happened. Both are checked against that, and would prove
+   nothing.
 6. The audit claims what nobody has seen. Behind every finding stand a rule with its source, a place in
    the shop and what was measured there. What could not be looked at is listed too.
-7. The walk through a shop orders something there, or is counted as a visit.
+7. The walk through a shop orders something there, or lets itself be counted as a visit.
 
 ## How much
 
@@ -22,6 +23,7 @@
 | The collector | 500 hits a second, each in a request of its own, 99 of 100 within 15 ms |
 | Eight weeks in the database | 310,000 hits, 160 MB. Visits built anew in 3 s, the page in 0.3 s |
 | Ten times that | 3,100,000 hits, 1.8 GB. Visits built anew in half a minute, the page in 1.5 s |
+| An audit | One walk of three quarters of a minute, 19 rules, 18 pictures of 0.7 MB together |
 | Memory | 500 MB for everything together, at the most |
 
 Measured on 4 cores and 16 GB, with the database held to 512 MB as in `compose.yaml`. So one process
@@ -41,11 +43,18 @@ flowchart LR
   subgraph D [Desk]
     C["/collect"] --> DB[(PostgreSQL)]
     R[crolab refresh] --> DB
-    DB --> V[Baseline: a page, and a file for the client]
+    DB --> V[Baseline and audit: a page, and a file for the client]
+  end
+  subgraph W [Whoever does the audit]
+    K[Walk, in a browser] --> X[Facts and pictures]
+    M[Findings, written by a person]
   end
   F --> T
+  F --> K
   P -- hits, by those who agree --> C
   A -- orders, all of them --> R
+  X --> V
+  M --> V
 ```
 
 | Part | What it owns | What it may use |
@@ -53,15 +62,19 @@ flowchart LR
 | `theme/` | The shop, in Liquid | Nothing but Shopify |
 | `pixel/` | What leaves the browser | Nothing but Shopify |
 | `src/crolab/contracts.py` | The shape of a hit and of an order | Nothing |
-| `src/crolab/core/` | The rules: steps, channels, rates, what moved, what is worth mending | `contracts` |
+| `src/crolab/facts.py`, `findings.py` | The shape of what a walk finds, and of what a person writes about it | `contracts` |
+| `src/crolab/core/` | The rules. For the numbers: steps, channels, rates, what moved, what is worth mending. For the audit: what a shop should do, what a mistake costs, how long a test takes | `contracts`, `facts`, `findings` |
+| `src/crolab/audit_folder.py` | Reading an audit, and refusing one that contradicts itself | `core` and above |
 | `src/crolab/db/` | The tables, and how hits become visits | `contracts`, `core` |
 | `src/crolab/shopify/` | Reading orders from the Admin API | `contracts` |
-| `src/crolab/web/` | The collector and the pages | `config`, `contracts`, `core`, `db` |
+| `src/crolab/web/` | The collector and the pages | `config`, `contracts`, `findings`, `core`, `db`, `audit_folder` |
 | `src/crolab/cli.py`, `refresh.py`, `config.py` | Putting it together | Everything above |
+| `walk/` | Going through a shop in a browser, and writing down what is there | `contracts`, `core`, `facts`, `audit_folder` |
+| `audit/` | The audit of Hangwell: facts, pictures, findings | |
 | `lab/` | The stand-in for Shopify, its customers, and the truth | Everything. Nothing may use it |
 
 Two of these rules fail the check when they are broken (`make lint`): the core has no files, network,
-database or web in it, and the desk does not know `lab`.
+database or web in it, and neither the desk nor the walk knows `lab`.
 
 A hit has one definition, in `contracts.py`. The type that the pixel is checked against is generated
 from it, and the pipeline fails if the two differ.
@@ -78,12 +91,19 @@ from it, and the pipeline fails if the two differ.
 | Somebody sends nonsense to `/collect` | Every hit is checked by itself, and the good ones are saved. No more than 500 at once, or 512 KB | `test_collect.py` |
 | Shopify is slow, down or has had enough | Five attempts, each after a longer pause, or after the one that Shopify asks for. Then the run stops. The visits are counted all the same | `test_admin.py`, `test_refresh.py` |
 | Shopify retires the version of the API | It would go on with another one and say so only in a header. The desk reads the header and stops | `test_admin.py` |
-| Shopify sends an order that the desk cannot use | The run stops, and names the order and the field. The orders before it are saved | `test_admin.py` |
+| Shopify sends an order that the desk cannot use | The run stops, and names the order and the field. The pages of orders before it are saved. Every later run stops there, too, until somebody has seen to that order | `test_admin.py` |
 | `crolab refresh` is killed, or stops | Each page of orders is saved together with how far it goes, and the next run goes on from there. Only one that came to its end notes that nothing is missing. Until then the page says that something may be | `test_refresh.py`, `test_report.py`, `make drill` |
 | The first refresh comes so late that Shopify no longer shows the first orders, or the desk has slept for more than 60 days | The desk notes from when on it knows the orders, and the page says that some may be missing | `test_refresh.py`, `test_report.py` |
 | The baseline is moved to an earlier Monday | The orders are read again from the new beginning, and until then the page says the same | `test_refresh.py`, `test_report.py` |
-| Somebody reads the page during a refresh | They see visits and orders as both were when they asked. Nobody waits for anybody | `test_report.py` |
-| The database is killed | PostgreSQL recovers by itself. What was answered as saved is on the disk | `make drill` |
+| Somebody reads a page during a refresh | They see visits and orders as both were when they asked. Nobody waits for anybody | `test_report.py`, `test_audit.py` |
+| The database is killed | PostgreSQL recovers by itself. The desk calls a hit saved when it is on the disk, so none of these is lost | `make drill` |
+| PostgreSQL has not looked at its tables yet, or did so while much was being written, and takes them for empty | The visits are built without a join, so it cannot choose a slow one | `test_visits.py` |
+| The walk comes to a product that it cannot read, or to a cart, a checkout or a page to pay that it does not know | It stops, says on which page and what it has missed there, and leaves the folder as it was | `test_steps.py`, `test_walk.py` |
+| The shop asks about cookies again after a no | The walk stops, because from then on it might be counted | `test_steps.py` |
+| The shop sends a code to sign in with, and nobody types it | The walk stops and says so. It waits for the code last, when all else is done | `test_walk_command.py` |
+| The findings leave out a rule that is broken, speak of one that holds, or name a picture that is missing or cut off | The desk does not start, and `crolab audit` prints no file. Both say everything that is wrong at once | `test_audit_folder.py`, `test_cli.py` |
+| The shop changes after the walk | The pipeline walks again, and fails when it finds anything else than stands in the audit. Loading times are left out, because they depend on the machine | `test_walk.py` |
+| Too few visits have met a mistake to tell what it costs | The finding stands in the audit without a number, below those that have one | `test_worth.py`, `test_audit.py` |
 
 ## Who can do harm
 
@@ -96,6 +116,10 @@ from it, and the pipeline fails if the two differ.
 | The pixel to the desk | An address with a key in it: to a checkout, an order, or an account whose password was forgotten | It sends the whole path only of pages that everybody can open, and of all others the first word |
 | The desk to Shopify | The secret of its app leaks | It opens the orders of one shop for reading, and nothing else. It is not in the image, in git or in a log, and the shop can change it. Every run trades it for a token that ends after a day. The query asks for no name and no address |
 | The desk to the client | The file holds too much | It holds sums, and no visitor and no order |
+| The walk to a shop | It orders something | It stops where somebody would pay. Shopify, too, [asks robots](https://www.modernretail.co/technology/shopify-has-quietly-set-boundaries-for-buy-for-me-ai-bots-on-merchant-sites/) not to go further without a person |
+| | It leaves something behind | A checkout that was never finished, and an account where the shop wants one, with the address of whoever does the audit. So it goes only through a shop whose owner knows of it |
+| | It is counted | It says no to cookies wherever it is asked, and looks whether the question is gone. A shop that asks nobody counts it like everybody else |
+| A shop to the walk | A script in a name, a link or a price | The browser runs in its sandbox, is signed in nowhere and forgets each visit. What it brings back is checked like a hit: no text without an end, and nothing that a terminal would obey. The page escapes it |
 
 ## Decisions
 
@@ -111,9 +135,10 @@ from it, and the pipeline fails if the two differ.
 | What really happened is counted by other code, from the customers and not from their hits | If both agree, one would have to make the mistake of the other | The rules for a visit are written twice |
 | The shop of the invented customers is not mended by hand | Its mistakes are what the audit has to find | A visitor sees a shop that is worse than it could be |
 | An audit is made of three things. A browser writes down what is there, rules say what of it is wrong, and a person writes why that matters and what to do | Each can be wrong by itself, so each is checked by itself: a rule without a browser, and the words against the rules. No text can hide that a rule holds | A new rule often needs a new fact, and that is two places to change |
-| Facts, words and pictures of an audit lie in the repository | Nobody needs a browser to read it, and the next walk shows as a difference what has changed in the shop | A megabyte of pictures. They get old, so the pipeline walks again and compares |
-| What a mistake costs is said as "at most", from the visits that met it, held against those that did not. Where everybody met it, a survey of other shops is borrowed, or nobody knows | Everything else would be a number that somebody made up | Not every finding has a number, and those without one cannot be ranked |
+| Facts, words and pictures of an audit lie in the repository | Nobody needs a browser to read it, and the next walk shows as a difference what has changed in the shop | They get old, so the pipeline walks again and compares |
+| What a mistake costs is an estimate, from the visits that met it, held against those that did not. Where everybody met it, a survey of other shops is borrowed, or nobody knows | Everything else would be a number that somebody made up | Not every finding has a number, and those without one cannot be ranked |
 | The order is worth × confidence ÷ days of work | Whoever disagrees can say with which of the three | The days are the estimate of a person |
+| What a mistake really costs is worked out from the chances of the customers. Nobody is sent through a mended shop | The same crowd buys a different number of prints every time. A mistake that costs one order in a hundred is lost in that | The chances are used twice, by the crowd and by the sum. A test sends a crowd and compares |
 
 ## Left out on purpose
 
@@ -133,3 +158,10 @@ from it, and the pipeline fails if the two differ.
 - **Another shop:** its name, the first Monday of its baseline, its address, an app that may read its
   orders, and a database, see `config.py`. The address of the desk stands at the top of `pixel.js`. The report
   speaks of euros and of prints, in `web/words.py` and in its template.
+- **A rule for shops:** what it demands, why and who says so in `core/rules.py`, and in `core/checks.py`
+  how to tell from the facts. If it needs a fact that nobody has written down yet: `facts.py`, `walk/look.js`
+  and a small page in `test_look.py`. If some visits meet the mistake and others do not: `core/worth.py`.
+- **An audit of another shop:** `uv run python -m walk https://shop.example folder --email you@example.com`,
+  then a `findings.toml` in that folder, and the folder in `CROLAB_AUDIT`. The walk reads English and euros,
+  and knows Shopify's checkout where it has three pages. It has not met a real shop yet. What themes and
+  checkouts do that this one does not stands in `test_look.py` and `test_steps.py`, on small pages.
