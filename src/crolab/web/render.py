@@ -47,6 +47,7 @@ class Report:
     shop: str
     baseline: Baseline
     read: OrdersRead | None
+    note: str | None = None
 
 
 def load_report(connection: Connection, desk: Desk) -> Report:
@@ -55,7 +56,7 @@ def load_report(connection: Connection, desk: Desk) -> Report:
         visits = count_visits(connection, period)
         orders = count_orders(connection, period)
         read = find_orders_read(connection)
-    return Report(desk.shop_name, build_baseline(period, visits, orders), read)
+    return Report(desk.shop_name, build_baseline(period, visits, orders), read, desk.note)
 
 
 def render_report(report: Report, *, nav: Sequence[Link] = (), style: str | None = None) -> str:

@@ -21,6 +21,7 @@ x-lab: &lab
 x-desk-settings: &desk-settings
   CROLAB_DATABASE_URL: postgresql://crolab:${CROLAB_DATABASE_PASSWORD:?run make env first}@postgres/crolab
   CROLAB_SHOP_NAME: Hangwell
+  CROLAB_NOTE: Hangwell is invented, and so are its customers and the agency that writes this.
   CROLAB_BASELINE_FROM: "2026-09-07"
   CROLAB_BASELINE_WEEKS: "8"
   # The invented customers came in the autumn of 2026. A real desk refuses hits as old as that.

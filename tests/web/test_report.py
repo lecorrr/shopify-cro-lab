@@ -190,6 +190,7 @@ def settings(database: Database) -> Desk:
     return Desk(
         database_url=database.desk,  # type: ignore[arg-type]
         shop_name="Hangwell",
+        note="Hangwell is invented.",
         baseline_from=date(2026, 9, 7),
         baseline_weeks=2,
     )
@@ -210,6 +211,7 @@ def test_the_desk_shows_what_was_saved(desk: TestClient, connection: Connection)
     response = desk.get("/")
     page = read(response.text)
     assert "200 of 1,000 visits end with an order" in page.text
+    assert "Hangwell is invented." in page.text
     assert "It saw 1 of the 2 orders, 50%." in page.text
     # The browser refuses whatever is written into the page itself, see the headers.
     assert "style-src 'self'" in response.headers["Content-Security-Policy"]

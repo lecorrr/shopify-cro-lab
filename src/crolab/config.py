@@ -20,6 +20,8 @@ class Desk(BaseSettings):
 
     database_url: SecretStr
     shop_name: str
+    # A sentence for the head of both reports, such as that the shop is invented.
+    note: str | None = None
     baseline_from: date
     # The orders of eight weeks can be read by any app, see oldest_order_days.
     baseline_weeks: Annotated[int, Field(ge=2, le=16)] = 8
