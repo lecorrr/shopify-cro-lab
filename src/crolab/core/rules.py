@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from crolab.core import checks
+from crolab.core.countries import CARD, HABITS, country_name
 from crolab.core.funnel import Step
 
 
@@ -28,8 +29,18 @@ class Rule:
 _ON_COMPUTERS = "That was counted on computers, and we know of no such count for phones."
 _FIRST_SCREEN = f"People spend 57% of their time on a page without scrolling. {_ON_COMPUTERS}"
 _TWO_SCREENS = f"People spend 74% of their time on the first two screens. {_ON_COMPUTERS}"
+# Of the people who had left a cart, and of the others among them. By Baymard's survey, see below.
+ONLY_LOOKED_AROUND = 0.42
+LEFT_FOR_AN_ACCOUNT = 0.18
+_LEFT_A_CART = "Of the people who left a cart for more than having only looked around,"
+_USUAL_WAYS = " ".join(
+    f"{country_name(country)}: {'cards' if habit.way == CARD else habit.way}, {habit.how_many}."
+    for country, habit in HABITS.items()
+)
 
 _NNG = Source("NN/g, 2018", "https://www.nngroup.com/articles/scrolling-and-attention/")
+_CARTS = Source("Baymard, 2026", "https://baymard.com/blog/cart-abandonment-rate")
+_CONSUMER_RIGHTS = "https://eur-lex.europa.eu/eli/dir/2011/83/2026-09-27"
 
 RULES = (
     Rule(
@@ -160,6 +171,95 @@ RULES = (
         ),
         sources=(Source("Baymard", "https://baymard.com/blog/checkout-flow-average-form-fields"),),
         check=checks.asks_for_no_code,
+    ),
+    Rule(
+        key="no-account-needed",
+        step=Step.CHECKOUT,
+        demands="Nobody needs an account to buy",
+        because=(
+            f"{_LEFT_A_CART} {LEFT_FOR_AN_ACCOUNT:.0%} had done so because the shop wanted an "
+            "account."
+        ),
+        sources=(_CARTS,),
+        check=checks.needs_no_account,
+    ),
+    Rule(
+        key="delivery-told-early",
+        step=Step.DELIVERY,
+        demands="What the delivery costs is told before the checkout",
+        because="64% of people looked for it on the page of a product already.",
+        sources=(
+            Source("Baymard", "https://baymard.com/blog/show-shipping-costs-on-product-pages"),
+        ),
+        check=checks.delivery_is_told_early,
+    ),
+    Rule(
+        key="usual-ways-to-pay",
+        step=Step.PAYMENT,
+        demands="People can pay the way that is used most in their country",
+        because=f"{_LEFT_A_CART} 9% had missed a way to pay. {_USUAL_WAYS}",
+        sources=(_CARTS, *(Source(habit.source, habit.url) for habit in HABITS.values())),
+        check=checks.everybody_can_pay,
+    ),
+    Rule(
+        key="total-told",
+        step=Step.ORDER,
+        demands="What it costs altogether is told before anybody pays",
+        because="European law asks for it.",
+        sources=(Source("Directive 2011/83/EU, Article 8(2)", _CONSUMER_RIGHTS),),
+        check=checks.total_is_told,
+    ),
+    Rule(
+        key="no-as-easy-as-yes",
+        step=Step.VISIT,
+        demands="Saying no to cookies is as easy as saying yes",
+        because=(
+            "Most data protection authorities in Europe see a breach of the law where the first "
+            "question has a button to agree and none to refuse."
+        ),
+        sources=(
+            Source(
+                "EDPB, 2023",
+                "https://www.edpb.europa.eu/system/files/2023-01/edpb_20230118_report_cookie_banner_taskforce_en.pdf",
+            ),
+        ),
+        check=checks.no_is_easy,
+    ),
+    Rule(
+        key="nobody-kept-out",
+        step=Step.VISIT,
+        demands="A machine finds nothing that keeps people with a disability out",
+        because=(
+            "Since June 2025 European law asks it of all shops but the smallest. axe-core knows "
+            "what a machine can find of WCAG 2.2, level AA."
+        ),
+        sources=(
+            Source("WCAG 2.2", "https://www.w3.org/TR/WCAG22/"),
+            Source(
+                "CCPC",
+                "https://www.ccpc.ie/business/european-accessibility-act-becomes-law-in-ireland-on-28-june-2025/",
+            ),
+        ),
+        check=checks.nobody_is_kept_out,
+    ),
+    Rule(
+        key="says-who-runs-it",
+        step=Step.VISIT,
+        demands="Contact, privacy, terms, returns and withdrawing are one click away",
+        because=(
+            "European law wants a shop to say who runs it and how to reach them, on what terms it "
+            "sells, and what it does with data. Since June 2026 it also wants a button by which "
+            "people withdraw from a purchase."
+        ),
+        sources=(
+            Source("Directive 2011/83/EU, Articles 6 and 11a", _CONSUMER_RIGHTS),
+            Source("GDPR, Article 13", "https://eur-lex.europa.eu/eli/reg/2016/679/oj"),
+            Source(
+                "Shopify",
+                "https://help.shopify.com/en/manual/compliance/legal/eu-right-of-withdrawal",
+            ),
+        ),
+        check=checks.says_who_runs_it,
     ),
 )
 BY_KEY = {rule.key: rule for rule in RULES}

@@ -6,11 +6,13 @@ that nobody has to take its word for the verdict.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 
 from crolab.contracts import Device
+from crolab.core.countries import HABITS, country_name
 from crolab.facts import PATIENCE, WATCHED_FOR, Ends, Facts, Page, Pictures, Product
 
 FAST_ENOUGH = 2.5
@@ -27,6 +29,15 @@ _PAGES = {
     Page.ADDRESS: "the page for the address",
     Page.DELIVERY: "the page for the delivery",
     Page.PAYMENT: "the page for the payment",
+}
+# What the home page has a link to, and the words by which one is found.
+_WHO_RUNS_IT = {
+    "contact": r"contact|imprint|legal notice",
+    "privacy": r"privacy",
+    "terms": r"terms|conditions",
+    "returns": r"return|refund|withdrawal",
+    # Not the page about withdrawal, but the way to do it.
+    "withdrawing from a purchase": r"\bwithdraw\b",
 }
 
 
@@ -175,7 +186,110 @@ def shown_to_scale(facts: Facts) -> Seen:
     )
 
 
+def delivery_is_told_early(facts: Facts) -> Seen:
+    checkout, goods, total = facts.checkout, facts.checkout.goods, facts.checkout.total
+    if total is None or total < goods:
+        return Seen(
+            Verdict.UNSEEN,
+            f"Nobody can say what it costs, because no page has a total for goods of €{goods}.",
+        )
+    if total == goods:
+        return Seen(
+            Verdict.UNSEEN,
+            f"With goods for €{goods} it costs nothing. What others pay, and where they learn it, "
+            "nobody has looked up.",
+        )
+    cost = total - goods
+    # A total tells it too, to those who can subtract.
+    first = next((stop.page for stop in checkout.stops if cost in stop.amounts), Page.PAYMENT)
+    return _judge(
+        f"With goods for €{goods} it costs €{cost}. The first to say so on the way to pay is "
+        f"{_PAGES[first]}.",
+        holds=first in {Page.PRODUCT, Page.CART},
+    )
+
+
 def asks_for_no_code(facts: Facts) -> Seen:
     if facts.asks_for_a_code:
         return Seen(Verdict.BROKEN, "The cart has an open field for one.")
     return Seen(Verdict.HOLDS, "The cart has no open field for one.")
+
+
+def needs_no_account(facts: Facts) -> Seen:
+    if any(stop.page is Page.SIGN_IN for stop in facts.checkout.stops):
+        return Seen(Verdict.BROKEN, "Between the cart and the address stands a page to sign in.")
+    return Seen(Verdict.HOLDS, "After the cart nobody is asked to sign in.")
+
+
+def total_is_told(facts: Facts) -> Seen:
+    total = facts.checkout.total
+    if total is None:
+        return Seen(Verdict.BROKEN, "The page for the payment does not say it.")
+    return Seen(
+        Verdict.HOLDS,
+        f"The page for the payment says €{total}, with goods for €{facts.checkout.goods}.",
+    )
+
+
+def pay_as_usual(facts: Facts, *, can: bool) -> list[str]:
+    """The countries that have, or do not have, the way to pay that most of their people use."""
+    return [
+        country
+        for country, ways in facts.checkout.ways_to_pay.items()
+        if country in HABITS and (HABITS[country].way in ways) is can
+    ]
+
+
+def everybody_can_pay(facts: Facts) -> Seen:
+    missing = [
+        f"{HABITS[country].way} ({country_name(country)})"
+        for country in pay_as_usual(facts, can=False)
+    ]
+    said = [f"What is missing is {listed(missing)}." if missing else "Every country has it."]
+    ways = facts.checkout.ways_to_pay
+    unknown = [country_name(each) for each in ways if each not in HABITS]
+    if unknown:
+        said.append(f"We know of no figures for {listed(unknown)}.")
+    if len(unknown) == len(ways):
+        return Seen(Verdict.UNSEEN, said[-1])
+    return _judge(" ".join(said), holds=not missing)
+
+
+def no_is_easy(facts: Facts) -> Seen:
+    question = facts.cookie_question
+    if question is None:
+        return Seen(
+            Verdict.UNSEEN,
+            "Nobody is asked about cookies. A person has to find out whether the shop sets any.",
+        )
+    yes, no = question.agree, question.refuse
+    if no is None:
+        return Seen(Verdict.BROKEN, f"Beside “{yes.says}” there is no way to say no.")
+    if yes.look == no.look:
+        return Seen(Verdict.HOLDS, f"“{yes.says}” and “{no.says}” look the same.")
+    return Seen(Verdict.BROKEN, f"“{no.says}” does not look like “{yes.says}”.")
+
+
+def nobody_is_kept_out(facts: Facts) -> Seen:
+    if facts.barriers is None:
+        return Seen(Verdict.UNSEEN, "Nobody has looked for them.")
+    if not facts.barriers:
+        return Seen(
+            Verdict.HOLDS,
+            "axe-core has found nothing, on a phone from the home page to the payment, and on a "
+            "computer from the home page to the cart.",
+        )
+    found = dict.fromkeys(f"{each.says}, on {_PAGES[each.page]}" for each in facts.barriers)
+    return Seen(Verdict.BROKEN, f"axe-core has found: {'; '.join(found)}.")
+
+
+def says_who_runs_it(facts: Facts) -> Seen:
+    links = [f"{link.says} {link.path}".lower() for link in facts.links]
+    missing = [
+        what
+        for what, words in _WHO_RUNS_IT.items()
+        if not any(re.search(words, link) for link in links)
+    ]
+    if not missing:
+        return Seen(Verdict.HOLDS, "The home page has a link to each of them.")
+    return Seen(Verdict.BROKEN, f"On the home page there is no link for {listed(missing)}.")
