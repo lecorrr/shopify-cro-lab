@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from crolab.core.rates import Rate, chance_of_so_few, is_lower
+from crolab.core.rates import Rate, chance_of_so_few, is_lower, wide_of_the_mark
 
 counts = st.integers(1, 100_000).flatmap(
     lambda whole: st.tuples(st.integers(0, whole), st.just(whole))
@@ -30,6 +30,13 @@ def test_the_interval_is_wilsons() -> None:
     low, high = Rate(16, 1000).interval or (0.0, 0.0)
     assert low == pytest.approx(0.009872, abs=1e-6)
     assert high == pytest.approx(0.025832, abs=1e-6)
+
+
+def test_the_interval_of_one_rate_divided_by_another_is_katzs() -> None:
+    # By hand: 1/100 - 1/1000 + 1/200 - 1/800 is 0.01275, and e to 1.96 times its root is 1.2477.
+    assert wide_of_the_mark(Rate(100, 1000), Rate(200, 800)) == pytest.approx(1.2477, abs=1e-4)
+    # Whoever knows everybody is never wrong.
+    assert wide_of_the_mark(Rate(5, 5), Rate(9, 9)) == 1
 
 
 def test_none_of_thirty_does_not_mean_never() -> None:

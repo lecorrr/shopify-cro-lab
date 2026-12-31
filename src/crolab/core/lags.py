@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from crolab.core.funnel import Funnel, Step
-from crolab.core.rates import Rate, is_lower
+from crolab.core.rates import Rate, is_lower, wide_of_the_mark
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,3 +34,15 @@ def orders_lost(lag: Lag, some: Funnel, others: Funnel) -> float:
     would_get_there = lag.rate.whole * lag.others.part / lag.others.whole
     would_order = would_get_there * known.reached(Step.ORDER) / known.reached(lag.step)
     return would_order - some.reached(Step.ORDER)
+
+
+def likely_lost(lost: float, lag: Lag, some: Funnel) -> tuple[float, float] | None:
+    """Where the true number of them lies, 95 times out of 100.
+
+    None if not one of `some` went on. Then nobody can say how many times as often the others do.
+    """
+    if not lag.rate.part:
+        return None
+    ordered = some.reached(Step.ORDER)
+    off = wide_of_the_mark(lag.rate, lag.others)
+    return max(0.0, (lost + ordered) / off - ordered), (lost + ordered) * off - ordered

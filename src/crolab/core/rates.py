@@ -55,6 +55,15 @@ def is_lower(some: Rate, others: Rate) -> bool:
     return 2 * chance_of_so_few(some, others) < RARE
 
 
+def wide_of_the_mark(some: Rate, others: Rate) -> float:
+    """How many times too large or too small `others` ÷ `some` may be, 95 times out of 100.
+
+    This is Katz's formula. It has no answer where one of the two is 0.
+    """
+    spread = 1 / some.part - 1 / some.whole + 1 / others.part - 1 / others.whole
+    return exp(_Z * sqrt(spread))
+
+
 def chance_of_so_few(some: Rate, others: Rate) -> float:
     """How often `some` would be so few or fewer, if only chance told them from the others.
 

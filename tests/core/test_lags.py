@@ -1,5 +1,7 @@
+import pytest
+
 from crolab.core.funnel import Funnel, Step
-from crolab.core.lags import Lag, find_lags, orders_lost
+from crolab.core.lags import Lag, find_lags, likely_lost, orders_lost
 from crolab.core.rates import Rate
 
 COMPUTER = Funnel((400, 400, 180, 0, 0, 0, 0, 20))
@@ -24,3 +26,24 @@ def test_as_long_as_nobody_has_ordered_the_others_say_how_many_would() -> None:
     nobody = Funnel((400, 500, 100, 0, 0, 0, 0, 0))
     (lag,) = find_lags(nobody, COMPUTER, [Step.CART])
     assert orders_lost(lag, nobody, COMPUTER) == 20
+
+
+def test_chance_can_make_the_twenty_orders_a_quarter_more_or_fewer() -> None:
+    (lag,) = find_lags(PHONE, COMPUTER, [Step.CART])
+    # 1/100 - 1/600 + 1/200 - 1/600 is 0.011667, and e to 1.96 times its root is 1.2358.
+    likely = likely_lost(10, lag, PHONE)
+    assert likely == pytest.approx((20 / 1.2358 - 10, 20 * 1.2358 - 10), abs=1e-3)
+
+
+def test_nobody_loses_less_than_nothing() -> None:
+    few = Lag(Step.CART, Rate(3, 5), Rate(399, 400))
+    ordered = Funnel((0, 2, 0, 0, 0, 0, 0, 3))
+    likely = likely_lost(
+        orders_lost(few, ordered, Funnel((0, 1, 0, 0, 0, 0, 0, 399))), few, ordered
+    )
+    assert likely
+    assert likely[0] == 0
+
+
+def test_where_none_went_on_nobody_can_say_how_far_chance_goes() -> None:
+    assert likely_lost(5, Lag(Step.CART, Rate(0, 90), Rate(30, 90)), PHONE) is None
