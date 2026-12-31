@@ -27,7 +27,7 @@ class Results:
 
 @dataclass(frozen=True, slots=True)
 class Opportunity:
-    """What it could bring at most, if a group went on at one step as often as the others do."""
+    """How many more orders there would be if a group went on at one step as often as the others."""
 
     group: Device | str
     lag: Lag

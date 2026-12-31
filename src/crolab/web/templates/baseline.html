@@ -48,14 +48,14 @@
 <section>
   <div class="about">
     <h2>Where to look first</h2>
-    <p>Places where one group of visitors goes on less often than the others, by more than chance. Ranked by what it could bring at most, if they went on as often.</p>
+    <p>Places where one group of visitors goes on less often than the others, by more than chance. Ranked by how many more orders there would be if they went on as often.</p>
   </div>
   <ol class="places">
     {% for each in opportunities %}
     <li>
       <h3>{{ each.group | group }}: {{ doing[each.lag.step] }}</h3>
       <p>{{ each.lag.rate | percent }} do it, against {{ each.lag.others | percent }} {{ "on a computer" if each.group == "phone" else "in the other countries" }}.</p>
-      <p class="worth"><strong>+{{ each.more_orders | percent(0) }}</strong> orders at most</p>
+      <p class="worth"><strong>+{{ each.more_orders | percent(0) }}</strong> orders if as many did</p>
     </li>
     {% endfor %}
   </ol>
@@ -355,7 +355,7 @@
     <div><dt>Revenue per visit</dt><dd>What the counted visits of a channel paid, divided by these visits.</dd></div>
     <div><dt>At least so far</dt><dd>A visit counts for every step up to the furthest it reached.</dd></div>
     <div><dt>More than chance</dt><dd>A difference so large that chance makes it once in a thousand comparisons.</dd></div>
-    <div><dt>At most</dt><dd>If the group went on at this one step as often as the others, and then did as before. Whoever is won there may be less sure than the rest.</dd></div>
+    <div><dt>If as many did</dt><dd>If the group went on at this one step as often as the others, and then did as before. To mend what is behind it can bring less, because whoever is won there may be less sure than the rest. It can bring more where the others lose people for the same reason.</dd></div>
   </dl>
 </section>
 

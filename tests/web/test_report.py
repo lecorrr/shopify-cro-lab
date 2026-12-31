@@ -60,7 +60,7 @@ def test_the_page_opens_with_the_one_number(shop: Report) -> None:
 
 def test_the_gaps_are_named_with_the_dearest_first(shop: Report) -> None:
     text = read(render_report(shop)).text
-    found = r"(\w+: [a-z ]+) ([\d.]+%) do it, against ([\d.]+%) .*? (\+\d+%) orders at most"
+    found = r"(\w+: [a-z ]+) ([\d.]+%) do it, against ([\d.]+%) .*? (\+\d+%) orders if as many did"
     # Phones and the Dutch are the same 40 of 240 orders here.
     assert re.findall(found, text) == [
         ("Phones: starting to pay", "40.0%", "100.0%", "+25%"),

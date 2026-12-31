@@ -10,7 +10,7 @@
 1. How many of your visitors buy, how much they spend, and what that comes to in a week.
 2. Where the others give up: before they have seen a print, in front of it, in the cart, or in the
    checkout.
-3. Which of these places is worth mending first, and what that could bring at most.
+3. Which of these places is worth mending first, and about what that could bring.
 
 Until then nothing in the shop is changed. Every later change is held against this report, so if the
 report is wrong, everything after it is wrong as well. That is why most of this plan is about how

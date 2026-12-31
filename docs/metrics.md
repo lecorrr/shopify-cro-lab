@@ -81,17 +81,19 @@ The price: a real but small difference is not mentioned. In the baseline of Hang
 happens to Belgium. One in ten cannot pay there, and the 323 visits that got so far are too few to
 show it.
 
-## What it could bring at most
+## What a gap could bring
 
-"+32 % orders at most" for a step where phones fall behind computers is
+"+32 % orders if as many did" for a step where phones fall behind computers is
 
     share of the orders that come from phones × (rate of computers ÷ rate of phones − 1)
 
 As long as none of them has ordered, the others have to say how many of those who got to the step
 would.
 
-This is a ceiling and not a forecast. People on a phone may be less ready to buy for reasons that no
-shop can mend, and whoever is won at one step can still leave at the next. It is made for ranking.
+This is made for ranking, and is no forecast. It is too high where a part of the gap would stay whatever
+the shop does: people on a phone may be less ready to buy. It is too low where the others lose people for
+the same reason, only fewer of them: a missing way to pay costs orders in the Netherlands, and some in every
+other country.
 
 ## Other visits, or other behaviour
 
