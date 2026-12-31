@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from html import escape
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Form, HTTPException, Request
@@ -81,16 +81,6 @@ def shop_pages(front: ShopFront) -> APIRouter:
         page = Page("collection", shown["title"], {"collection": shown})
         return front.answer(request, page, events.collection_viewed(shown["title"], products))
 
-    @router.get("/products/{handle}")
-    def product(request: Request, handle: str, variant: int | None = None) -> Response:
-        if handle not in BY_HANDLE:
-            raise HTTPException(404)
-        found = BY_HANDLE[handle]
-        first = found.variants[0]
-        chosen = next((each for each in found.variants if each.id == variant), first)
-        page = Page("product", found.title, {"product": product_drop(found, variant)})
-        return front.answer(request, page, events.product_viewed(found, chosen))
-
     @router.get("/pages/{handle}")
     def text(request: Request, handle: str) -> Response:
         if handle not in PAGES:
@@ -105,6 +95,31 @@ def shop_pages(front: ShopFront) -> APIRouter:
     return router
 
 
+def product_pages(front: ShopFront) -> APIRouter:
+    router = APIRouter()
+
+    @router.get("/products/{handle}.js")
+    def product_as_json(handle: str) -> dict[str, Any]:
+        """Of what Shopify answers here, that which somebody has asked for."""
+        if handle not in BY_HANDLE:
+            raise HTTPException(404)
+        sold = product_drop(BY_HANDLE[handle])
+        same = {name: sold[name] for name in ("id", "title", "handle", "url", "variants")}
+        return same | {"images": [sold["featured_image"]["src"]]}
+
+    @router.get("/products/{handle}")
+    def product(request: Request, handle: str, variant: int | None = None) -> Response:
+        if handle not in BY_HANDLE:
+            raise HTTPException(404)
+        found = BY_HANDLE[handle]
+        first = found.variants[0]
+        chosen = next((each for each in found.variants if each.id == variant), first)
+        page = Page("product", found.title, {"product": product_drop(found, variant)})
+        return front.answer(request, page, events.product_viewed(found, chosen))
+
+    return router
+
+
 def cart_pages(front: ShopFront) -> APIRouter:
     router = APIRouter()
     store = front.store
@@ -113,6 +128,12 @@ def cart_pages(front: ShopFront) -> APIRouter:
     def cart(request: Request) -> Response:
         seen = events.cart_viewed(request.cookies.get(CART), front.cart_of(request))
         return front.answer(request, Page("cart", "Your cart"), seen)
+
+    @router.get("/cart.js")
+    def cart_as_json(request: Request) -> dict[str, int]:
+        """Of what Shopify answers here, that which somebody has asked for."""
+        drop = cart_drop(front.cart_of(request))
+        return {name: drop[name] for name in ("item_count", "total_price")}
 
     @router.post("/cart/add")
     def add(request: Request, added: Annotated[Added, Form()]) -> Response:

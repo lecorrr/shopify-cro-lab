@@ -55,6 +55,23 @@ def test_a_line_goes_when_its_quantity_is_nothing(customer: Customer) -> None:
     assert "Your cart is empty." in customer.page.text
 
 
+def test_a_product_tells_a_script_what_it_costs_and_what_is_in_stock(customer: Customer) -> None:
+    low_tide = customer.open("/products/low-tide.js").json()
+    assert (low_tide["id"], low_tide["title"], len(low_tide["images"])) == (8101, "Low Tide", 1)
+    first, second = low_tide["variants"][:2]
+    # In cents, as Shopify does it.
+    assert (first["id"], first["price"], first["available"]) == (LOW_TIDE_SOLD_OUT, 2495, False)
+    assert second["available"]
+    assert customer.open("/products/mona-lisa.js").status_code == 404
+
+
+def test_a_cart_tells_a_script_what_its_goods_cost(customer: Customer) -> None:
+    assert customer.open("/cart.js").json() == {"item_count": 0, "total_price": 0}
+    customer.add()
+    customer.add()
+    assert customer.open("/cart.js").json() == {"item_count": 2, "total_price": 4990}
+
+
 def test_what_is_sold_out_cannot_be_bought(customer: Customer) -> None:
     page = customer.open("/products/low-tide")
     assert 'name="add" disabled' in page.text

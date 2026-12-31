@@ -15,7 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from lab.shopify.admin import Access, Bucket, admin_api
 from lab.shopify.front.checkout_pages import checkout_pages
 from lab.shopify.front.files import COLLECTOR, files
-from lab.shopify.front.pages import ShopFront, cart_pages, shop_pages
+from lab.shopify.front.pages import ShopFront, cart_pages, product_pages, shop_pages
 from lab.shopify.front.theme import Page, Theme
 from lab.shopify.store import NewOrder, Store
 
@@ -47,6 +47,7 @@ def create_app(shop: Shop, now: Callable[[], datetime] = _now) -> FastAPI:
     app.include_router(checkout_pages(store, now))
     app.include_router(cart_pages(front))
     app.include_router(shop_pages(front))
+    app.include_router(product_pages(front))
 
     @app.post("/lab/orders", status_code=204)
     def take_orders(

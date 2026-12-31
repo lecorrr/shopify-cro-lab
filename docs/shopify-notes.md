@@ -28,6 +28,11 @@ as what it was copied from. So here is what the code takes for granted, and wher
 | `checkout_completed` comes once for a checkout, and never if the page that says thank you does not open | [checkout_completed](https://shopify.dev/docs/api/web-pixels-api/standard-events/checkout_completed) |
 | A shop can ask for an account before the checkout. Then the cart has no buttons for Apple Pay and the like | [Help, checkout options](https://help.shopify.com/en/manual/checkout-settings/checkout-form-options) |
 | What the theme may use | `@shopify/theme-check-node`, Shopify's own linter, with all of its rules |
+| `/products/{handle}.js` tells a script what a product costs, in cents, and which of its variants can be bought. `/collections/all` lists every product | [Ajax Product API](https://shopify.dev/docs/api/ajax/reference/product), [routes](https://shopify.dev/docs/api/liquid/objects/routes) |
+| `/cart.js` tells a script what the goods in the cart cost after every discount, in cents | [Ajax Cart API](https://shopify.dev/docs/api/ajax/reference/cart), [cart](https://shopify.dev/docs/api/liquid/objects/cart) |
+| `selected_or_first_available_variant` is the variant that the address names, or else the first that can be bought | [product](https://shopify.dev/docs/api/liquid/objects/product) |
+| Shopify makes a picture in every width that a theme asks for | [Use responsive images](https://shopify.dev/docs/storefronts/themes/best-practices/performance/use-responsive-images) |
+| iDEAL and Bancontact belong to Shopify Payments and need prices in euros. For iDEAL, Shopify first wants to know who runs the company | [Help, ways to pay in the Netherlands](https://help.shopify.com/en/manual/payments/shopify-payments/supported-countries/netherlands/payment-methods), [international](https://help.shopify.com/en/manual/international/payments) |
 
 ## Told by developers, and not documented
 
