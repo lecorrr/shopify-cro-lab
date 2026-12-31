@@ -1,6 +1,11 @@
 {% extends "base.html" %}
+{% from "marks.html" import dot %}
 {% set here = "/audit" %}
 {% set walked_on = audit.facts.walked_on %}
+
+{% macro said_by(because, sources) %}
+<span class="from">{{ because | code }} {% for source in sources %}<a href="{{ source.url }}">{{ source.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>
+{% endmacro %}
 
 {% block title %}{{ report.shop }}, audit of {{ walked_on | day }}{% endblock %}
 
@@ -38,7 +43,7 @@
       {% endif %}
       <tr>
         <td class="rank">{{ loop.index }}</td>
-        <th scope="row">{{ idea.finding.title }}</th>
+        <th scope="row"><a href="#idea-{{ loop.index }}">{{ idea.finding.title }}</a></th>
         <td class="how">{{ to_do[idea.finding.how] }}</td>
         {% if idea.gain %}
         <td class="figure" aria-hidden="true"><svg><rect class="bar" width="{{ of_gains.place(idea.gain.orders) }}" height="16" y="50%" rx="4"/><rect class="bar" width="4" height="16" y="50%"/></svg></td>
@@ -53,6 +58,102 @@
     </tbody>
   </table>
 </section>
+
+{% for idea in audit.ideas %}
+{% set finding, worth, trial = idea.finding, idea.worth, idea.trial %}
+{% set alone = finding.photographs | length == 1 and not pictures[finding.photographs[0].name][1].is_wide %}
+<section class="finding" id="idea-{{ loop.index }}">
+  <div class="about">
+    <h2><span class="rank">{{ loop.index }}</span> {{ finding.title }}</h2>
+    <dl class="brief">
+      {% if idea.gain %}
+      <div><dt>More orders a month</dt><dd>{{ idea.gain.orders | roughly }}</dd></div>
+      <div><dt>How sure</dt><dd>{{ worth.doubt.confidence | percent(0) }}</dd></div>
+      {% endif %}
+      <div><dt>Days of work</dt><dd>{{ "{:g}".format(finding.days) }}</dd></div>
+    </dl>
+  </div>
+  <div{% if alone %} class="beside"{% endif %}>
+    <div class="strip">
+    {% for photograph in finding.photographs %}
+      {% set address, picture = pictures[photograph.name] %}
+      <figure{% if picture.is_wide %} class="wide"{% endif %}>
+        <img src="{{ address }}" width="{{ picture.width }}" height="{{ picture.height }}" alt="" loading="lazy">
+        <figcaption>{{ photograph.shows }}</figcaption>
+      </figure>
+    {% endfor %}
+    </div>
+    <dl class="sheet">
+      <div>
+        <dt>What is wrong</dt>
+        <dd>{{ finding.why | code }}</dd>
+      </div>
+      <div>
+        <dt>The rule{{ "s" if idea.answers | length > 1 }}</dt>
+        {% for answer in idea.answers %}
+        <dd>{{ answer.rule.demands }}. {{ answer.seen.what }} {{ said_by(answer.rule.because, answer.rule.sources) }}</dd>
+        {% endfor %}
+      </div>
+      <div>
+        <dt>What it costs</dt>
+        <dd>
+        {% if not worth %}
+          Nobody can say yet. The shop's own numbers do not show it.
+        {% elif not worth.gap %}
+          If it is the same here, about <strong>{{ idea.gain.orders | roughly }}</strong> orders a month, or €{{ idea.gain.revenue | roughly }}. {{ said_by(worth.doubt.says, []) }}
+        {% else %}
+          {% set gap, lag = worth.gap, worth.gap.lag %}
+          {% set scale = scale_of(lag.rate, lag.others) %}
+          {% set kinds = ("phone", "computer") if gap.who == "Phones" else ("behind", "usual") %}
+          <table class="gap">
+            <thead>
+              <tr>
+                <th scope="col">Visits that {{ did[lag.step - 1] | lower }}</th>
+                <th scope="col" colspan="2">{{ did[lag.step] }}<span class="scale" aria-hidden="true"><span>{{ scale.low | percent(0) }}</span><span>{{ scale.high | percent(0) }}</span></span></th>
+              </tr>
+            </thead>
+            <tbody>
+            {% for name, rate, kind in [(gap.who, lag.rate, kinds[0]), (gap.others, lag.others, kinds[1])] %}
+              <tr>
+                <th scope="row">{{ name }}</th>
+                <td class="figure" tabindex="0">
+                  <svg aria-hidden="true">{{ dot(scale, rate, kind) }}</svg>
+                  <span class="tip"><strong>{{ rate.part | number }}</strong> of {{ rate.whole | number }}, likely {{ rate | likely }}</span>
+                </td>
+                <td class="n">{{ rate | percent }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+          If the gap closed, there would be about <strong>{{ idea.gain.orders | roughly }}</strong> more orders a month{% if idea.gain.likely %} (likely {{ idea.gain.likely | map("roughly") | join(" to ") }}){% endif %}, or €{{ idea.gain.revenue | roughly }}. {{ said_by(worth.doubt.says, [worth.doubt.source] if worth.doubt.source else []) }}
+        {% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt>What to change</dt>
+        <dd>{{ finding.change | code }}</dd>
+      </div>
+      <div>
+        <dt>{{ to_do[finding.how] }}</dt>
+        <dd>{{ finding.because | code }}</dd>
+        {% if finding.expect %}
+        <dd class="expect">{{ finding.expect }}</dd>
+        {% endif %}
+        {% if trial %}
+        <dd>
+          <dl class="trial">
+            <div><dt>Who takes part</dt><dd>{% if worth and worth.gap %}{{ worth.gap.who }}, every visit{% else %}Every visit{% endif %} that {{ did[trial.begins] | lower }}. Half of them see the change.</dd></div>
+            <div><dt>What counts</dt><dd>How many of them {{ did[trial.counts] | lower }}. So far {{ trial.now | percent }}.</dd></div>
+            <div><dt>What it can show</dt><dd>A rise to {{ trial.then | percent }}{{ ", which is " ~ (hoped_for | percent(0)) ~ " of what it could bring" if trial.is_hoped_for }}. It finds that in at least four of five tests, and a smaller one less often.</dd></div>
+            <div><dt>How long</dt><dd>{{ trial.weeks }} weeks, whatever it says before.</dd></div>
+          </dl>
+        </dd>
+        {% endif %}
+      </div>
+    </dl>
+  </div>
+</section>
+{% endfor %}
 
 <footer>
   <p>{% if report.read %}Orders up to {{ report.read.newest_change | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>

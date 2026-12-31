@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 from psycopg_pool import ConnectionPool
 
-from crolab.audit_folder import read_audit
+from crolab.audit_folder import PICTURES, read_audit
 from crolab.config import Desk
 from crolab.web.collect import collector
 from crolab.web.pages import pages
@@ -46,6 +46,8 @@ def create_app(desk: Desk, now: Callable[[], datetime] = lambda: datetime.now(UT
     app.include_router(collector(pool, now, timedelta(days=desk.oldest_hit_days)))
     app.include_router(pages(pool, desk, audit))
     app.mount("/static", StaticFiles(directory=STATIC))
+    if desk.audit:
+        app.mount("/audit/pictures", StaticFiles(directory=desk.audit / PICTURES))
 
     @app.middleware("http")
     async def add_headers(

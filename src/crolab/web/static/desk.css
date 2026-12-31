@@ -119,7 +119,7 @@ section {
   section { grid-template-columns: 17rem minmax(0, 1fr); }
 }
 section > * { min-width: 0; }
-h2 { font-size: 1.5rem; font-weight: 650; line-height: 1.15; letter-spacing: -0.015em; }
+h2 { font-size: 1.5rem; font-weight: 650; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
 .about p { max-width: 58ch; margin-top: 0.75rem; color: var(--soft); }
 
 .places li {
@@ -270,15 +270,60 @@ details .n:last-child { padding-right: 0; }
 .terms dt { font-weight: 600; }
 .terms dd { color: var(--soft); }
 
-/* The audit: a list in the order of work. */
+/* The audit: a list in the order of work, and a sheet for each of its lines. */
 .ideas thead th { padding-right: 1rem; }
 .ideas tbody :is(th, td) { height: auto; padding: 0.7rem 1rem 0.7rem 0; vertical-align: top; }
 .ideas tr > :last-child { padding-right: 0; }
 .ideas .rank { width: 1.9rem; color: var(--soft); }
 .ideas .how { white-space: nowrap; }
+.ideas a { text-decoration-color: var(--axis); }
+.ideas a:hover { text-decoration-color: currentcolor; }
 .ideas .figure { width: 18%; }
 .ideas .figure svg { height: 1.5rem; }
 .ideas .group :is(th, td) { padding-top: 1.75rem; font-size: 0.875rem; color: var(--soft); }
+
+.finding h2 .rank { display: block; margin-bottom: 0.35rem; font-weight: 400; color: var(--soft); }
+.brief { margin-top: 1rem; font-size: 0.9375rem; }
+.brief div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; }
+.brief dt { color: var(--soft); }
+.brief dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.strip { display: flex; gap: 1rem; margin-bottom: 2rem; overflow-x: auto; }
+figure { flex: 0 1 15rem; min-width: 8.5rem; margin: 0; }
+figure.wide { flex-basis: 40rem; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--grid); border-radius: 6px; }
+figcaption { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.35; color: var(--soft); }
+
+.sheet > div { padding: 0.9rem 0; border-top: 1px solid var(--grid); }
+.sheet dt { font-weight: 600; }
+.sheet dd { max-width: 62ch; }
+.sheet dd + dd { margin-top: 0.75rem; }
+.from { color: var(--soft); }
+.from a { text-decoration-color: var(--axis); }
+.expect { padding-left: 1rem; border-left: 2px solid var(--axis); }
+.trial > div { padding: 0.5rem 0; border-top: 1px solid var(--grid); }
+.trial dt { font-weight: 400; color: var(--soft); }
+.gap { margin-bottom: 0.75rem; }
+.gap thead th:first-child { padding-right: 0.75rem; }
+.gap tbody th { padding: 0.5rem 0.75rem 0.5rem 0; line-height: 1.3; }
+.gap .figure { width: 45%; }
+.gap .n { width: 4rem; }
+.notes { margin: 0; padding: 0; list-style: none; }
+.notes li { max-width: 62ch; }
+.notes li + li { margin-top: 0.9rem; }
+
+@media (min-width: 48rem) {
+  .sheet > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); column-gap: 1.25rem; }
+  .sheet > div > dt { grid-row: span 9; }
+  .sheet > div > dd { grid-column: 2; }
+  .trial > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); column-gap: 1rem; }
+  .beside { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; align-items: start; }
+  .beside .sheet > div:first-child { padding-top: 0; border-top: 0; }
+}
+
+/* The name of a finding stays in sight as long as its sheet is read. */
+@media (min-width: 64rem) and (min-height: 30rem) {
+  .finding .about { position: sticky; top: 1.5rem; align-self: start; }
+}
 
 footer { margin-top: 5rem; padding-top: 1rem; border-top: 1px solid var(--grid); font-size: 0.875rem; color: var(--soft); }
 
@@ -349,10 +394,18 @@ code { font: 0.875em ui-monospace, 'SFMono-Regular', Consolas, monospace; }
   section { margin-top: 2.5rem; }
   section,
   tr,
-  .terms div { break-inside: avoid; }
+  .terms div,
+  .sheet > div { break-inside: avoid; }
   /* The list of what to do first has to end on the page with the title. */
   .lead,
   .about p { max-width: none; }
   .ideas tbody :is(th, td) { padding-block: 0.45rem; }
   .ideas .figure { width: 12%; }
+  .brief { display: flex; gap: 2rem; }
+  .brief div { gap: 0.5rem; padding: 0; }
+  .strip { margin-bottom: 1rem; }
+  figure { flex-basis: 9rem; }
+  .beside { grid-template-columns: 11rem minmax(0, 1fr); }
+  .sheet > div { padding: 0.5rem 0; }
+  .trial > div { padding: 0.25rem 0; }
 }

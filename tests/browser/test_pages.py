@@ -18,12 +18,14 @@ PAGES = [
 ]
 # What sticks out on the right, except in a box that scrolls by itself.
 STICKS_OUT = """() => [...document.querySelectorAll('body *')]
-  .filter((e) => !e.closest('.scroll, svg') && getComputedStyle(e).position !== 'absolute')
+  .filter((e) => !e.closest('.scroll, .strip, svg') && getComputedStyle(e).position !== 'absolute')
   .filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
   .map((e) => `${e.tagName} ${e.className}`)"""
 FROM_THE_MIDDLE = """() => {
   const middle = (e) => (({ top, height }) => top + height / 2)(e.getBoundingClientRect());
   return [...document.querySelectorAll('.figure :is(.bar, .dot)')]
+    // In the list of the audit a mark stands beside the first line of its row.
+    .filter((mark) => !mark.closest('.ideas'))
     .map((mark) => Math.abs(middle(mark) - middle(mark.closest('tr'))));
 }"""
 
@@ -52,11 +54,12 @@ def test_nothing_sticks_out_and_nothing_is_blocked(visitor: NewContext, width: i
     assert complaints == []
 
 
+@pytest.mark.parametrize("path", ["/", "/audit"])
 @pytest.mark.parametrize("text", ["13px", "16px", "24px"])
-def test_a_mark_stays_in_the_middle_of_its_row(visitor: NewContext, text: str) -> None:
+def test_a_mark_stays_in_the_middle_of_its_row(visitor: NewContext, path: str, text: str) -> None:
     """In print the text is smaller, and some readers make it larger."""
     page = visitor().new_page()
-    page.goto(DESK)
+    page.goto(DESK + path)
     page.evaluate("(size) => { document.documentElement.style.fontSize = size }", text)
     assert max(page.evaluate(FROM_THE_MIDDLE)) < 1.5
 

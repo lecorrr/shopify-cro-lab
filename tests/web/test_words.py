@@ -27,6 +27,11 @@ def test_an_estimate_has_no_more_digits_than_it_deserves(value: float, text: str
     assert words.roughly(value) == text
 
 
+def test_what_stands_between_backticks_is_code() -> None:
+    assert words.code("In `a<b` & `c`") == "In <code>a&lt;b</code> &amp; <code>c</code>"
+    assert words.code("nothing") == "nothing"
+
+
 def test_a_difference_has_a_sign_and_a_real_minus() -> None:
     assert words.points(0.000377) == "+0.04"
     assert words.points(-0.00167) == "−0.17"

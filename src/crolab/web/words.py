@@ -6,6 +6,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from math import floor, log10
 
+from markupsafe import Markup
+
 from crolab.contracts import Device
 from crolab.core.audit import Group
 from crolab.core.countries import country_name
@@ -89,6 +91,15 @@ def roughly(value: float | Decimal) -> str:
     return f"{round(value, 1 - size if size > 1 else 0):,.0f}"
 
 
+def code(text: str) -> Markup:
+    """What stands between backticks is code."""
+    parts = text.split("`")
+    return Markup().join(
+        Markup("<code>{}</code>").format(part) if number % 2 else part
+        for number, part in enumerate(parts)
+    )
+
+
 def day(moment: date) -> str:
     return f"{moment:%-d %B %Y}"
 
@@ -116,6 +127,7 @@ FILTERS = {
     "points": points,
     "euros": euros,
     "roughly": roughly,
+    "code": code,
     "day": day,
     "short_day": short_day,
     "moment": moment,

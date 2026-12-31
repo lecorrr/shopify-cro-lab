@@ -10,6 +10,7 @@ from typing import Any
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from psycopg import Connection
 
 from crolab.audit_folder import AuditFolder, Picture, read_audit
@@ -26,7 +27,7 @@ from crolab.web.app import create_app
 from crolab.web.audit import AuditReport, load_audit, render_audit
 from tests.builders import CHECKOUT, NOON, hit, order
 from tests.conftest import Database
-from tests.core.builders import FOUR_WEEKS, facts, finding, orders, paths, product
+from tests.core.builders import FOUR_WEEKS, checkout, facts, finding, orders, paths, product
 from tests.web.reading import read
 
 HANGWELL = Path(__file__).parents[2] / "audit"
@@ -44,6 +45,13 @@ TWO_PRINTS = (
 SOLD_OUT_AT_FIRST: dict[str, Any] = {
     "products": [product(opens_in_stock=False), product(id="8102")]
 }
+
+
+@pytest.fixture
+def picture(tmp_path: Path) -> Picture:
+    path = tmp_path / "sold-out.jpg"
+    Image.new("RGB", (412, 839)).save(path)
+    return Picture(path, 412, 839)
 
 
 def report_of(
@@ -84,6 +92,53 @@ def test_the_list_says_what_to_do_what_it_brings_how_sure_that_is_and_what_it_ta
     ]
 
 
+def test_a_gap_is_shown_from_both_sides() -> None:
+    page = read(render_audit(report_of(finding("opens-in-stock"), **SOLD_OUT_AT_FIRST)))
+    assert page.rows[-3:] == [
+        ["Visits that looked at a product", "Had something in the cart 5% 25%"],
+        ["Low Tide", "1,000 of 10,000, likely 9.4 to 10.6%", "10.0%"],
+        ["All others in stock", "2,000 of 10,000, likely 19.2 to 20.8%", "20.0%"],
+    ]
+    assert (
+        "Something about opens-in-stock More orders a month 540 How sure 80% Days of" in page.text
+    )
+    # Those who began with Low Tide paid €30 for an order, and all together €50.
+    said = "about 540 more orders a month (likely 470 to 620), or €16,000. What these products"
+    assert said in page.text
+
+
+def test_what_only_a_survey_knows_is_told_from_what_the_shop_shows() -> None:
+    stops: list[dict[str, Any]] = [{"page": page, "amounts": []} for page in ("sign-in", "payment")]
+    wants_an_account = report_of(
+        finding("no-account-needed"),
+        counts=(paths(1000, Step.CART), paths(100, Step.ORDER)),
+        checkout=checkout(total="29.00", stops=stops),
+    )
+    text = read(render_audit(wants_an_account)).text
+    # 1,000 x 58% x 18% ÷ 100 are 104% more than the 1,500 of these 28 days, at €50 each.
+    assert "If it is the same here, about 1,700 orders a month, or €85,000. That is what" in text
+    assert "If the gap closed" not in text
+    assert "(likely" not in text
+
+
+def test_a_test_comes_with_its_plan() -> None:
+    known = finding("opens-in-stock", how=How.TEST, expect="More carts, because it is in stock.")
+    unknown = finding("shown-to-scale", how=How.TEST, expect="More carts, because it is clear.")
+    text = read(render_audit(report_of(known, unknown, **SOLD_OUT_AT_FIRST))).text
+    with_a_gap, without = text.split("More carts, because it is in stock.")[1].split(
+        "More carts, because it is clear."
+    )
+    # 500 orders of 10,000 visits, and half of the 500 that closing the gap would add.
+    assert "Low Tide, every visit that looked at a product." in with_a_gap
+    assert "How many of them ordered. So far 5.0%." in with_a_gap
+    assert "A rise to 7.5%, which is 50% of what it could bring." in with_a_gap
+    assert "2 weeks, whatever it says before." in with_a_gap
+    assert "Every visit that looked at a product." in without
+    assert "How many of them had something in the cart. So far 15.0%." in without
+    assert "of what it could bring" not in without
+    assert "4 weeks, whatever it says before." in without
+
+
 def test_the_page_begins_with_what_was_kept_and_what_was_not() -> None:
     each = (finding("opens-in-stock"), finding("no-code-asked-for"))
     wrong = report_of(*each, asks_for_a_code=True, **SOLD_OUT_AT_FIRST)
@@ -95,11 +150,29 @@ def test_the_page_begins_with_what_was_kept_and_what_was_not() -> None:
     assert "Hangwell does 8 and misses 11, some of them for the same reason. Here is" in text
 
 
+def test_a_picture_keeps_its_place_while_it_loads(picture: Picture) -> None:
+    shown = finding(
+        "opens-in-stock", photographs=[{"name": "sold-out", "shows": "Low Tide on a phone"}]
+    )
+    html = render_audit(report_of(shown, pictures={"sold-out": picture}, **SOLD_OUT_AT_FIRST))
+    assert 'src="/audit/pictures/sold-out.jpg" width="412" height="839"' in html
+    assert "Low Tide on a phone" in read(html).text
+
+
 def test_an_audit_that_may_lack_orders_says_so() -> None:
     complete = report_of(finding("opens-in-stock"), **SOLD_OUT_AT_FIRST)
     assert "may be missing" not in read(render_audit(complete)).text
     text = read(render_audit(replace(complete, read=None))).text
     assert "Some orders of these 4 weeks may be missing. The desk has not read any yet." in text
+
+
+def test_a_shop_that_begins_today_has_an_audit_too() -> None:
+    wrong = report_of(
+        finding("opens-in-stock"), finding("no-code-asked-for"), counts=(), **SOLD_OUT_AT_FIRST
+    )
+    text = read(render_audit(wrong)).text
+    assert text.count("Nobody can say yet. The shop") == 2
+    assert "nan" not in text.lower().split()
 
 
 @pytest.fixture
@@ -130,6 +203,10 @@ def test_the_desk_shows_the_audit_of_its_folder(desk: TestClient, connection: Co
     assert "10 things to mend, and which of them first" in page.text
     assert "Hangwell is invented." in page.text
     assert page.loads[:5] == ["/static/icon.svg", "/static/desk.css", "/", "/audit", "/live"]
+    pictures = [address for address in page.loads if address.startswith("/audit/pictures/")]
+    assert len(pictures) > 10
+    for address in pictures:
+        assert desk.get(address).headers["Content-Type"] == "image/jpeg"
 
 
 @pytest.mark.integration
