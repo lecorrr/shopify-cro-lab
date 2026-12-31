@@ -1,4 +1,4 @@
-"""Counts of four weeks, and what a walk through a shop has found."""
+"""Counts of four weeks, what a walk through a shop has found, and what somebody says to it."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from crolab.core.counts import DayOfOrders, PathCount, VisitCount
 from crolab.core.funnel import Step
 from crolab.core.periods import Period
 from crolab.facts import Facts, Page
+from crolab.findings import Finding, How
 
 MONDAY = date(2026, 9, 7)
 FOUR_WEEKS = Period(MONDAY, 4)
@@ -113,3 +114,16 @@ def checkout(**changes: Any) -> dict[str, Any]:
         "ways_to_pay": {"NL": ["card", "iDEAL"], "FR": ["card"]},
     }
     return usual | changes
+
+
+def finding(*rules: str, **changes: Any) -> Finding:
+    usual: dict[str, Any] = {
+        "rules": rules,
+        "title": f"Something about {' and '.join(rules)}",
+        "why": "It costs orders.",
+        "change": "Mend it.",
+        "how": How.DO,
+        "because": "Nobody will miss it.",
+        "days": 1,
+    }
+    return Finding.model_validate(usual | changes)
