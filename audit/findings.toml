@@ -1,0 +1,231 @@
+# What we make of the facts that the walk has written into facts.json. The numbers that belong to it
+# are counted when the page is made, so the only ones that stand here are those of the shop itself
+# and the days of work.
+
+free_delivery_from = 99
+
+also_seen = [
+  "“On the same wall” shows the same four prints below every print. To whoever looks at one of the four it recommends that one again.",
+  "The window for the newsletter opens over the question about cookies. Nobody can answer that one before they have closed the other.",
+  "The shop speaks English to all six countries. Whether that costs orders nobody can say, because nobody sees another language. French law wants what is offered to people in France in French as well. How far that goes for a shop in the Netherlands, somebody who knows the law has to say.",
+  "On a phone fewer people give an address than on a computer. It is the third place in the baseline, and none of these findings explains it. We have seen nothing wrong with that page.",
+]
+
+[[findings]]
+rules = ["no-account-needed"]
+title = "Nobody can buy without an account"
+photographs = [
+  { name = "sign-in", shows = "What comes after “Check out”" },
+]
+why = """
+Whoever wants to pay has to give an e-mail address, leave the shop to find a code in their mail, and
+come back with it. What the delivery costs and how they can pay they learn later still, after their
+address.
+"""
+change = """
+Switch off “Require customers to sign in to their account before checkout” in the settings of the
+checkout. Those who have an account can still sign in.
+"""
+how = "do"
+because = "It is one setting, and it can be switched back within a minute."
+days = 0.25
+
+[[findings]]
+rules = ["button-in-sight"]
+title = "On a phone the button to buy comes after all of the text"
+photographs = [
+  { name = "product-1", shows = "A print, as it opens on a phone" },
+  { name = "product-2", shows = "One screen further down" },
+  { name = "product-3", shows = "Two screens further down" },
+]
+why = """
+On a phone, the story of the print, the paper, the frames, the parcel and the people who draw come
+right after the price. The sizes, the frames and the button to buy come after all of that. On a
+computer they stand right below the price.
+"""
+change = """
+Put sizes, frames and button right below the price on a phone as well, and the text after them.
+Nothing is taken away.
+"""
+how = "test"
+because = """
+The text is there for a reason. Some may buy because they have read it, and only a test can tell
+what weighs more.
+"""
+expect = """
+If sizes, frames and button stand right below the price on a phone, more visits from phones will end
+with an order, because people see how to buy while they still want to.
+"""
+days = 2
+
+[[findings]]
+rules = ["opens-in-stock"]
+title = "Two prints greet everybody with “Sold out”"
+photographs = [
+  { name = "sold-out", shows = "Low Tide, as it opens on a phone" },
+]
+why = """
+Both open on the smallest size without a frame, the only one of their variants that is sold out. The
+button is grey, and nothing says that all of the others can be had.
+"""
+change = """
+Open every product on the first variant that can be bought. In `main-product.liquid` it takes one
+value of Shopify's instead of another. Mark a size that is sold out where it is chosen, so that
+nobody has to press it to find out.
+"""
+how = "do"
+because = "It is a mistake, and no matter of taste."
+days = 0.5
+
+[[findings]]
+rules = ["in-time", "fitting-pictures"]
+title = "Every picture is sent many times too large"
+photographs = [
+  { name = "loading-1", shows = "A print on slow 4G, after 1 second" },
+  { name = "loading-3", shows = "After 3 seconds" },
+  { name = "loading-6", shows = "After 6 seconds" },
+  { name = "loading-9", shows = "After 9 seconds" },
+  { name = "loading-12", shows = "After 12 seconds" },
+]
+why = """
+The theme sends every picture in its largest size, whatever the screen. On a slow connection a print
+fills in from the top, line by line, and in a list the pictures hold each other up.
+"""
+change = """
+Offer every picture in several widths, so that each browser takes the one that fits its screen.
+Shopify makes them by itself. It is one line in `hung-print.liquid`, which shows all of them.
+"""
+how = "do"
+because = "Nobody will see a difference, except in the time it takes."
+days = 1
+
+[[findings]]
+rules = ["usual-ways-to-pay"]
+title = "There is no way to pay but a credit card"
+photographs = [
+  { name = "payment", shows = "The last page, on a phone" },
+]
+why = """
+Whoever has no credit card, or does not want to use it here, finds out on the last page, after they
+have given their address and chosen a delivery.
+"""
+change = """
+Switch on iDEAL and Bancontact in Shopify Payments, and PayPal beside it. For iDEAL, Shopify first
+wants to know who runs the company, so ask for that one right away. And say in the cart which ways
+there are, because the law wants that told when the order begins. A theme finds them all in
+`shop.enabled_payment_types`.
+"""
+how = "do"
+because = """
+It takes nothing from those who pay by card. Look up in your contract what each of the three costs
+before you switch it on.
+"""
+days = 1
+
+[[findings]]
+rules = ["delivery-told-early"]
+title = "What the delivery costs comes as a surprise"
+photographs = [
+  { name = "cart", shows = "The cart: “Delivery is calculated at checkout”" },
+  { name = "delivery", shows = "The first page that says it" },
+]
+why = """
+The cart says that it will be calculated later. The amount comes when people have signed in and
+typed their address. “Delivery and returns” in the footer has it too, for those who think of looking
+there.
+"""
+change = """
+Say it below the price and in the cart: what it costs with a frame and without one, and from what
+amount on it is free. In the cart, say how much is missing to that amount.
+"""
+how = "do"
+because = """
+People learn nothing new, only sooner, so there is little to lose. There is room for one test at a
+time, and others need it more. Watch afterwards how many of those who give an address choose a
+delivery, but remember that a campaign or a season moves that number too.
+"""
+days = 2
+
+[[findings]]
+rules = ["says-who-runs-it"]
+title = "Nobody can find out who runs the shop"
+photographs = [
+  { name = "footer", shows = "The end of the home page" },
+]
+why = """
+No page has a name, an address, a telephone number and an e-mail address, there are no terms, and
+there is no privacy notice, which also has to name the pixel that counts the visits. Careful
+customers look for these before they type the number of their card. Prints can be sent back for
+thirty days, but there is no button to withdraw from the purchase. The law wants all of that.
+"""
+change = """
+Write the pages and link them in the footer. In Shopify they belong under Settings, Policies, and
+then the checkout shows them too. Put “Withdraw from contract here” beside them, which has been the
+law since 19 June 2026. Since 27 September 2026 it also wants the European notice on the legal
+guarantee, and the shop shows none. Somebody who knows the law should read all of it, and look for
+what we have not seen.
+"""
+how = "must"
+because = "It is not about orders. Do it at once, whatever its number in this list."
+days = 2
+
+[[findings]]
+rules = ["no-code-asked-for"]
+title = "The cart asks everybody for a discount code"
+photographs = [
+  { name = "code-field", shows = "The cart on a phone" },
+]
+why = """
+An open field tells those who have no code that others pay less. Some leave to look for one, and not
+all of them come back.
+"""
+change = """
+Fold the field away behind “I have a discount code”. Shopify's checkout has a field of its own as
+long as any code is active, so switch off the codes that nobody needs any more.
+"""
+how = "do"
+because = """
+Those who have a code still find it. What it brings is probably too little to be seen in a test.
+"""
+days = 0.5
+
+[[findings]]
+rules = ["shown-to-scale"]
+title = "Nobody can see how large a print is"
+photographs = [
+  { name = "product-on-a-computer", shows = "The one picture there is, whatever size is chosen" },
+]
+why = """
+The picture is the same for 30 × 40 cm and for 70 × 100 cm. Whoever has no tape measure at hand has
+to guess, and then buys the wrong size or none.
+"""
+change = """
+Add a picture of a room, with the print on the wall in every size and at its true scale. When
+somebody chooses a size, that picture comes to the front.
+"""
+how = "test"
+because = "It is the most work of all, and nothing in the numbers says what it would bring."
+expect = """
+If a picture shows the chosen size on a wall, more visits will put a print into the cart, because
+people can see what they would get.
+"""
+days = 3
+
+[[findings]]
+rules = ["nothing-opens"]
+title = "A window opens over the page and asks for an address"
+photographs = [
+  { name = "first-visit", shows = "The home page on a phone, on a first visit" },
+]
+why = """
+On a phone it has to be closed before anybody can go on, and it comes while they look around for the
+first time. But it also brings readers for the newsletter, and no other channel brings visits that
+order as often as that one.
+"""
+change = """
+Tell us how many addresses it brings in a month. Then we can weigh them against the orders that it
+may cost, and try it later in a visit, or as a line in the footer.
+"""
+how = "ask"
+because = "It would take something from the newsletter, and only you know how much that is."
+days = 0.25
