@@ -13,9 +13,10 @@ import uvicorn
 from pydantic import ValidationError
 from pydantic_settings import BaseSettings
 
-from crolab.audit_folder import AuditError, read_audit
+from crolab.audit_folder import read_audit
 from crolab.config import Desk, Owner, ShopifyAccess
 from crolab.db.schema import migrate as migrate_schema
+from crolab.folders import FolderError
 from crolab.refresh import refresh as refresh_desk
 from crolab.shopify.admin import AdminApi, ClientCredentials, ShopifyError
 from crolab.web.app import create_app
@@ -48,7 +49,7 @@ def serve(host: str = "127.0.0.1", port: int = 8941) -> None:
     """The collector and the pages."""
     try:
         desk = create_app(_read(Desk))
-    except AuditError as error:
+    except FolderError as error:
         raise _stop(*error.wrong) from None
     uvicorn.run(desk, host=host, port=port, access_log=False)
 
@@ -86,7 +87,7 @@ def audit() -> None:
         raise _stop("CROLAB_AUDIT: there is no audit without its folder")
     try:
         folder = read_audit(desk.audit)
-    except AuditError as error:
+    except FolderError as error:
         raise _stop(*error.wrong) from None
     with psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection:
         typer.echo(render_audit(load_audit(connection, desk, folder), style=standalone_style()))

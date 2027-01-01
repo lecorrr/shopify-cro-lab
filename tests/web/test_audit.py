@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from psycopg import Connection
 
-from crolab.audit_folder import AuditFolder, Picture, read_audit
+from crolab.audit_folder import AuditFolder, read_audit
 from crolab.config import Desk
 from crolab.contracts import HitName
 from crolab.core.audit import build_audit
@@ -25,6 +25,7 @@ from crolab.core.trials import smallest_seen
 from crolab.db.hits import rebuild_visits, save_hits
 from crolab.db.orders import OrdersRead, count_orders, note_orders_read, save_orders
 from crolab.findings import Finding, Findings, How
+from crolab.folders import Picture
 from crolab.web.app import create_app
 from crolab.web.audit import AuditReport, load_audit, render_audit
 from crolab.web.render import standalone_style

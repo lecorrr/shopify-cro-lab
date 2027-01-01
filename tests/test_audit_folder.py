@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from crolab.audit_folder import FACTS, FINDINGS, PICTURES, AuditError, Picture, read_audit
+from crolab.audit_folder import FACTS, FINDINGS, PICTURES, read_audit
+from crolab.folders import FolderError, Picture
 from tests.core.builders import facts
 
 FINDING = """
@@ -32,7 +33,7 @@ def folder(tmp_path: Path) -> Path:
 
 
 def wrong_in(folder: Path) -> tuple[str, ...]:
-    with pytest.raises(AuditError) as error:
+    with pytest.raises(FolderError) as error:
         read_audit(folder)
     return error.value.wrong
 

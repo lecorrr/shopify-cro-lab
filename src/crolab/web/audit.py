@@ -8,13 +8,14 @@ from dataclasses import dataclass
 
 from psycopg import Connection
 
-from crolab.audit_folder import AuditFolder, Picture
+from crolab.audit_folder import AuditFolder
 from crolab.config import Desk
 from crolab.core.audit import Audit, Idea, build_audit
 from crolab.core.trials import HOPED_FOR
 from crolab.db.hits import count_paths
 from crolab.db.orders import OrdersRead, count_orders, find_orders_read
 from crolab.db.snapshot import at_one_moment
+from crolab.folders import Picture
 from crolab.web import words
 from crolab.web.figures import Scale, scale_for
 from crolab.web.render import Link, environment
