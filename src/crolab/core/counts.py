@@ -9,7 +9,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Protocol
 
-from crolab.contracts import Device
+from crolab.contracts import Device, Version
 from crolab.core.channels import Channel
 from crolab.core.funnel import Funnel, Step
 from crolab.core.rates import Rate
@@ -53,6 +53,22 @@ class PathCount:
     furthest_step: Step
     visits: int
     revenue: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class VersionCount:
+    """Visitors of an A/B test, and what they did from the visit on in which it met them."""
+
+    device: Device
+    # None if they saw both.
+    version: Version | None
+    visitors: int
+    # How many of them had something in the cart, and how many bought.
+    carts: int
+    buyers: int
+    revenue: Decimal
+    # What each of them paid, squared and added up. It tells how far apart they are.
+    squares: Decimal
 
 
 @dataclass(frozen=True, slots=True)
