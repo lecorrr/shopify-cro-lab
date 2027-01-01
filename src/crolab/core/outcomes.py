@@ -113,6 +113,8 @@ class Look:
 class Result:
     outcome: Outcome
     trouble: Trouble | None
+    # What it follows from: what the new version has harmed, or else what was to decide.
+    measure: Measure
     # After each of its weeks that is over.
     mondays: tuple[Look, ...]
     so_far: Look
@@ -141,7 +143,14 @@ def _group(counts: Iterable[VersionCount]) -> Group:
 
 def judge(plan: Plan, mondays: Sequence[Look], so_far: Look) -> Result:
     trouble = _find_trouble(plan, mondays, so_far)
-    return Result(_outcome(plan, mondays, so_far, trouble), trouble, tuple(mondays), so_far)
+    harmed = next((look.harm for look in mondays if look.harm), plan.decides)
+    return Result(
+        outcome=_outcome(plan, mondays, so_far, trouble),
+        trouble=trouble,
+        measure=harmed if trouble is Trouble.HARM else plan.decides,
+        mondays=tuple(mondays),
+        so_far=so_far,
+    )
 
 
 def _find_trouble(plan: Plan, mondays: Sequence[Look], so_far: Look) -> Trouble | None:

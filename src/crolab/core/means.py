@@ -49,6 +49,10 @@ class Change:
     # A rise as large as this one is found in four tests of five, and a smaller one less often.
     seen_from: float
 
+    @property
+    def interval(self) -> tuple[float, float]:
+        return self.low, self.high
+
 
 def change_of(old: Mean, new: Mean) -> Change | None:
     """None if nobody can say, because there was nothing or there were too few people."""

@@ -1,4 +1,4 @@
-"""Counts of four weeks, what a walk has found, what somebody says to it, and the plan of a test."""
+"""Counts of four weeks, what a walk has found and what somebody says to it, and an A/B test."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from crolab.core.baseline import Baseline, build_baseline
 from crolab.core.channels import Channel
 from crolab.core.counts import DayOfOrders, PathCount, VisitCount
 from crolab.core.funnel import Step
+from crolab.core.outcomes import Group, Look
 from crolab.core.periods import Period
 from crolab.facts import Facts, Page
 from crolab.findings import Finding, How
@@ -128,6 +129,14 @@ def finding(*rules: str, **changes: Any) -> Finding:
         "days": 1,
     }
     return Finding.model_validate(usual | changes)
+
+
+def group(buyers: int, *, of: int = 7000, carts: int = 800, each: int = 60) -> Group:
+    return Group(of, carts, buyers, Decimal(buyers * each), Decimal(buyers * each**2))
+
+
+def look(old: Group, new: Group) -> Look:
+    return Look(old, new, saw_both=20)
 
 
 def plan(**changes: Any) -> Plan:

@@ -10,14 +10,13 @@ from enum import IntEnum
 from crolab.core.checks import Seen, Verdict
 from crolab.core.counts import DayOfOrders, PathCount, Sales, funnel_of, sales_of
 from crolab.core.funnel import Funnel, Step
+from crolab.core.gains import Gain, a_month
 from crolab.core.periods import Period
 from crolab.core.rules import BY_KEY, RULES, Rule
 from crolab.core.trials import Trial, plan_trial
 from crolab.core.worth import Evidence, Worth, find_worth
 from crolab.facts import Facts
 from crolab.findings import Finding, Findings, How
-
-DAYS_IN_A_MONTH = 365.25 / 12
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,17 +27,6 @@ class Answer:
     @property
     def is_broken(self) -> bool:
         return self.seen.verdict is Verdict.BROKEN
-
-
-@dataclass(frozen=True, slots=True)
-class Gain:
-    """In a month like those that were counted."""
-
-    orders: float
-    revenue: Decimal
-    # The true number of orders lies between these two, 95 times out of 100, if nothing but chance
-    # has moved it. None if only a survey knows it.
-    likely: tuple[float, float] | None
 
 
 class Group(IntEnum):
@@ -144,12 +132,12 @@ def build_audit(
 
 
 def _gain(worth: Worth, sales: Sales, period: Period) -> Gain:
-    a_month = sales.orders * DAYS_IN_A_MONTH / (7 * period.weeks)
-    orders, likely = worth.more_orders * a_month, worth.likely
+    now = a_month(sales.orders, period.weeks)
+    orders, likely = worth.more_orders * now, worth.likely
     return Gain(
         orders=orders,
         revenue=Decimal(orders) * _average_order(worth, sales),
-        likely=(likely[0] * a_month, likely[1] * a_month) if likely else None,
+        likely=(likely[0] * now, likely[1] * now) if likely else None,
     )
 
 
