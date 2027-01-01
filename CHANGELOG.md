@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.3.0 (2027-01-02)
+
+The A/B tests: what a new version of the shop really changes, and when nobody can say.
+
+- **Three tests**, one after the other, each planned for four weeks: the button to buy right below the price, a
+  print that opens with its largest size, and a picture that shows how large a print is. The first was won. The
+  others were stopped because they did harm, and one of these two was a false alarm, which only `make truth` can
+  know.
+- **The plan** of each test is a file with a date before its first day. It says why, what is new, who sees it,
+  which number decides and what follows from each result. The desk does not start if a plan contradicts itself.
+  A test can run again with the same draft.
+- **The two versions.** A new one is a setting of the theme. Shopify's Rollouts decides who sees which, and the
+  stand-in plays it. The theme tells the pixel what it shows, and the desk counts every visitor once, with all
+  that they did from then on.
+- **The rules.** A test is judged once, after its last day. Harm ends it earlier, and halves that are not even make
+  it void. An undecided one says which rise it would have seen. What was done about an odd result is written in
+  the plan too.
+- **The report** of the tests is a page, a file for the client, and in print: both versions, what came out and how
+  sure that is, and for a winner how many more orders a month.
+- **The truth.** `make truth` says what each new version really does to those who saw it, how a thousand tests like
+  it would end, and how many of a thousand find a difference between two shops that are the same.
+- **The customers** come for 23 weeks now, and the shop opens ten weeks earlier. The numbers of the baseline are
+  the same but for a few visits, and its dates are others.
+- **Pictures** that end in the middle stop the desk, as those do that are missing.
+- **Libraries.** Five updates. With one of them the order of Shopify's schema had to be settled by ourselves.
+
+Before the update: the customers of 0.2.0 came on other days, so `make destroy` has to throw them away. Then
+`make demo`. There is nothing but invented data in it.
+
 ## 0.2.0 (2026-12-31)
 
 The audit: what is wrong with the shop, how we know, and what to try first.
