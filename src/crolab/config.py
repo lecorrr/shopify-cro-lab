@@ -29,6 +29,8 @@ class Desk(BaseSettings):
     oldest_hit_days: Annotated[int, Field(ge=1)] = 7
     # The folder of an audit, see crolab.audit_folder. Without one the desk has no such page.
     audit: DirectoryPath | None = None
+    # The same for the A/B tests, see crolab.trials_folder.
+    trials: DirectoryPath | None = None
 
     @model_validator(mode="after")
     def _has_two_halves(self) -> Self:

@@ -16,6 +16,7 @@ from lab.shopify.catalogue import (
     delivery_cost,
 )
 from lab.shopify.store import Line
+from lab.shoppers.world import KEEP_THE_LARGEST
 
 POPULAR = {
     "low-tide": 16,
@@ -35,6 +36,14 @@ _SIZES = (0.50, 0.34, 0.16)
 _FRAMES = (0.68, 0.19, 0.13)
 _HOW_MANY_PRINTS = (0.78, 0.17, 0.05)
 _TWO_OF_THE_SAME = 0.05
+_LARGEST = {
+    variant.id: next(
+        each.id
+        for each in product.variants
+        if (each.size, each.frame) == (SIZES[-1][0], variant.frame)
+    )
+    for product, variant in BY_VARIANT.values()
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +90,18 @@ def some_basket(random: Random) -> Basket:
         tuple(
             Line(_some_variant(random, product).id, 2 if random.random() < _TWO_OF_THE_SAME else 1)
             for product in some_prints(random, how_many)
+        )
+    )
+
+
+def keep_what_is_chosen(random: Random, basket: Basket) -> Basket:
+    """Where the largest size is chosen already, some who want a smaller one leave it so."""
+    return Basket(
+        tuple(
+            Line(_LARGEST[line.variant], line.quantity)
+            if random.random() < KEEP_THE_LARGEST
+            else line
+            for line in basket.lines
         )
     )
 

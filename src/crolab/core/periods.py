@@ -35,6 +35,9 @@ class Period:
     def __contains__(self, day: date) -> bool:
         return self.monday <= day <= self.last_day
 
+    def each_day(self) -> list[date]:
+        return [self.monday + timedelta(days=n) for n in range(7 * self.weeks)]
+
     def each_week(self) -> list[Period]:
         return [Period(self.monday + timedelta(weeks=n), 1) for n in range(self.weeks)]
 

@@ -24,6 +24,12 @@ def test_a_day_is_in_it_or_not() -> None:
     ]
 
 
+def test_each_day_is_in_it_once() -> None:
+    days = AUTUMN.each_day()
+    assert days == sorted(set(days))
+    assert (days[0], days[-1], len(days)) == (AUTUMN.monday, AUTUMN.last_day, 7 * AUTUMN.weeks)
+
+
 def test_its_weeks_follow_each_other_without_a_gap() -> None:
     weeks = AUTUMN.each_week()
     assert len(weeks) == 8

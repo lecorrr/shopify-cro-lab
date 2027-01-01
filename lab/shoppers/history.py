@@ -1,18 +1,21 @@
-"""Ten weeks in the life of the shop. The same seed always tells the same story."""
+"""23 weeks in the life of the shop. The same seed and the same decisions tell the same story."""
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from random import Random
 
 from lab.shopify.store import NewOrder, stamp
-from lab.shoppers.crowd import Crowd, Visitor
+from lab.shoppers.crowd import Dice, Visitor, arrivals
 from lab.shoppers.footsteps import Walk, as_hit, walk
-from lab.shoppers.world import EVERY_MISTAKE, PIXEL_SINCE, SENT_TWICE, TODAY, Mistake
+from lab.shoppers.storefront import Timetable
+from lab.shoppers.world import FIRST_DAY, PIXEL_SINCE, REPORTED, SENT_TWICE, TODAY
 
 SEED = 2026
+# Of a thousand who come back, four have stayed away for longer.
+COME_BACK_WITHIN = timedelta(weeks=2)
 
 type Hit = dict[str, object]
 
@@ -23,12 +26,35 @@ class Person:
     walks: list[Walk]
 
 
-def everybody(mistakes: frozenset[Mistake] = EVERY_MISTAKE) -> Iterator[Person]:
+def everybody(timetable: Timetable) -> Iterator[Person]:
+    yield from _until_the_report()
+    yield from _since_the_report(timetable)
+
+
+def _until_the_report() -> Iterator[Person]:
+    """All from the same dice, one after the other, so what was reported of them stays as it was."""
     who, how = Random(SEED), Random(SEED + 1)
-    for visits in Crowd(who, mistakes).people():
-        walks = [_until_today(walk(visit, how)) for visit in visits if visit.at < TODAY]
+    dice = Dice(who, Timetable({}))
+    for arrival in arrivals(who, FIRST_DAY, REPORTED.date()):
+        visits = [visit for visit in dice.visits_of(arrival) if visit.at < REPORTED]
+        if visits:
+            yield Person(visits[0].visitor, [_until_today(walk(visit, how)) for visit in visits])
+
+
+def _since_the_report(timetable: Timetable) -> Iterator[Person]:
+    """Each with dice of their own, so that nobody is changed by what others meet in the shop."""
+    who = Random(SEED + 3)
+    for arrival in arrivals(who, (REPORTED - COME_BACK_WITHIN).date(), TODAY.date()):
+        dice = Random(who.getrandbits(64))
+        # A visit is drawn only when the one before it has been walked. So it does not change what
+        # somebody has done when it is decided later what they will find.
+        walks = [
+            _until_today(walk(visit, dice))
+            for visit in Dice(dice, timetable).visits_of(arrival)
+            if REPORTED <= visit.at < TODAY
+        ]
         if walks:
-            yield Person(visits[0].visitor, walks)
+            yield Person(walks[0].visit.visitor, walks)
 
 
 def _until_today(walk: Walk) -> Walk:

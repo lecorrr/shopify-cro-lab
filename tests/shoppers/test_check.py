@@ -1,8 +1,10 @@
 """The truth is counted right, and the desk is told apart from it when it is wrong."""
 
+from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import httpx2
 import psycopg
@@ -15,22 +17,23 @@ from crolab.config import Desk
 from crolab.core.periods import Period
 from crolab.refresh import refresh
 from crolab.shopify.admin import AdminApi
+from crolab.trials_folder import read_plans
 from crolab.web.app import create_app
 from lab.shopify.store import Line, NewOrder
-from lab.shoppers import crowd, delivery
+from lab.shoppers import delivery
 from lab.shoppers.baskets import Basket
 from lab.shoppers.check import compare
 from lab.shoppers.crowd import Visit, Visitor
 from lab.shoppers.delivery import deliver
 from lab.shoppers.footsteps import Footstep, Told, Walk
 from lab.shoppers.history import Person, everybody
+from lab.shoppers.storefront import Timetable
 from lab.shoppers.truth import Kind, Way, count
-from lab.shoppers.world import Reached, Tags
+from lab.shoppers.world import TODAY, Reached, Tags
 from tests.conftest import Database
 from tests.shopify.orders import credentials
 
 MONDAY, SUNDAY = date(2026, 6, 29), date(2026, 8, 23)
-NOW = datetime(2026, 8, 25, tzinfo=UTC)
 EVENING = datetime(2026, 7, 9, 23, 20, tzinfo=UTC)
 CART = Told("cart_viewed", Reached.CART)
 PAID = Told("payment_info_submitted", Reached.PAYMENT, {"country": "NL"})
@@ -115,12 +118,6 @@ def test_a_way_has_the_print_that_was_opened_first_and_the_goods_of_its_checkout
     assert way == Way("phone", None, None, None, 3)
 
 
-@pytest.fixture
-def quiet_shop(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A fiftieth of the customers, so that a test can wait for them."""
-    monkeypatch.setattr(crowd, "VISITS_A_DAY", 40)
-
-
 def desk_for(database: Database, oldest_hit_days: int) -> TestClient:
     settings = Desk(
         database_url=SecretStr(database.desk),
@@ -128,7 +125,11 @@ def desk_for(database: Database, oldest_hit_days: int) -> TestClient:
         baseline_from=MONDAY,
         oldest_hit_days=oldest_hit_days,
     )
-    return TestClient(create_app(settings, lambda: NOW))
+    return TestClient(create_app(settings, lambda: TODAY))
+
+
+def people() -> Iterator[Person]:
+    return everybody(Timetable(read_plans(Path("trials"))))
 
 
 @pytest.mark.integration
@@ -138,7 +139,7 @@ def test_a_desk_that_takes_only_new_hits_says_so(client: TestClient, database: D
         desk_for(database, oldest_hit_days=7) as desk,
         pytest.raises(ValueError, match=r"the desk refuses hits: .*too long ago"),
     ):
-        deliver(client, desk)
+        deliver(client, desk, people())
 
 
 @pytest.mark.usefixtures("quiet_shop")
@@ -155,7 +156,7 @@ def test_a_delivery_that_is_cut_short_says_what_the_desk_had_saved(
         httpx2.Client(base_url="http://desk", transport=httpx2.MockTransport(answer)) as desk,
         pytest.raises(delivery.DeskGone, match=r"after it had saved 1200 hits: Server error '500"),
     ):
-        deliver(desk, desk)
+        deliver(desk, desk, people())
 
 
 @pytest.mark.integration
@@ -165,14 +166,14 @@ def test_the_desk_counts_what_really_happened(
 ) -> None:
     client.auth = credentials()
     with desk_for(database, oldest_hit_days=400) as desk:
-        first = deliver(client, desk)
-        again = deliver(client, desk)
+        first = deliver(client, desk, people())
+        again = deliver(client, desk, people())
     assert again["saved"] == 0
     assert again["repeated"] == first["saved"] + first["repeated"]
 
     period = Period(MONDAY, 8)
-    refresh(AdminApi(client), connection, period.start, NOW, NOW - timedelta(days=60))
-    truth = count(everybody(), MONDAY, SUNDAY)
+    refresh(AdminApi(client), connection, period.start, TODAY, TODAY - timedelta(days=200))
+    truth = count(people(), MONDAY, SUNDAY)
     figures = compare(connection, period, truth)
     assert [figure for figure in figures if not figure.is_equal] == []
     assert truth.orders > 40

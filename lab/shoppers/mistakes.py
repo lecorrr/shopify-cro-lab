@@ -1,4 +1,4 @@
-"""What the shop loses to each of its mistakes: at which step, from whom, and how many."""
+"""What the shop loses to each of its mistakes: before which step, from whom, and how many."""
 
 from __future__ import annotations
 
@@ -36,46 +36,33 @@ class Customer:
 
 @dataclass(frozen=True, slots=True)
 class Loss:
-    mistake: Mistake
     before: Reached
     share: Callable[[Customer], float]
 
 
-LOSSES = (
-    Loss(
-        Mistake.HEAVY_PICTURES,
-        Reached.PRODUCT,
-        lambda customer: 0.05 if customer.device == "phone" else 0.01,
+LOSSES = {
+    Mistake.HEAVY_PICTURES: Loss(
+        Reached.PRODUCT, lambda customer: 0.05 if customer.device == "phone" else 0.01
     ),
-    Loss(
-        Mistake.BUTTON_BELOW_TEXT,
-        Reached.CART,
-        lambda customer: 0.20 if customer.device == "phone" else 0.0,
+    Mistake.BUTTON_BELOW_TEXT: Loss(
+        Reached.CART, lambda customer: 0.20 if customer.device == "phone" else 0.0
     ),
-    Loss(Mistake.SIZES_WITHOUT_SCALE, Reached.CART, lambda _: 0.04),
-    Loss(
-        Mistake.SOLD_OUT_FIRST,
-        Reached.CART,
-        lambda customer: 0.20 if customer.wish.opens_sold_out else 0.0,
+    Mistake.SIZES_WITHOUT_SCALE: Loss(Reached.CART, lambda _: 0.04),
+    Mistake.SOLD_OUT_FIRST: Loss(
+        Reached.CART, lambda customer: 0.20 if customer.wish.opens_sold_out else 0.0
     ),
-    Loss(
-        Mistake.ACCOUNT_REQUIRED,
-        Reached.CHECKOUT,
-        lambda customer: 0.05 if customer.has_account else 0.16,
+    Mistake.ACCOUNT_REQUIRED: Loss(
+        Reached.CHECKOUT, lambda customer: 0.05 if customer.has_account else 0.16
     ),
-    Loss(Mistake.DISCOUNT_BOX, Reached.CHECKOUT, lambda _: 0.01),
-    Loss(
-        Mistake.LATE_DELIVERY_COST,
-        Reached.DELIVERY,
-        lambda customer: float(customer.wish.delivery / Decimal(75)),
+    Mistake.DISCOUNT_BOX: Loss(Reached.CHECKOUT, lambda _: 0.01),
+    Mistake.LATE_DELIVERY_COST: Loss(
+        Reached.DELIVERY, lambda customer: float(customer.wish.delivery / Decimal(75))
     ),
-    Loss(
-        Mistake.CARDS_ONLY,
-        Reached.PAYMENT,
-        lambda customer: COUNTRIES[customer.country].miss_their_way_to_pay,
+    Mistake.CARDS_ONLY: Loss(
+        Reached.PAYMENT, lambda customer: COUNTRIES[customer.country].miss_their_way_to_pay
     ),
-)
+}
 
 
 def losses_to(mistakes: Container[Mistake]) -> tuple[Loss, ...]:
-    return tuple(loss for loss in LOSSES if loss.mistake in mistakes)
+    return tuple(loss for mistake, loss in LOSSES.items() if mistake in mistakes)

@@ -12,6 +12,7 @@ from lab.shopify.catalogue import BY_VARIANT, COLLECTIONS, Product
 from lab.shopify.store import Line, NewOrder, stamp
 from lab.shoppers.baskets import Basket
 from lab.shoppers.crowd import Visit, some_uuid
+from lab.shoppers.storefront import Seen
 from lab.shoppers.world import (
     CANCEL_THE_ORDER,
     CLOSE_BEFORE_THE_LAST_PAGE,
@@ -110,13 +111,13 @@ def _looking_around(random: Random) -> Iterator[Page]:
 def _shopping(visit: Visit, random: Random) -> Iterator[Page]:
     if random.random() < 0.6:
         yield _collection(random.choice(visit.basket.first.collections))
-    yield _product(visit.basket.first)
+    yield _product(visit.basket.first, visit.seen)
     if visit.reached < Reached.CART:
         return
     lines: list[Line] = []
     for line in visit.basket.lines:
         if lines:
-            yield _product(BY_VARIANT[line.variant][0])
+            yield _product(BY_VARIANT[line.variant][0], visit.seen)
         # The page of a print adds one of it. How many it should be is said in the cart.
         yield _cart(Basket((*lines, Line(line.variant, 1))), just_added=line.variant)
         lines.append(line)
@@ -156,11 +157,14 @@ def _collection(handle: str) -> Page:
     return Page(f"/collections/{handle}", (Told("page_viewed"), Told("collection_viewed")))
 
 
-def _product(product: Product) -> Page:
-    shown = product.variants[0]
-    details = _variant(product, shown.id) | _money(shown.price)
-    viewed = Told("product_viewed", Reached.PRODUCT, details)
-    return Page(f"/products/{product.handle}", (Told("page_viewed"), viewed))
+def _product(product: Product, seen: Seen | None) -> Page:
+    # Shopify tells the first variant, whichever the theme has chosen for the visitor.
+    first = product.variants[0]
+    details = _variant(product, first.id) | _money(first.price)
+    told = [Told("page_viewed"), Told("product_viewed", Reached.PRODUCT, details)]
+    if seen:
+        told.append(Told("trial_seen", details={"trial": seen.trial, "version": seen.version}))
+    return Page(f"/products/{product.handle}", tuple(told))
 
 
 def _cart(basket: Basket, just_added: int | None = None) -> Page:

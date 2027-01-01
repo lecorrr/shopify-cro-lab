@@ -2,29 +2,29 @@
 
 from collections import Counter
 from decimal import Decimal
-from itertools import islice
-from random import Random
+from functools import cache
 
 import pytest
 
-from lab.shoppers.crowd import Crowd
 from lab.shoppers.mending import Newcomer, expected_orders, what_mending_brings
 from lab.shoppers.mistakes import Customer, Wish
 from lab.shoppers.world import EVERY_MISTAKE, Mistake, Reached
+from tests.shoppers.people import some_people
 
 PEOPLE = 30_000
 
 
+@cache
 def played(mistakes: frozenset[Mistake]) -> tuple[Counter[Newcomer], int]:
     newcomers: Counter[Newcomer] = Counter()
     orders = 0
-    for visits in islice(Crowd(Random(3), mistakes).people(), PEOPLE):
+    for visits in some_people(PEOPLE, mistakes=mistakes):
         newcomers[Newcomer.of(visits[0])] += 1
         orders += sum(visit.reached is Reached.ORDER for visit in visits)
     return newcomers, orders
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def newcomers() -> Counter[Newcomer]:
     return played(EVERY_MISTAKE)[0]
 

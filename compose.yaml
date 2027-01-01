@@ -24,11 +24,12 @@ x-desk-settings: &desk-settings
   CROLAB_NOTE: Hangwell is invented, and so are its customers and the agency that writes this.
   CROLAB_BASELINE_FROM: "2026-06-29"
   CROLAB_BASELINE_WEEKS: "8"
-  # The invented customers came in the summer of 2026. A real desk refuses hits as old as that.
+  # The invented customers came in 2026. A real desk refuses hits as old as that.
   CROLAB_OLDEST_HIT_DAYS: "3650"
   CROLAB_AUDIT: /audit
+  CROLAB_TRIALS: /trials
 
-x-audit: &audit ["./audit:/audit:ro"]
+x-folders: &folders ["./audit:/audit:ro", "./trials:/trials:ro"]
 
 services:
   postgres:
@@ -68,7 +69,7 @@ services:
     environment:
       <<: *desk-settings
       CROLAB_DATABASE_URL: postgresql://crolab_desk:${CROLAB_DESK_PASSWORD:?run make env first}@postgres/crolab
-    volumes: *audit
+    volumes: *folders
     ports: ["127.0.0.1:${DESK_PORT:-8941}:8941"]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -110,7 +111,7 @@ services:
       CROLAB_CLIENT_SECRET: ${SHOPIFY_CLIENT_SECRET}
       # The stand-in shows all orders, and Shopify those of 60 days.
       CROLAB_OLDEST_ORDER_DAYS: "3650"
-    volumes: *audit
+    volumes: *folders
     depends_on: &both
       desk: { condition: service_healthy }
       shop: { condition: service_healthy }
@@ -120,7 +121,7 @@ services:
     profiles: [commands]
     command: [report]
     environment: *desk-settings
-    volumes: *audit
+    volumes: *folders
     depends_on:
       desk: { condition: service_healthy }
 
@@ -133,6 +134,8 @@ services:
       LAB_CLIENT_SECRET: ${SHOPIFY_CLIENT_SECRET}
       LAB_SHOP_URL: http://shop:8940
       LAB_DESK_URL: http://desk:8941
+      LAB_TRIALS: /trials
+    volumes: ["./trials:/trials:ro"]
     depends_on: *both
 
   truth:
@@ -140,7 +143,7 @@ services:
     profiles: [commands]
     command: [check]
     environment: *desk-settings
-    volumes: *audit
+    volumes: *folders
     depends_on:
       desk: { condition: service_healthy }
 

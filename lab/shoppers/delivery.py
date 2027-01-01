@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from itertools import batched
@@ -14,7 +14,7 @@ from random import Random
 import httpx2
 
 from lab.shopify.store import NewOrder
-from lab.shoppers.history import SEED, Hit, everybody, hits_of, orders_of, tests_by_the_agency
+from lab.shoppers.history import SEED, Hit, Person, hits_of, orders_of, tests_by_the_agency
 
 PEOPLE_AT_ONCE = 2_000
 HITS_IN_A_REQUEST = 500
@@ -26,13 +26,13 @@ class DeskGone(Exception):
     """In the middle of it. Says how many hits the desk had called saved until then."""
 
 
-def deliver(shop: httpx2.Client, desk: httpx2.Client) -> Counter[str]:
+def deliver(shop: httpx2.Client, desk: httpx2.Client, everybody: Iterable[Person]) -> Counter[str]:
     """What became of the hits. To do all of it again changes nothing."""
     random = Random(SEED + 2)
     orders = tests_by_the_agency()
     became: Counter[str] = Counter()
     with ThreadPoolExecutor(REQUESTS_AT_ONCE) as threads:
-        for people in batched(everybody(), PEOPLE_AT_ONCE, strict=False):
+        for people in batched(everybody, PEOPLE_AT_ONCE, strict=False):
             orders += orders_of(people)
             requests = batched(hits_of(people, random), HITS_IN_A_REQUEST, strict=False)
             try:

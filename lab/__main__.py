@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 import httpx2
 import psycopg
 import typer
 import uvicorn
-from pydantic import SecretStr
+from pydantic import DirectoryPath, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from crolab.audit_folder import read_audit
 from crolab.config import Desk
 from crolab.shopify.admin import ClientCredentials
+from crolab.trials_folder import read_plans
 from crolab.web.audit import load_audit
 from lab.shopify.app import Shop, create_app
 from lab.shoppers.audited import Found, find_mistakes
@@ -21,6 +23,7 @@ from lab.shoppers.check import Figure, compare
 from lab.shoppers.delivery import DeskGone, deliver
 from lab.shoppers.history import everybody
 from lab.shoppers.mending import what_mending_brings
+from lab.shoppers.storefront import Timetable
 from lab.shoppers.truth import Truth, count
 from lab.shoppers.world import Mistake
 
@@ -34,6 +37,7 @@ class Addresses(BaseSettings):
     client_secret: SecretStr
     shop_url: str = "http://127.0.0.1:8940"
     desk_url: str = "http://127.0.0.1:8941"
+    trials: DirectoryPath = Path("trials")
 
 
 @app.command()
@@ -47,7 +51,7 @@ def shop(host: str = "127.0.0.1", port: int = 8940) -> None:
 
 @app.command()
 def shoppers() -> None:
-    """Ten weeks of customers. They come only once, however often this is run."""
+    """23 weeks of customers. They come only once, however often this is run."""
     addresses = Addresses()
     secret = addresses.client_secret.get_secret_value()
     credentials = ClientCredentials(addresses.client_id, secret)
@@ -56,7 +60,7 @@ def shoppers() -> None:
         httpx2.Client(base_url=addresses.desk_url, timeout=60) as desk,
     ):
         try:
-            became = deliver(shop, desk)
+            became = deliver(shop, desk, everybody(Timetable(read_plans(addresses.trials))))
         except DeskGone as gone:
             print(gone)
             raise typer.Exit(1) from gone
@@ -70,7 +74,8 @@ def shoppers() -> None:
 def check() -> None:
     """Is what the desk has counted what really happened, and has the audit found every mistake?"""
     desk = Desk()
-    truth = count(everybody(), desk.baseline.monday, desk.baseline.last_day)
+    trials = read_plans(desk.trials) if desk.trials else {}
+    truth = count(everybody(Timetable(trials)), desk.baseline.monday, desk.baseline.last_day)
     found = None
     with psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection:
         figures = compare(connection, desk.baseline, truth)

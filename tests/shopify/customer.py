@@ -21,6 +21,8 @@ ADDRESS = {
 CARD = {"number": "1", "name": "M Jansen", "expiry": "12 / 29", "security_code": "123"}
 
 _TOLD = re.compile(r'<script type="application/json" id="shopify-page">(.*?)</script>', re.DOTALL)
+_PUBLISHED = re.compile(r"Shopify\.analytics\.publish\('([\w:]+)', {(.*?)}\);", re.DOTALL)
+_FIELD = re.compile(r'(\w+): ("[^"]*")')
 
 
 class Customer:
@@ -37,6 +39,9 @@ class Customer:
         """What the page tells the pixel. A page without a pixel tells nothing."""
         told = _TOLD.search(self.page.text)
         events: list[dict[str, Any]] = json.loads(told[1])["events"] if told else []
+        for name, fields in _PUBLISHED.findall(self.page.text):
+            data = {field: json.loads(value) for field, value in _FIELD.findall(fields)}
+            events.append({"name": name, "customData": data})
         return events
 
     @property

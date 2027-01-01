@@ -3,15 +3,14 @@
 from collections import Counter
 from datetime import timedelta
 from decimal import Decimal
-from itertools import islice
 from random import Random
 
 import pytest
 
 from lab.shopify.catalogue import BY_VARIANT
 from lab.shopify.store import Line
-from lab.shoppers.baskets import POPULAR, Basket, some_basket
-from lab.shoppers.crowd import Crowd, Visit
+from lab.shoppers.baskets import POPULAR, Basket, keep_what_is_chosen, some_basket
+from lab.shoppers.crowd import Visit
 from lab.shoppers.mistakes import LOSSES, Customer, Wish
 from lab.shoppers.world import (
     COUNTRIES,
@@ -19,10 +18,10 @@ from lab.shoppers.world import (
     GO_ON,
     SOURCES,
     SOURCES_OF_RETURNS,
-    TODAY,
     Mistake,
     Reached,
 )
+from tests.shoppers.people import some_people
 
 PLAIN = Basket((Line(811001, 1),))
 FRAMED = Basket((Line(811002, 1),))
@@ -31,8 +30,7 @@ OF_A_SOLD_OUT_PRINT = Basket((Line(810104, 1),))
 
 
 def some_visits(mistakes: frozenset[Mistake] = EVERY_MISTAKE, people: int = 12_000) -> list[Visit]:
-    crowd = Crowd(Random(3), mistakes).people()
-    return [visit for visits in islice(crowd, people) for visit in visits]
+    return [visit for visits in some_people(people, mistakes=mistakes) for visit in visits]
 
 
 def conversion(visits: list[Visit]) -> float:
@@ -51,7 +49,7 @@ def test_the_same_seed_brings_the_same_people() -> None:
 
 
 def test_people_come_as_the_world_says() -> None:
-    visits = [visit for visit in some_visits() if visit.at < TODAY]
+    visits = some_visits()
     of_all = len(visits)
     countries = Counter(visit.visitor.country for visit in visits)
     assert countries["NL"] / of_all == pytest.approx(0.38, abs=0.02)
@@ -60,7 +58,7 @@ def test_people_come_as_the_world_says() -> None:
 
 
 def test_whoever_left_a_full_cart_finds_it_again() -> None:
-    people = [each for each in islice(Crowd(Random(3)).people(), 12_000) if len(each) == 2]
+    people = [each for each in some_people(12_000) if len(each) == 2]
     came_back = [(first, second) for first, second in people if second.has_old_basket]
     assert came_back
     for first, second in came_back:
@@ -98,12 +96,12 @@ def customer(
 def test_a_mistake_costs_most_where_it_is_met(
     mistake: Mistake, harmed: Customer, spared: Customer
 ) -> None:
-    loss = next(loss for loss in LOSSES if loss.mistake is mistake)
+    loss = LOSSES[mistake]
     assert 1 > loss.share(harmed) > loss.share(spared) >= 0
 
 
 def test_every_mistake_costs_something() -> None:
-    assert [loss.mistake for loss in LOSSES] == list(Mistake)
+    assert list(LOSSES) == list(Mistake)
 
 
 def test_nobody_can_put_a_sold_out_print_into_the_cart() -> None:
@@ -111,6 +109,16 @@ def test_nobody_can_put_a_sold_out_print_into_the_cart() -> None:
     wanted = {line.variant for _ in range(3_000) for line in some_basket(random).lines}
     assert all(BY_VARIANT[variant][1].is_available for variant in wanted)
     assert {BY_VARIANT[variant][0].handle for variant in wanted} == set(POPULAR)
+
+
+def test_every_fourth_keeps_the_largest_size_with_the_frame_that_they_wanted() -> None:
+    random = Random(5)
+    small_in_oak = Basket((Line(811002, 2),))
+    kept = Counter(keep_what_is_chosen(random, small_in_oak) for _ in range(4_000))
+    large_in_oak = Basket((Line(811008, 2),))
+    assert set(kept) == {small_in_oak, large_in_oak}
+    assert kept[large_in_oak] / 4_000 == pytest.approx(0.25, abs=0.03)
+    assert keep_what_is_chosen(random, large_in_oak) == large_in_oak
 
 
 def test_a_basket_knows_what_it_costs() -> None:

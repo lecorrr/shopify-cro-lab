@@ -12,10 +12,13 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from enum import IntEnum, StrEnum
 
-# People came before the pixel did, and the last ones come on the day before the report is written.
+# People came before the pixel did.
 FIRST_DAY = date(2026, 6, 15)
 PIXEL_SINCE = datetime(2026, 6, 28, tzinfo=UTC)
-TODAY = datetime(2026, 8, 25, tzinfo=UTC)
+# The client has the baseline of the shop since then. The first A/B test begins a week later.
+REPORTED = datetime(2026, 8, 25, tzinfo=UTC)
+# The last test has been over for a day, and Black Friday is in three.
+TODAY = datetime(2026, 11, 24, tzinfo=UTC)
 
 # First visits. Every tenth person comes a second time.
 VISITS_A_DAY = 2050
@@ -151,6 +154,11 @@ EVERY_MISTAKE = frozenset(Mistake)
 
 COME_BACK_AFTER = {Reached.SHOP: 0.04, Reached.PRODUCT: 0.15, Reached.ORDER: 0.08}
 COME_BACK_WITH_A_CART = 0.34
+
+# Of those who want a smaller size, so many keep the largest if it is chosen already.
+KEEP_THE_LARGEST = 0.25
+# Whoever comes back during a test without the cookie gets one of its versions as if they were new.
+LOSE_THE_COOKIE = 0.06
 
 # What a neat model leaves out, and a real shop has every day.
 LEAVE_THE_PHONE_FOR_A_WHILE = 0.015
