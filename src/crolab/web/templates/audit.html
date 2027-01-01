@@ -145,7 +145,7 @@
             <div><dt>Who takes part</dt><dd>{% if worth and worth.gap %}{{ worth.gap.who }}, every visit{% else %}Every visit{% endif %} that {{ did[trial.begins] | lower }}. Half of them see the change.</dd></div>
             <div><dt>What counts</dt><dd>How many of them {{ did[trial.counts] | lower }}. So far {{ trial.now | percent }}.</dd></div>
             <div><dt>What it can show</dt><dd>A rise to {{ trial.then | percent }}{{ ", which is " ~ (hoped_for | percent(0)) ~ " of what it could bring" if trial.is_hoped_for }}. It finds that in at least four of five tests, and a smaller one less often.</dd></div>
-            <div><dt>How long</dt><dd>{{ trial.weeks }} weeks, whatever it says before.</dd></div>
+            <div><dt>How long</dt><dd>{{ trial.weeks }} weeks, unless it does harm before.</dd></div>
           </dl>
         </dd>
         {% endif %}

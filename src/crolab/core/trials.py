@@ -1,7 +1,7 @@
 """How long an A/B test has to run. It is worked out before the test begins, and never after.
 
 Half of the visits see the shop as it is, and half of them the new one. The test ends on its last
-day, whatever it says before.
+day, unless it does harm before.
 """
 
 from __future__ import annotations

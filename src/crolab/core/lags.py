@@ -6,7 +6,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from crolab.core.funnel import Funnel, Step
-from crolab.core.rates import Rate, is_lower, wide_of_the_mark
+from crolab.core.means import Mean, wide_of_the_mark
+from crolab.core.rates import Rate, is_lower
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,5 +45,5 @@ def likely_lost(lost: float, lag: Lag, some: Funnel) -> tuple[float, float] | No
     if not lag.rate.part:
         return None
     ordered = some.reached(Step.ORDER)
-    off = wide_of_the_mark(lag.rate, lag.others)
+    off = wide_of_the_mark(Mean.of(lag.rate), Mean.of(lag.others))
     return max(0.0, (lost + ordered) / off - ordered), (lost + ordered) * off - ordered

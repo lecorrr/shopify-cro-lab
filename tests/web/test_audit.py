@@ -136,11 +136,11 @@ def test_a_test_comes_with_its_plan() -> None:
     assert "Low Tide, every visit that looked at a product." in with_a_gap
     assert "How many of them ordered. So far 5.0%." in with_a_gap
     assert "A rise to 7.5%, which is 50% of what it could bring." in with_a_gap
-    assert "2 weeks, whatever it says before." in with_a_gap
+    assert "2 weeks, unless it does harm before." in with_a_gap
     assert "Every visit that looked at a product." in without
     assert "How many of them had something in the cart. So far 15.0%." in without
     assert "of what it could bring" not in without
-    assert "4 weeks, whatever it says before." in without
+    assert "4 weeks, unless it does harm before." in without
 
 
 def test_it_is_told_how_little_a_test_of_the_whole_shop_would_show() -> None:
