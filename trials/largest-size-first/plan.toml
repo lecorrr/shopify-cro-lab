@@ -32,3 +32,7 @@ its place.
 [draft]
 theme = 150000000102
 settings = { opens_with = "largest_size" }
+
+# All of the above was written before the test, and this after it.
+[after]
+stopped = 2026-10-19

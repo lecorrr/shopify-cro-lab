@@ -18,6 +18,8 @@ LOW, HIGH = "product__about--below-the-text", "product__about--below-the-price"
 # The button test is from 31 August to 27 September, and the next one begins on the day after.
 IN_SEPTEMBER = datetime(2026, 9, 7, 12, tzinfo=UTC)
 IN_OCTOBER = datetime(2026, 9, 28, tzinfo=UTC)
+# The second test would have run until the 25th.
+AFTER_IT_WAS_STOPPED = datetime(2026, 10, 19, tzinfo=UTC)
 IN_JANUARY = datetime(2027, 1, 4, tzinfo=UTC)
 
 
@@ -59,7 +61,9 @@ def test_the_page_tells_the_pixel_which_version_it_is(settings: Shop, version: s
     assert f'"{version}"' in told
 
 
-@pytest.mark.parametrize("moment", [datetime(2026, 8, 30, 23, 59, tzinfo=UTC), IN_JANUARY])
+@pytest.mark.parametrize(
+    "moment", [datetime(2026, 8, 30, 23, 59, tzinfo=UTC), AFTER_IT_WAS_STOPPED, IN_JANUARY]
+)
 def test_while_no_test_runs_everybody_sees_the_same_and_nothing_is_kept(
     settings: Shop, moment: datetime
 ) -> None:
