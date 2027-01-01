@@ -12,14 +12,14 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 
 from lab.shoppers.chances import (
-    chance_of,
     chance_to_come_back,
     has_made_an_account,
+    how_it_ends,
     leaves_a_full_cart,
 )
-from lab.shoppers.crowd import BY_CHANNEL, Visit
+from lab.shoppers.crowd import BY_CHANNEL
 from lab.shoppers.mistakes import Customer, Loss, Wish, losses_to
-from lab.shoppers.world import EVERY_MISTAKE, SOURCES_OF_RETURNS, Mistake, Reached, Source
+from lab.shoppers.world import EVERY_MISTAKE, SOURCES_OF_RETURNS, Mistake, Reached
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,16 +28,6 @@ class Newcomer:
 
     channel: str
     customer: Customer
-
-    @classmethod
-    def of(cls, visit: Visit) -> Newcomer:
-        customer = Customer(
-            device=visit.visitor.device,
-            country=visit.visitor.country,
-            has_account=False,
-            wish=Wish.for_(visit.basket),
-        )
-        return cls(visit.channel, customer)
 
 
 def what_mending_brings(newcomers: Mapping[Newcomer, int]) -> dict[Mistake, float]:
@@ -56,12 +46,13 @@ def expected_orders(newcomers: Mapping[Newcomer, int], mistakes: frozenset[Mista
     begin_again: defaultdict[Customer, float] = defaultdict(float)
     for newcomer, people in newcomers.items():
         source = BY_CHANNEL[newcomer.channel]
-        for reached, share in _ends(newcomer.customer, source, losses).items():
+        for reached, share in how_it_ends(newcomer.customer, source, losses).items():
             orders += people * share if reached is Reached.ORDER else 0
             come_back = people * share * chance_to_come_back(reached)
             customer = replace(newcomer.customer, has_account=has_made_an_account(reached))
             if leaves_a_full_cart(reached):
-                orders += come_back * _ends(customer, source, losses, Reached.CART)[Reached.ORDER]
+                from_the_cart = how_it_ends(customer, source, losses, Reached.CART)
+                orders += come_back * from_the_cart[Reached.ORDER]
             else:
                 begin_again[customer] += come_back
     wishes = _wishes(newcomers)
@@ -85,20 +76,7 @@ def _orders_of_a_return(
     return sum(
         by_channel
         * by_wish
-        * _ends(replace(customer, wish=wish), BY_CHANNEL[channel], losses)[Reached.ORDER]
+        * how_it_ends(replace(customer, wish=wish), BY_CHANNEL[channel], losses)[Reached.ORDER]
         for channel, by_channel in SOURCES_OF_RETURNS.items()
         for wish, by_wish in wishes.items()
     )
-
-
-def _ends(
-    customer: Customer, source: Source, losses: Iterable[Loss], begin: Reached = Reached.SHOP
-) -> dict[Reached, float]:
-    """How likely a visit gets to each step and no further."""
-    ends = {}
-    gets_here = 1.0
-    for step in range(begin, Reached.ORDER):
-        goes_on = chance_of(Reached(step + 1), customer, source, losses)
-        ends[Reached(step)] = gets_here * (1 - goes_on)
-        gets_here *= goes_on
-    return ends | {Reached.ORDER: gets_here}

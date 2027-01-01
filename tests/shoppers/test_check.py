@@ -28,6 +28,7 @@ from lab.shoppers.crowd import Visit, Visitor
 from lab.shoppers.delivery import deliver
 from lab.shoppers.footsteps import Footstep, Told, Walk
 from lab.shoppers.history import Person, everybody
+from lab.shoppers.mistakes import Customer, Wish
 from lab.shoppers.storefront import Seen, Timetable
 from lab.shoppers.truth import Kind, Truth, Way, count
 from lab.shoppers.world import TODAY, Reached, Tags
@@ -55,13 +56,15 @@ ORDER = NewOrder(
 def person(*told: tuple[float, Told], order: NewOrder | None = None) -> Person:
     """Comes from a letter, and does this so many minutes after 23:20 UTC."""
     visitor = Visitor("visitor-0001", "phone", "NL", is_counted=True)
+    basket = Basket((Line(811001, 1),))
     visit = Visit(
         visitor=visitor,
+        customer=Customer("phone", "NL", has_account=False, wish=Wish.for_(basket)),
         at=EVENING,
         channel="Email",
         tags=Tags(source="newsletter", medium="email"),
         reached=max(each.reached for _, each in told),
-        basket=Basket((Line(811001, 1),)),
+        basket=basket,
         has_old_basket=False,
     )
     steps = [

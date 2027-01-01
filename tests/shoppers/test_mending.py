@@ -19,7 +19,7 @@ def played(mistakes: frozenset[Mistake]) -> tuple[Counter[Newcomer], int]:
     newcomers: Counter[Newcomer] = Counter()
     orders = 0
     for visits in some_people(PEOPLE, mistakes=mistakes):
-        newcomers[Newcomer.of(visits[0])] += 1
+        newcomers[Newcomer(visits[0].channel, visits[0].customer)] += 1
         orders += sum(visit.reached is Reached.ORDER for visit in visits)
     return newcomers, orders
 

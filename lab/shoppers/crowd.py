@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from itertools import accumulate
 from random import Random
@@ -61,6 +61,7 @@ class Visitor:
 @dataclass(frozen=True, slots=True)
 class Visit:
     visitor: Visitor
+    customer: Customer
     at: datetime
     channel: str
     tags: Tags
@@ -107,9 +108,13 @@ class Dice:
         visitor, wanted = self._visitor(arrival.source), some_basket(random)
         shop = self._timetable.meet(random, arrival.day)
         basket = self._choose(wanted, shop)
-        reached = self._how_far(visitor, arrival.source, basket, shop)
+        customer = Customer(
+            visitor.device, visitor.country, has_account=False, wish=Wish.for_(basket)
+        )
+        reached = self._how_far(customer, arrival.source, shop)
         first = Visit(
             visitor=visitor,
+            customer=customer,
             at=self._moment(arrival.day),
             channel=arrival.source.channel,
             tags=arrival.tags,
@@ -134,12 +139,17 @@ class Dice:
         shop = self._timetable.meet(random, day, first.seen)
         if not has_old_basket:
             basket = self._choose(basket, shop)
+        customer = replace(
+            first.customer, has_account=has_made_an_account(first.reached), wish=Wish.for_(basket)
+        )
+        begin = Reached.CART if has_old_basket else Reached.SHOP
         return Visit(
             visitor=first.visitor,
+            customer=customer,
             at=at,
             channel=channel,
             tags=tags,
-            reached=self._how_far(first.visitor, source, basket, shop, before=first.reached),
+            reached=self._how_far(customer, source, shop, begin),
             basket=basket,
             has_old_basket=has_old_basket,
             seen=shop.seen,
@@ -161,17 +171,9 @@ class Dice:
         return keep_what_is_chosen(self._random, wanted) if shop.opens_with_largest else wanted
 
     def _how_far(
-        self,
-        visitor: Visitor,
-        source: Source,
-        basket: Basket,
-        shop: Storefront,
-        before: Reached = Reached.SHOP,
+        self, customer: Customer, source: Source, shop: Storefront, begin: Reached = Reached.SHOP
     ) -> Reached:
-        customer = Customer(
-            visitor.device, visitor.country, has_made_an_account(before), Wish.for_(basket)
-        )
-        reached = Reached.CART if leaves_a_full_cart(before) else Reached.SHOP
+        reached = begin
         while reached < Reached.ORDER:
             following = Reached(reached + 1)
             if self._random.random() >= chance_of(following, customer, source, shop.losses):

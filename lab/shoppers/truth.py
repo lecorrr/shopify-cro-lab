@@ -86,7 +86,7 @@ def count(people: Iterable[Person], baseline: Period, trials: Mapping[str, Plan]
     for person in people:
         first_visit = person.walks[0].visit
         if _day(first_visit.at) in baseline:
-            truth.newcomers[Newcomer.of(first_visit)] += 1
+            truth.newcomers[Newcomer(first_visit.channel, first_visit.customer)] += 1
         for walk in person.walks:
             _count_order(truth, person, walk, baseline)
         visits = list(_visits(person))

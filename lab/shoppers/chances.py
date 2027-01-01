@@ -21,6 +21,19 @@ def chance_of(step: Reached, customer: Customer, source: Source, losses: Iterabl
     return chance
 
 
+def how_it_ends(
+    customer: Customer, source: Source, losses: Iterable[Loss], begin: Reached = Reached.SHOP
+) -> dict[Reached, float]:
+    """How likely a visit gets to each step and no further."""
+    ends = {}
+    gets_here = 1.0
+    for step in range(begin, Reached.ORDER):
+        goes_on = chance_of(Reached(step + 1), customer, source, losses)
+        ends[Reached(step)] = gets_here * (1 - goes_on)
+        gets_here *= goes_on
+    return ends | {Reached.ORDER: gets_here}
+
+
 def chance_to_come_back(reached: Reached) -> float:
     return COME_BACK_AFTER.get(reached, COME_BACK_WITH_A_CART)
 
