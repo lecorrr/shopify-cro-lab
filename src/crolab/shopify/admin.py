@@ -20,8 +20,8 @@ from crolab.contracts import Order
 API_VERSION = "2026-10"
 ATTEMPTS = 5
 
-# One query may cost 1,000 points. An order with its two sums is five objects, and as a rule an
-# object costs one point.
+# One query may cost 1,000 points. At one for every object, and an order with its two sums is five,
+# a hundred orders cost 502.
 ORDERS = """
 query ChangedOrders($changed: String!, $after: String) {
   orders(first: 100, after: $after, query: $changed, sortKey: UPDATED_AT) {

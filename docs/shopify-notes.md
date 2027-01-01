@@ -15,7 +15,7 @@ as what it was copied from. So here is what the code takes for granted, and wher
 | `checkoutToken` is there to tie an order to the events of a pixel | The same schema |
 | `subtotalPriceSet` is after discounts and before returns, with tax if the prices have it | The same schema |
 | An app is shown the orders that were made in the last 60 days, unless it is allowed `read_all_orders`. The eight weeks of the baseline are 56 days | [Access scopes](https://shopify.dev/docs/api/usage/access-scopes) |
-| A query may cost 1,000 points, and an object in it costs one as a rule. What a shop gets back every second depends on its plan | [Rate limits](https://shopify.dev/docs/apps/build/apis/graphql-admin/rate-limits). The desk takes the numbers from the answer |
+| A query may cost 1,000 points. An object in it costs one as a rule, and a long list less than its objects: Shopify's own example with 50 orders costs 9. What a shop gets back every second depends on its plan | [Rate limits](https://shopify.dev/docs/apps/build/apis/graphql-admin/rate-limits). The desk takes the numbers from the answer |
 | The search for orders takes a moment as a text in quotes | [Search syntax](https://shopify.dev/docs/api/usage/search-syntax), [orders](https://shopify.dev/docs/api/admin-graphql/latest/queries/orders) |
 | Most internal errors come with the status 200 and the code `INTERNAL_SERVER_ERROR` | [Admin API, errors](https://shopify.dev/docs/api/admin-graphql) |
 | Shopify answers for a retired version of the API with the oldest one it still has, and names it in `X-Shopify-API-Version` | [API versioning](https://shopify.dev/docs/api/usage/versioning) |

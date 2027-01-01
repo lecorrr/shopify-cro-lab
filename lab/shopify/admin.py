@@ -103,7 +103,7 @@ def admin_api(store: Store, access: Access, bucket: Bucket) -> APIRouter:
 
 
 def _cost(query: str) -> int:
-    """Two points for a list, and five for every order in it with its two sums of money."""
+    """The most it could be: two points for a list, and five for every order with its two sums."""
     return sum(2 + 5 * int(first) for first in re.findall(r"\bfirst:\s*(\d+)", query))
 
 

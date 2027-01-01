@@ -21,6 +21,9 @@ from lab.shopify.front.rollouts import Rollouts
 from lab.shopify.front.theme import Page, Theme
 from lab.shopify.store import NewOrder, Store
 
+# Of Shopify's largest plan. With those of a smaller one the desk would wait for its first orders.
+POINTS, POINTS_A_SECOND = 40_000, 2_000
+
 
 class Shop(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="LAB_", frozen=True)
@@ -46,7 +49,7 @@ def create_app(shop: Shop, now: Callable[[], datetime] = _now) -> FastAPI:
     rollouts = Rollouts(Theme(shop.theme), read_plans(shop.trials), lambda: now().date())
     front = ShopFront(rollouts, store)
 
-    app.include_router(admin_api(store, access, Bucket(20_000, 1_000)))
+    app.include_router(admin_api(store, access, Bucket(POINTS, POINTS_A_SECOND)))
     app.include_router(files(shop.theme, shop.pictures, shop.pixel, shop.collector_url))
     app.include_router(checkout_pages(store, now))
     app.include_router(cart_pages(front))
@@ -57,7 +60,7 @@ def create_app(shop: Shop, now: Callable[[], datetime] = _now) -> FastAPI:
     def take_orders(
         orders: list[NewOrder], x_shopify_access_token: Annotated[str, Header()] = ""
     ) -> None:
-        """Eight weeks of orders at once, which no real shop can be given."""
+        """The orders of half a year at once, which no real shop can be given."""
         if not access.allows(x_shopify_access_token):
             raise HTTPException(401)
         store.add_orders(orders)
