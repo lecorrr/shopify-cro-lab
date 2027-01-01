@@ -68,11 +68,11 @@ eight weeks.
 ## How sure a rate is
 
 By week, by channel and by country the page draws where the true rate lies, 95 times out of 100, by
-Wilson's formula. The usual one says "exactly 0 %" when none of 30 visits bought. For phones and
+Wilson's formula. The usual one says "exactly 0%" when none of 30 visits bought. For phones and
 computers it shows as soon as the pointer is on a row. The conversion rate of the whole shop stands
 alone, because it is sure to a tenth of a point.
 
-A report compares about 25 pairs of rates. At 95 % one of them would differ by chance alone. So it
+The baseline compares about 25 pairs of rates. At 95% one of them would differ by chance alone. So it
 speaks of a difference only if chance makes one like it **once in a thousand times**, to one side or
 the other. Whether a group goes on less often than others is Fisher's exact test, which holds for four
 visits as well as for forty thousand. Whether the shop has changed takes 3.29 standard errors.
@@ -83,7 +83,7 @@ show it.
 
 ## What a gap could bring
 
-"+32 % orders if as many did" for a step where phones fall behind computers is
+"+32% orders if as many did" for a step where phones fall behind computers is
 
     share of the orders that come from phones × (rate of computers ÷ rate of phones − 1)
 
@@ -159,8 +159,8 @@ lost between the cart and the checkout. The survey asked people and not carts, a
 it is a guess with a source. For everything else the audit says that nobody knows.
 
 A month is one of 30.4 days, as good as the eight weeks of the baseline, with all the orders that Shopify
-knows. So whoever did not want to be counted is taken to do as the others. In euros it is what those pay for an
-order today who meet the mistake: whoever pays for the delivery buys for less than the average.
+knows. So it assumes that those who did not want to be counted do as the others. In euros it is what those pay
+for an order today who meet the mistake: whoever pays for the delivery buys for less than the average.
 
 Each number is for one mistake alone. Mended together they bring more than the sum, because whoever is won at
 one step finds the next one mended too.
@@ -245,9 +245,9 @@ Whoever comes back sees the same version again, so their second visit is no seco
 - Somebody with a phone and a computer is two visitors, and may see both versions. No shop can know that. It
   makes a difference look smaller than it is.
 
-What four weeks can show was worked out before the tests, and stands in their plans. It comes from those who
-looked at a print in the first and in the last four weeks of the baseline, with the formula for an undecided test
-further down:
+What four weeks can show was worked out before the tests, and their plans say it. It comes from those who looked
+at a print in the first and in the last four weeks of the baseline, with the formula for an undecided test further
+down:
 
 | What decides | What is seen in four tests of five |
 |---|---:|
@@ -258,14 +258,17 @@ further down:
 The audit says 28% for the first of them. It counts visits, of which there are more, but fewer of them end with an
 order.
 
+All three run for four weeks. For the first that is what the rule above asks for. What the other two could bring
+nobody knew, and then it is four weeks as well. So all of them are over before Black Friday.
+
 ## What a test says
 
-For both versions it is the same three numbers. One of them decides, and which one stands in the plan.
+For both versions it is the same three numbers. One of them decides, and the plan says which.
 
 | | How |
 |---|---|
 | Had something in the cart | visitors with something in the cart ÷ visitors |
-| Ordered | visitors with an order that was not cancelled ÷ visitors. Two orders of one visitor count once |
+| Ordered | visitors with an order that was not cancelled ÷ visitors. Two orders of one visitor count once, and an order of €0 does not count |
 | Spent | the money of all orders ÷ visitors, and not ÷ orders. Somebody who buys nothing has spent nothing |
 
 What changed is the number of the new version ÷ that of the old one − 1. Where the true change lies, 95 times
@@ -286,7 +289,8 @@ a few large orders move it far.
 ## When a test ends
 
 On the day that was agreed. Somebody looks every Monday all the same, for two things that end it at once:
-harm, and halves that are not even.
+harm, and halves that are not even. Both hold for every test. The plan of the second names the first of them,
+because there it was likely.
 
 | | When | What then |
 |---|---|---|
@@ -294,27 +298,42 @@ harm, and halves that are not even.
 | **The halves are not even** | n₁ and n₂ differ by more than 3.29 × √(n₁ + n₂), which chance does once in a thousand times as well | It is void. Something has sorted the visitors, and may have sorted the buyers too |
 
 For harm the bar is so high because there are several looks. With the usual one in twenty, every look would be
-another chance to stop a good idea. This way the end stays what it is without them. The rule is known as that of
-[Haybittle and Peto](https://en.wikipedia.org/wiki/Haybittle%E2%80%93Peto_boundary), from medicine, where it stops
-a trial that harms. For the halves, others take
+another chance to stop a good idea. This way the end stays what it is without them. In medicine the same bar is
+known as that of [Haybittle and Peto](https://en.wikipedia.org/wiki/Haybittle%E2%80%93Peto_boundary). There it ends
+a trial whichever side is better, and here only if the new version is worse. For the halves, others take
 [the same one in a thousand](https://confidence.spotify.com/glossary/sample-ratio-mismatch).
 
-A good result ends nothing early. `make truth` shows why: it plays each test a thousand times with two versions
-that are the same. Judged once, after the last day, about 50 of them find a difference, as they have to. Judged
-every day until there is one, it is about 280.
+What a test shows when harm has ended it is too large on average, and most of all after the first week. It was
+stopped because the gap was wide, and chance had a part in that.
+
+It can even hit a version that is good. Of 1,000 tests like the third one of Hangwell about one is lost, although
+the picture helps, and the one that was played is such a one. Nobody can tell that from its numbers. But that a
+picture should cost every fifth cart is odd, and [odd figures are usually
+wrong](https://en.wikipedia.org/wiki/Twyman%27s_law). So somebody looks for a fault in the page first, and before
+the idea is given up, the test runs once more. Then only the new numbers count, because the old ones are the
+reason for asking again.
+
+Its gap is wider than the rule needs. The report says 21% fewer carts where 4% more are true, and chance brings
+that once in about 50,000 such weeks. So the dice were looked at as well. 1,000 other crowds were
+sent into the same week, with the program that makes the customers. In standard errors, the gap between the
+halves was off by nothing on average (−0.01 ± 0.03), with a spread of 1.00, and by more than 4 in none of them.
+
+A good result ends nothing early. `make truth` shows why: it plays the first test a thousand times with two
+versions that are the same. Judged once, after the last day, 55 of them find a difference, as they have to. Judged
+every day until there is one, it is 254. By the rules above, with a look for harm on every Monday, it is 57.
 
 ## What a won test brings
 
     share of the old half who ordered × visitors of both halves ÷ share of Shopify's orders that the pixel saw
         × 30.4 ÷ days of the test × what has changed
 
-So whoever did not want to be counted is taken to do as the others. In euros it is as many times the average
+So it assumes that those who did not want to be counted do as the others. In euros it is as many times the average
 order of the old half. The share that the pixel saw is that of all devices, because nothing in the orders that the
 desk reads says where they came from. Phones block it less often than computers, so for a test on phones the
 result is a few percent too high.
 
-On average that is a little too much. Luck helps to win, and is in the number of every winner. The fewer visitors
-a test had, the larger is that part.
+On average that is too much. Luck helps to win, and is in the number of every winner. Where 25% is true, the tests
+like the first one that are won say 32% on average. The fewer visitors a test had, the more it is.
 
 ## What a test does not say
 
@@ -330,8 +349,9 @@ a test had, the larger is that part.
 - Days are days in UTC, as in Shopify's sessions. In summer an order at half past one at night in
   Amsterdam belongs to the day before.
 - Weeks begin on a Monday, and a period has whole weeks only.
-- A test begins by the clock of the shop, and in summer that is two hours before its first day in UTC. Whoever
-  comes in these two hours sees a version, and counts from their next visit on.
+- A test begins and ends by the clock of the shop, and in summer that is two hours before midnight in UTC.
+  Whoever comes in the two hours before its first day sees a version, and counts from their next visit on.
+  Whoever comes back in the last two sees the shop without the test, and still counts for their version.
 - The device comes from the browser. Most iPads say that they are a Mac, and count as computers.
 - A hit that is more than 5 minutes in the future is refused, and so is one older than 7 days. A
   clock that is wrong by less stays unnoticed.
