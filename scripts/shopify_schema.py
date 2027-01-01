@@ -43,7 +43,8 @@ KEEP: dict[str, set[str]] = {
     "MoneyBag": {"shopMoney"},
     "MoneyV2": {"amount", "currencyCode"},
     "CurrencyCode": {"EUR"},
-    "OrderSortKeys": {"CREATED_AT", "UPDATED_AT"},
+    # The first is what Shopify takes if a query names none.
+    "OrderSortKeys": {"PROCESSED_AT", "CREATED_AT", "UPDATED_AT"},
 }
 KEEP_ARGUMENTS = {"first", "after", "query", "sortKey"}
 SCALARS = {"ID", "String", "Int", "Boolean", "DateTime", "Decimal"}

@@ -170,6 +170,9 @@ enum OrderSortKeys {
   """Sorts by the date and time the order was created."""
   CREATED_AT
 
+  """Sorts by the date and time the order was processed."""
+  PROCESSED_AT
+
   """Sorts by the date and time the order was last updated."""
   UPDATED_AT
 }
@@ -200,5 +203,5 @@ type QueryRoot {
   [pagination](https://shopify.dev/docs/api/usage/pagination-graphql),
   [sorting](https://shopify.dev/docs/api/admin-graphql/latest/queries/orders#arguments-sortKey), and [filtering](https://shopify.dev/docs/api/admin-graphql/latest/queries/orders#arguments-query).
   """
-  orders(after: String, first: Int, query: String, sortKey: OrderSortKeys): OrderConnection!
+  orders(after: String, first: Int, query: String, sortKey: OrderSortKeys = PROCESSED_AT): OrderConnection!
 }

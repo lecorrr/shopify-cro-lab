@@ -224,3 +224,13 @@ def test_the_stand_in_refuses_a_token_that_it_has_not_given_out(store: Store) ->
     shop.headers["X-Shopify-Access-Token"] = "shpat_other"
     with pytest.raises(ShopifyError, match=r"HTTP 401 from Shopify: .*Invalid API key"):
         read(AdminApi(shop))
+
+
+def test_the_stand_in_refuses_a_query_that_leaves_the_order_to_shopify(store: Store) -> None:
+    """It would sort by PROCESSED_AT, and whoever pages through that misses what has changed."""
+    since = "updated_at:>='2026-09-07T00:00:00Z'"
+    query = f'{{ orders(first: 1, query: "{since}") {{ nodes {{ id }} }} }}'
+    answer = client(store).post("/admin/api/2026-10/graphql.json", json={"query": query}).json()
+    assert [error["message"] for error in answer["errors"]] == [
+        "the stand-in only finds orders by the time of their last change"
+    ]
