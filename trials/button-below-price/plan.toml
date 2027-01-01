@@ -33,3 +33,7 @@ take months, and the next idea is worth more than that.
 [draft]
 theme = 150000000101
 settings = { form_on_a_phone = "below_the_price" }
+
+# All of the above was written before the test, and this after it.
+[after]
+live = 2026-09-28

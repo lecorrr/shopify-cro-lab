@@ -87,7 +87,8 @@ Part 5 runs on a development store and settles these.
 - It has no admin and no theme editor. The theme is read from its files.
 - It plays Rollouts by the plans in [trials](../trials): while one of them runs, a coin decides which version
   somebody gets. The name of the cookie that keeps it is invented. A draft that somebody looks at with
-  `?preview_theme_id=` is there for one page, and Shopify keeps it for the next ones.
+  `?preview_theme_id=` is there for one page, and Shopify keeps it for the next ones. A version that was won
+  stays a draft, because the audit is about the shop as it was before.
 - It tells the pixel the first size of a print in `product_viewed`, also where the page opens with another one.
 
 The invented customers do not click through the pages, because 23 weeks of that would take days. They
