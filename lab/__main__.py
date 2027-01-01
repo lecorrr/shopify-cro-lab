@@ -14,16 +14,21 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from crolab.audit_folder import read_audit
 from crolab.config import Desk
+from crolab.core.outcomes import Outcome
+from crolab.plans import Measure
 from crolab.shopify.admin import ClientCredentials
-from crolab.trials_folder import read_plans
+from crolab.trials_folder import read_plans, read_trials
 from crolab.web.audit import load_audit
+from crolab.web.trials import load_trials
 from lab.shopify.app import Shop, create_app
 from lab.shoppers.audited import Found, find_mistakes
 from lab.shoppers.check import Figure, compare
 from lab.shoppers.delivery import DeskGone, deliver
 from lab.shoppers.history import everybody
 from lab.shoppers.mending import what_mending_brings
+from lab.shoppers.repeats import TIMES, FalseAlarms
 from lab.shoppers.storefront import Timetable
+from lab.shoppers.tested import Comparison, hold_against_truth, two_that_are_the_same
 from lab.shoppers.truth import Truth, count
 from lab.shoppers.world import Mistake
 
@@ -72,13 +77,18 @@ def shoppers() -> None:
 
 @app.command()
 def check() -> None:
-    """Is what the desk has counted what really happened, and has the audit found every mistake?"""
+    """Is what the desk has counted what really happened, and has the audit found every mistake?
+
+    What an A/B test says may be wrong although everything is right, so that is only shown.
+    """
     desk = Desk()
-    trials = read_plans(desk.trials) if desk.trials else {}
-    truth = count(everybody(Timetable(trials)), desk.baseline, trials)
+    trials = read_trials(desk.trials) if desk.trials else []
+    plans = {trial.name: trial.plan for trial in trials}
+    truth = count(everybody(Timetable(plans)), desk.baseline, plans)
     found = None
     with psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection:
-        figures = compare(connection, desk.baseline, trials, truth)
+        figures = compare(connection, desk.baseline, plans, truth)
+        tried = load_trials(connection, desk, trials).tried
         if desk.audit:
             audit = load_audit(connection, desk, read_audit(desk.audit)).audit
             found = find_mistakes(audit, what_mending_brings(truth.newcomers))
@@ -88,6 +98,9 @@ def check() -> None:
     _print_everybody(truth)
     if found is not None:
         is_right &= _print_mistakes(found)
+    if tested := hold_against_truth(tried, truth.takers, Timetable(plans)):
+        _print_tests(tested)
+        _print_false_alarms(two_that_are_the_same(tested[0]))
     raise typer.Exit(0 if is_right else 1)
 
 
@@ -122,6 +135,31 @@ def _print_mistakes(found: list[Found]) -> bool:
         print(f"{mistake:46}  <- the audit does not know of it")
     print(f"\nThe audit has found {len(found)} of {len(Mistake)} mistakes.")
     return len(found) == len(Mistake)
+
+
+def _print_tests(tested: list[Comparison]) -> None:
+    print(f"\n{'What a new version changes':46}{'carts':>16}{'orders':>16}{'revenue':>16}")
+    print(f"{'':46}{f'{"test":>8}{"truth":>8}' * len(Measure)}")
+    for each in tested:
+        changes = (f"{_said(each, measure):>8}{each.really[measure]:+8.1%}" for measure in Measure)
+        print(f"{each.plan.title:46}{''.join(changes)}")
+
+    ends = (Outcome.WON, Outcome.LOST, Outcome.UNDECIDED, Outcome.VOID)
+    print(f"\n{f'How {TIMES:,} tests like it would end':46}{''.join(f'{end:>12}' for end in ends)}")
+    for each in tested:
+        print(f"{each.plan.title:46}{''.join(f'{each.ends[end]:12,}' for end in ends)}")
+
+
+def _said(tested: Comparison, measure: Measure) -> str:
+    said = tested.said.get(measure)
+    return f"{said:+.1%}" if said is not None else "?"
+
+
+def _print_false_alarms(found: FalseAlarms) -> None:
+    print(f"\nOf {TIMES:,} tests of two versions that are the same, so many find a difference")
+    print(f"{'  judged once, after the last day':46}{found.judged_once:16,}")
+    print(f"{'  looked at every day, until there is one':46}{found.looked_at_every_day:16,}")
+    print(f"{'  judged by our rules':46}{found.by_our_rules:16,}")
 
 
 if __name__ == "__main__":
