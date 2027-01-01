@@ -1,0 +1,25 @@
+{%- doc -%}
+  The print above a sofa, in the size that is chosen. Everything in the room is in centimetres, and
+  280 of them are as wide as the picture.
+
+  @param {image} image - The print
+  @param {string} size - As the shop writes it: 50 × 70 cm
+  @param {string} frame - oak, black or none
+  @param {string} wall - The colour of the wall
+{%- enddoc -%}
+
+{%- assign words = size | split: ' ' -%}
+<figure class="room wall--{{ wall }}" style="--width: {{ words[0] }}; --height: {{ words[2] }}" data-room>
+  <div class="room__wall">
+    {% render 'hung-print', image: image, frame: frame, first: true %}
+    <svg class="room__sofa" viewBox="0 0 280 100" aria-hidden="true">
+      <path fill="#d8cdbb" d="M0 86h280v14H0z"/>
+      <path fill="#fff" d="M0 80h280v6H0z"/>
+      <path fill="#4a4540" d="M58 82h6v10h-6zm158 0h6v10h-6z"/>
+      <path fill="#cbb594" d="M56 20q0-8 8-8h152q8 0 8 8v40H56z"/>
+      <path fill="#bda582" d="M40 42q0-8 8-8h6q8 0 8 8v18h156V42q0-8 8-8h6q8 0 8 8v36q0 6-6 6H46q-6 0-6-6z"/>
+      <path fill="none" stroke="#8f7b5d" d="M140 12v48M62 60h156M140 60v24"/>
+    </svg>
+  </div>
+  <figcaption>{{ 'products.in_a_room' | t }}</figcaption>
+</figure>

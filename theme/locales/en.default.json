@@ -12,7 +12,8 @@
     "frame": "Frame",
     "add_to_cart": "Add to cart",
     "sold_out": "Sold out",
-    "taxes_included": "VAT included."
+    "taxes_included": "VAT included.",
+    "in_a_room": "True to scale, above a sofa of two metres"
   },
   "collections": {
     "empty": "There is nothing in this collection yet."

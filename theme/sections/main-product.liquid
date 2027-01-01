@@ -1,12 +1,18 @@
-{%- assign variant = product.selected_variant | default: product.variants.first -%}
+{%- assign opening = product.variants.first -%}
+{%- if settings.opens_with == 'largest_size' -%}
+  {%- comment %} The shop lists its sizes from small to large. {% endcomment -%}
+  {%- assign opening = product.variants | where: 'option1', product.variants.last.option1 | first -%}
+{%- endif -%}
+{%- assign variant = product.selected_variant | default: opening -%}
 {%- assign frame = variant.option2 | handleize | replace: 'no-frame', 'none' -%}
+{%- assign wall = product.metafields.hangwell.wall -%}
 
 <product-page class="product">
-  <div class="product__wall wall--{{ product.metafields.hangwell.wall }}">
+  <div class="product__wall wall--{{ wall }}">
     {% render 'hung-print', image: product.featured_image, frame: frame, first: true %}
   </div>
 
-  <div class="product__about">
+  <div class="product__about product__about--{{ settings.form_on_a_phone | handleize }}">
     <h1>{{ product.title }}</h1>
     <p class="product__price">
       <span data-price>{{ variant.price | money }}</span>
@@ -44,6 +50,9 @@
             </label>
           {%- endfor -%}
         </fieldset>
+        {%- if forloop.first and settings.shows_a_room -%}
+          {% render 'print-in-a-room', image: product.featured_image, size: chosen, frame: frame, wall: wall %}
+        {%- endif -%}
       {%- endfor -%}
       <button class="button" name="add"{% unless variant.available %} disabled{% endunless %}>
         {%- if variant.available -%}
@@ -77,6 +86,7 @@
 </product-page>
 
 <script src="{{ 'product.js' | asset_url }}" defer></script>
+{% render 'trial-seen' %}
 
 {% schema %}
 {

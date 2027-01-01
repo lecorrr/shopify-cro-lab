@@ -229,6 +229,28 @@ legend { padding: 0; }
 .choice input:checked + span { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
 .choice input:focus-visible + span { outline: 3px solid #2468d8; outline-offset: 2px; }
 
+/* A room of 280 by 240 centimetres, next to the sizes. The middle of the print is at 150. */
+.product__form:has(.room) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1.5rem; max-width: 27rem; }
+.product__form:has(.room) > * { grid-column: 1 / -1; }
+.product__form:has(.room) .choice:has(+ .room) { grid-column: 1; }
+.choice:has(+ .room) label { display: table; }
+.product__form > .room { grid-column: 2; margin: 0 0 1.5rem; }
+.room__wall { position: relative; aspect-ratio: 280 / 240; background: var(--wall); }
+.room .hung {
+  position: absolute;
+  top: calc((240 - 14 - 150) / 240 * 100%);
+  left: 50%;
+  width: calc(var(--width) / 280 * 100%);
+  aspect-ratio: var(--width) / var(--height);
+  translate: -50% -50%;
+  box-shadow: 0 3px 5px -1px rgb(0 0 0 / 45%);
+  box-sizing: content-box;
+  --moulding: 2px;
+}
+.room .hung img { height: 100%; object-fit: cover; }
+.room__sofa { position: absolute; inset: auto 0 0; display: block; width: 100%; }
+.room figcaption { margin-top: 0.4rem; color: var(--soft); font-size: 0.875rem; line-height: 1.35; }
+
 /* The cart */
 .cart h1 { margin-bottom: 2rem; font-size: clamp(2rem, 3.6vw, 3.1rem); }
 .cart > p { margin-bottom: 1.5rem; }
@@ -305,7 +327,10 @@ legend { padding: 0; }
   .card .wall { margin-bottom: 0.5rem; }
 }
 
-/* Next to the picture there is room for the choice above the text. */
+/* Next to the picture there is room for the choice above the text. On a phone it is a setting. */
+.product__about--below-the-price .product__form { order: 1; margin: 0 0 2.5rem; }
+.product__about--below-the-price .product__text { order: 2; }
+
 @media (min-width: 56.01rem) {
   .product__form { order: 1; margin: 0 0 2.5rem; }
   .product__text { order: 2; }

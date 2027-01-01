@@ -87,7 +87,8 @@ function keepNumber() {
   if (choice() === 'yes') cookie.set('_client_id', clientId);
 }
 
-function describe({ name, data }, seq) {
+/** An event of Shopify has `data`, and one of a theme `customData`. */
+function describe({ name, ...content }, seq) {
   const { hostname, href, origin, pathname, search } = location;
   return {
     id: `sh-${crypto.randomUUID()}`,
@@ -95,7 +96,7 @@ function describe({ name, data }, seq) {
     name,
     timestamp: new Date().toISOString(),
     seq,
-    type: 'standard',
+    type: 'data' in content ? 'standard' : 'custom',
     context: {
       document: {
         characterSet: document.characterSet,
@@ -106,7 +107,7 @@ function describe({ name, data }, seq) {
       navigator: { language: navigator.language, userAgent: navigator.userAgent },
       window: { innerHeight, innerWidth },
     },
-    data,
+    ...content,
   };
 }
 
@@ -130,5 +131,8 @@ function askAboutTracking(tellPixel) {
 
 keepNumber();
 const tellPixel = await runPixel();
-page.events.forEach((event, n) => tellPixel({ event: describe(event, n) }));
+let told = 0;
+const tell = (event) => tellPixel({ event: describe(event, told++) });
+[...page.events, ...Shopify.analytics.unheard].forEach(tell);
+Shopify.analytics.publish = (name, customData) => tell({ name, customData });
 if (!choice()) askAboutTracking(tellPixel);

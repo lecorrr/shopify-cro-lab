@@ -64,10 +64,49 @@ def test_a_variant_in_the_address_is_chosen_already() -> None:
     assert [part.split('value="')[1].split('"')[0] for part in chosen] == ["50 × 70 cm", "Oak"]
 
 
+def test_a_variant_in_the_address_is_chosen_whatever_the_page_opens_with() -> None:
+    drop = product_drop(BY_HANDLE["eclipse"], selected=811005)
+    draft = Theme(THEME).set_otherwise({"opens_with": "largest_size"})
+    html = draft.render(Page("product", "Eclipse", {"product": drop}), "/", cart_drop([]), "")
+    assert "<span data-price>€88.95</span>" in html
+
+
+@pytest.mark.parametrize(
+    ("changes", "shown"),
+    [
+        ({"form_on_a_phone": "below_the_price"}, "product__about--below-the-price"),
+        ({"opens_with": "largest_size"}, "<span data-price>€59.95</span>"),
+        ({"shows_a_room": True}, 'style="--width: 30; --height: 40"'),
+        ({"trial": "low-button"}, "Shopify.analytics.publish('crolab:trial_seen'"),
+    ],
+)
+def test_a_draft_differs_from_the_published_theme_in_its_settings(
+    changes: Drop, shown: str
+) -> None:
+    eclipse = Page("product", "Eclipse", {"product": product_drop(BY_HANDLE["eclipse"])})
+    published = Theme(THEME)
+    draft = published.set_otherwise(changes)
+    assert shown in draft.render(eclipse, "/", cart_drop([]), "")
+    assert shown not in published.render(eclipse, "/", cart_drop([]), "")
+
+
+@pytest.mark.parametrize(
+    ("changes", "wrong"),
+    [
+        ({"colour": "red"}, "The theme has no setting colour"),
+        ({"opens_with": "any"}, "opens_with is smallest_size or largest_size, and not any"),
+    ],
+)
+def test_a_draft_cannot_be_set_to_what_the_theme_does_not_know(changes: Drop, wrong: str) -> None:
+    with pytest.raises(ValueError, match=wrong):
+        Theme(THEME).set_otherwise(changes)
+
+
 @pytest.fixture
 def small_theme(tmp_path: Path) -> Path:
-    files: dict[str, Drop] = {
+    files: dict[str, object] = {
         "config/settings_data.json": {"current": {}},
+        "config/settings_schema.json": [],
         "locales/en.default.json": {},
         "templates/index.json": {
             "sections": {"hero": {"type": "hero", "settings": {"headign": "Walls"}}},

@@ -16,5 +16,57 @@
         "label": "Small print in the footer"
       }
     ]
+  },
+  {
+    "name": "Product page",
+    "settings": [
+      {
+        "type": "select",
+        "id": "form_on_a_phone",
+        "label": "Size, frame and button on a phone",
+        "options": [
+          { "value": "below_the_text", "label": "Below the text" },
+          { "value": "below_the_price", "label": "Below the price" }
+        ],
+        "default": "below_the_text"
+      },
+      {
+        "type": "select",
+        "id": "opens_with",
+        "label": "A print opens with",
+        "options": [
+          { "value": "smallest_size", "label": "Its smallest size" },
+          { "value": "largest_size", "label": "Its largest size" }
+        ],
+        "default": "smallest_size"
+      },
+      {
+        "type": "checkbox",
+        "id": "shows_a_room",
+        "label": "Show the chosen size above a sofa",
+        "default": false
+      }
+    ]
+  },
+  {
+    "name": "A/B test",
+    "settings": [
+      {
+        "type": "text",
+        "id": "trial",
+        "label": "Name of the test",
+        "info": "Only while it runs, and the same in both versions of the theme."
+      },
+      {
+        "type": "select",
+        "id": "trial_version",
+        "label": "What this theme shows",
+        "options": [
+          { "value": "control", "label": "The shop as it is" },
+          { "value": "treatment", "label": "The new version" }
+        ],
+        "default": "control"
+      }
+    ]
   }
 ]

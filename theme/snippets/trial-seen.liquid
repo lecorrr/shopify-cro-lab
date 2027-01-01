@@ -1,0 +1,13 @@
+{%- doc -%}
+  Tells the pixel which version of an A/B test this page shows. It belongs on the pages on which the
+  versions differ, so that nobody is counted who has seen no difference.
+{%- enddoc -%}
+
+{%- if settings.trial != blank -%}
+  <script>
+    Shopify.analytics.publish('crolab:trial_seen', {
+      trial: {{ settings.trial | json }},
+      version: {{ settings.trial_version | json }}
+    });
+  </script>
+{%- endif -%}

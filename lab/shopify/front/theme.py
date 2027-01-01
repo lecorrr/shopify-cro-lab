@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 from collections.abc import Callable
+from copy import copy
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -36,8 +37,20 @@ class Theme:
             asset.name: hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
             for asset in (root / "assets").iterdir()
         }
-        self._settings: Drop = self._json("config/settings_data.json")["current"]
         self._env = environment(root, self.versions)
+        self._published: Drop = self._json("config/settings_data.json")["current"]
+        self._settings = self._checked(self._published)
+
+    def set_otherwise(self, changes: Drop) -> Theme:
+        """A copy of it with other settings, which is what a draft of the same theme is."""
+        draft = copy(self)
+        draft._settings = self._checked(self._published | changes)
+        return draft
+
+    def _checked(self, given: Drop) -> Drop:
+        groups = self._json("config/settings_schema.json")
+        known = [setting for group in groups for setting in group.get("settings", [])]
+        return _settings({"name": "The theme", "settings": known}, given, "/")
 
     def render(self, page: Page, path: str, cart: Drop, header: str) -> str:
         objects = {
@@ -92,15 +105,18 @@ class Theme:
         template = self._env.parse(_SCHEMA.sub("", text), name=file)
         return template, json.loads(schema[1]) if schema else {}
 
-    def _json(self, file: str) -> Drop:
-        content: Drop = json.loads((self._root / file).read_text(encoding="utf-8"))
-        return content
+    def _json(self, file: str) -> Any:
+        return json.loads((self._root / file).read_text(encoding="utf-8"))
 
 
 def _settings(schema: Drop, given: Drop, path: str) -> Drop:
     known = {setting["id"]: setting for setting in schema.get("settings", [])}
     if unknown := given.keys() - known.keys():
         raise ValueError(f"{schema['name']} has no setting {', '.join(sorted(unknown))}")
+    for name, value in given.items():
+        choices = [option["value"] for option in known[name].get("options", [])]
+        if choices and value not in choices:
+            raise ValueError(f"{name} is {' or '.join(choices)}, and not {value}")
     return {
         name: _resolved(setting["type"], given.get(name, setting.get("default")), path)
         for name, setting in known.items()
