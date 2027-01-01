@@ -20,7 +20,7 @@ from crolab.core.periods import Period
 _COLUMNS = """
     hit_id, name, step, happened_at, visitor_id, device, channel, path,
     referrer, utm_source, utm_medium, utm_campaign,
-    product_id, variant_id, quantity, amount, currency, checkout_token, country
+    product_id, variant_id, quantity, amount, currency, checkout_token, country, trial, version
 """
 # In the order of their ids, because two windows of one browser may send the same hits at once. In
 # another order each request would wait for what the other one has written.
@@ -58,6 +58,8 @@ def _row(hit: Hit) -> dict[str, object]:
         "currency": hit.currency,
         "checkout_token": hit.checkout,
         "country": hit.country,
+        "trial": hit.trial,
+        "version": hit.version,
     }
 
 
@@ -128,6 +130,8 @@ class SeenHit:
     channel: str
     amount: Decimal | None
     checkout_token: str | None
+    trial: str | None
+    version: str | None
 
 
 def latest_hits(connection: Connection, limit: int) -> list[SeenHit]:
@@ -135,7 +139,7 @@ def latest_hits(connection: Connection, limit: int) -> list[SeenHit]:
         return cursor.execute(
             """
             SELECT happened_at, received_at, visitor_id, name, path, device, channel, amount,
-                   checkout_token
+                   checkout_token, trial, version
             FROM hits
             ORDER BY received_at DESC, happened_at DESC, hit_id
             LIMIT %s

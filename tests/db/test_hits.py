@@ -59,4 +59,12 @@ def test_nothing_of_a_hit_gets_lost(connection: Connection) -> None:
         "currency": "EUR",
         "checkout_token": CHECKOUT,
         "country": "NL",
+        "trial": None,
+        "version": None,
     }
+
+
+def test_the_version_of_a_trial_is_kept(connection: Connection) -> None:
+    save_hits(connection, [hit(HitName.TRIAL_SEEN, trial="low-button", version="treatment")])
+    row = connection.execute("SELECT name, step, trial, version FROM hits").fetchone()
+    assert row == ("trial_seen", 1, "low-button", "treatment")

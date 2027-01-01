@@ -4,7 +4,7 @@ import psycopg
 import pytest
 from psycopg import Connection, errors
 
-from crolab.contracts import Device, HitName
+from crolab.contracts import Device, HitName, Version
 from crolab.core.channels import Channel
 from crolab.db.schema import migrate
 from tests.conftest import Database
@@ -21,6 +21,7 @@ HIT = {
     "channel": "'Direct'",
     "path": "'/'",
 }
+SEEN = {"name": "'trial_seen'", "trial": "'low-button'", "version": "'control'"}
 ORDER = {
     "order_id": "5001",
     "name": "'#1001'",
@@ -39,6 +40,8 @@ BROKEN = {
     "hits_known_channel": ("hits", {"channel": "'Fax'"}),
     "hits_checkout_has_a_token": ("hits", {"name": "'checkout_started'", "step": "4"}),
     "hits_amount_not_negative": ("hits", {"amount": "-0.01"}),
+    "hits_known_version": ("hits", SEEN | {"version": "'both'"}),
+    "hits_trial_has_a_version": ("hits", {"trial": "'low-button'", "version": "'control'"}),
     "orders_amounts_not_negative": ("orders", {"delivery": "-0.01"}),
     "orders_known_currency": ("orders", {"currency": "'euro'"}),
     "orders_read_is_one_row": ("orders_read", {"only_row": "false"}),
@@ -66,6 +69,11 @@ def test_a_row_that_breaks_a_rule_is_refused(connection: Connection, name: str) 
     assert refused.value.diag.constraint_name == name
 
 
+def test_no_rule_waits_to_be_checked_for_the_rows_of_before(connection: Connection) -> None:
+    waiting = connection.execute("SELECT conname FROM pg_constraint WHERE NOT convalidated")
+    assert waiting.fetchall() == []
+
+
 def test_every_rule_has_a_row_that_breaks_it(connection: Connection) -> None:
     checks = connection.execute(
         "SELECT conname FROM pg_constraint"
@@ -75,11 +83,20 @@ def test_every_rule_has_a_row_that_breaks_it(connection: Connection) -> None:
 
 
 def test_the_database_knows_the_same_words_as_the_program(connection: Connection) -> None:
-    words = {"name": HitName, "device": Device, "channel": Channel}
+    words = {"name": HitName, "device": Device, "channel": Channel, "version": Version}
     for column, known in words.items():
         for number, word in enumerate(known):
             change = {"hit_id": f"'{column}-{number:06}'", column: f"'{word}'"}
-            insert(connection, "hits", change)
+            in_a_trial = word is HitName.TRIAL_SEEN or column == "version"
+            insert(connection, "hits", (SEEN if in_a_trial else {}) | change)
+
+
+@pytest.mark.parametrize("gap", ["trial", "version"])
+def test_a_trial_without_its_version_is_refused_and_so_is_the_reverse(
+    connection: Connection, gap: str
+) -> None:
+    with pytest.raises(errors.CheckViolation, match="hits_trial_has_a_version"):
+        insert(connection, "hits", SEEN | {gap: "NULL"})
 
 
 def test_nobody_may_do_more_than_they_need(connection: Connection) -> None:

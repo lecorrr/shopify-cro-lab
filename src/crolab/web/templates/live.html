@@ -16,7 +16,7 @@
     {% for hit in hits %}
       <tr>
         <td>{{ hit.received_at.strftime("%H:%M:%S") }}</td>
-        <td><code>{{ hit.name }}</code></td>
+        <td><code>{{ hit.name }}</code>{% if hit.trial %} {{ hit.trial }}, {{ hit.version }}{% endif %}</td>
         <td>{{ hit.path }}</td>
         <td>{{ hit.device }}</td>
         <td>{{ hit.channel }}</td>

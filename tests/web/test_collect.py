@@ -81,7 +81,11 @@ ODD = {
     "currency": st.sampled_from(["EUR", "eur", "\x00\x00\x00", ""]),
     "checkout": TOKENS,
     "country": st.sampled_from(["NL", "nl", "\x00\x00", ""]),
+    "trial": TOKENS | st.sampled_from(["low-button", "a" * 61]),
+    "version": st.sampled_from(["control", "treatment", "both", ""]),
 }
+# An A/B test and its version are in no other hit.
+IN_A_TRIAL = {"name": "trial_seen", "trial": "low-button", "version": "control"}
 
 
 @pytest.mark.parametrize("field", ODD)
@@ -91,7 +95,8 @@ def test_whatever_the_contract_lets_through_the_table_takes(desk: TestClient, fi
     @given(ODD[field])
     @settings(max_examples=60, deadline=None)
     def send(odd: object) -> None:
-        one = sent(amount="79.90", currency="EUR") | {field: odd}
+        usual = sent(amount="79.90", currency="EUR")
+        one = usual | (IN_A_TRIAL if field in IN_A_TRIAL else {}) | {field: odd}
         response = desk.post("/collect", content=json.dumps({"hits": [one]}))
         assert response.status_code == 200, response.text
 
@@ -146,9 +151,11 @@ def test_the_pixel_may_read_the_answer_from_a_frame_without_origin(desk: TestCli
 def test_a_saved_hit_shows_up_live(desk: TestClient) -> None:
     assert "Nothing has arrived yet" in desk.get("/live").text
     collect(desk, sent(path="/products/low-tide", utm_source="instagram", utm_medium="paid"))
+    collect(desk, sent(name=HitName.TRIAL_SEEN, trial="low-button", version="treatment"))
     page = desk.get("/live").text
     assert "/products/low-tide" in page
     assert "Paid social" in page
+    assert "low-button, treatment" in page
 
 
 def test_what_a_visitor_sends_cannot_run_as_code(desk: TestClient) -> None:

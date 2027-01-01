@@ -14,17 +14,19 @@ const PUBLIC = new Set(['products', 'collections', 'pages', 'blogs', 'policies']
 const LANGUAGE = /^[a-z]{2}(-[a-z]{2,4})?$/;
 
 /**
- * @import { Checkout, MoneyV2, PixelEvents, ProductVariant, StandardEvent } from '@shopify/web-pixels-extension'
+ * @import { Checkout, CustomEvent, MoneyV2, PixelEvents, ProductVariant, StandardEvent } from '@shopify/web-pixels-extension'
  * @import { Hit } from './hit.d.ts'
  */
 
-/** @typedef {Pick<Hit, 'product' | 'variant' | 'quantity' | 'amount' | 'currency' | 'checkout' | 'country'>} Details */
+/** @typedef {Exclude<Hit['name'], 'trial_seen'>} Standard */
+/** @typedef {Pick<Hit, 'trial' | 'version'>} Trial */
+/** @typedef {Pick<Hit, 'product' | 'variant' | 'quantity' | 'amount' | 'currency' | 'checkout' | 'country'> & Trial} Details */
 
 /**
  * The events that are sent on, and what of each. A checkout event also carries the name, the e-mail
  * and the address of the customer. They are not read here, so they never leave the browser.
  *
- * @type {{ [Name in Hit['name']]: (data: PixelEvents[Name]['data']) => Details }}
+ * @type {{ [Name in Standard]: (data: PixelEvents[Name]['data']) => Details }}
  */
 const DETAILS = {
   page_viewed: () => ({}),
@@ -98,7 +100,7 @@ function withoutKeys(path) {
   return PUBLIC.has(words[first] ?? '') ? path : words.slice(0, first + 1).join('/');
 }
 
-/** @param {StandardEvent} event @param {Hit['name']} name @param {Details} details @returns {Hit} */
+/** @param {StandardEvent | CustomEvent} event @param {Hit['name']} name @param {Details} details @returns {Hit} */
 function toHit(event, name, details) {
   const { document, navigator } = event.context;
   const tags = new URLSearchParams(document.location.search);
@@ -185,13 +187,26 @@ let hasAgreed = false;
  */
 let waiting = [];
 
-/** @template {Hit['name']} Name @param {Name} name */
+/** @param {Hit} hit */
+function take(hit) {
+  if (hasAgreed) record(hit);
+  else waiting.push(hit);
+}
+
+/** @template {Standard} Name @param {Name} name */
 function listen(name) {
   analytics.subscribe(name, (event) => {
     const { data } = /** @type {PixelEvents[Name]} */ (event);
-    const hit = toHit(/** @type {StandardEvent} */ (event), name, DETAILS[name](data));
-    if (hasAgreed) record(hit);
-    else waiting.push(hit);
+    take(toHit(/** @type {StandardEvent} */ (event), name, DETAILS[name](data)));
+  });
+}
+
+/** The theme tells which version of an A/B test it shows. Whatever else is in there stays here. */
+function listenToTrials() {
+  analytics.subscribe('crolab:trial_seen', (event) => {
+    const { customData } = /** @type {CustomEvent} */ (event);
+    const { trial, version } = /** @type {Trial} */ (customData ?? {});
+    take(toHit(event, 'trial_seen', { trial, version }));
   });
 }
 
@@ -207,7 +222,8 @@ function heed({ customerPrivacy }) {
   waiting = [];
 }
 
-/** @type {Hit['name'][]} */ (Object.keys(DETAILS)).forEach((name) => listen(name));
+/** @type {Standard[]} */ (Object.keys(DETAILS)).forEach((name) => listen(name));
+listenToTrials();
 // `init` has the consent as it was when the page was loaded. Most people give it after that.
 heed(init);
 api.customerPrivacy.subscribe('visitorConsentCollected', heed);

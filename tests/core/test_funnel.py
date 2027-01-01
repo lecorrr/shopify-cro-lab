@@ -22,6 +22,7 @@ def test_every_event_says_how_far_the_visit_got() -> None:
         HitName.CHECKOUT_SHIPPING_INFO_SUBMITTED: Step.DELIVERY,
         HitName.PAYMENT_INFO_SUBMITTED: Step.PAYMENT,
         HitName.CHECKOUT_COMPLETED: Step.ORDER,
+        HitName.TRIAL_SEEN: Step.VISIT,
     }
 
 

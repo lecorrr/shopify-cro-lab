@@ -87,6 +87,32 @@ test('nothing is sent or written down of a visitor who has not agreed', async ()
   assert.ok(isUntouched(page));
 });
 
+const seen = (customData) => ({ name: 'crolab:trial_seen', customData });
+const SEEN = seen({ trial: 'low-button', version: 'treatment', shownTo: 'mila@example.com' });
+
+test('the version of an A/B test is told, and nothing else that the theme may say', async () => {
+  const page = openPage({ pathname: '/products/low-tide' });
+  await page.publish(SEEN);
+  const [[hit]] = page.batches;
+  assert.equal(hit.name, 'trial_seen');
+  assert.deepEqual([hit.trial, hit.version, hit.path], ['low-button', 'treatment', '/products/low-tide']);
+  assert.doesNotMatch(JSON.stringify(hit), /mila/);
+});
+
+test('whoever has not agreed has seen no version either, as far as the desk knows', async () => {
+  const page = openPage({ allowed: false });
+  await page.publish(SEEN);
+  assert.ok(isUntouched(page));
+  await page.say(true);
+  assert.deepEqual(namesOf(page.batches), [['trial_seen']]);
+});
+
+test('nonsense that somebody tells from a console stops no other event', async () => {
+  const page = openPage();
+  await page.publish(seen(null), ...told('page_viewed'));
+  assert.deepEqual(namesOf(page.batches), [['trial_seen'], ['page_viewed']]);
+});
+
 test('whoever agrees is counted from the page on which they did', async () => {
   const page = openPage({ allowed: false, search: '?utm_source=instagram&utm_medium=paid_social' });
   await page.publish(...told('page_viewed', 'collection_viewed'));

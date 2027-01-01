@@ -62,7 +62,8 @@ def errors(events: dict[str, Any], folder: Path) -> str:
 
 
 def test_an_order_tells_the_pixel_of_everything_that_it_listens_to(heard: dict[str, Any]) -> None:
-    assert set(heard) == set(HitName)
+    told_by_the_theme = {HitName.TRIAL_SEEN}
+    assert set(heard) == set(HitName) - told_by_the_theme
 
 
 def test_the_events_have_the_shapes_that_shopify_publishes(

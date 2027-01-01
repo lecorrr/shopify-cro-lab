@@ -70,12 +70,12 @@ export function openPage({ storage = new Map(), status = 200, allowed = true, ..
       for (const listener of consentListeners) listener(event);
       await allDone();
     },
-    /** Takes `{ name, data }` for each event. */
+    /** Takes `{ name, data }` for each event, or `{ name, customData }` for one of the theme. */
     async publish(...events) {
-      for (const { name, data } of events) {
+      for (const event of events) {
         const id = `sh-${String((count += 1)).padStart(8, '0')}`;
         const timestamp = '2026-09-07T10:00:00.120Z';
-        listeners[name]({ id, name, timestamp, clientId: 'b1946ac9', context, data });
+        listeners[event.name]({ id, timestamp, clientId: 'b1946ac9', context, ...event });
       }
       await allDone();
     },

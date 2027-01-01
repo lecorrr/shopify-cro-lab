@@ -3,7 +3,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from crolab.contracts import Hit
+from crolab.contracts import Hit, Version
 from scripts.hit_type import TARGET, declaration
 
 HIT: dict[str, Any] = {
@@ -19,12 +19,14 @@ HIT: dict[str, Any] = {
     "amount": 49.95,
     "currency": "EUR",
 }
+TRIAL_SEEN = {"name": "trial_seen", "trial": "low-button", "version": "treatment"}
 
 
 def test_a_hit_as_the_pixel_sends_it() -> None:
     hit = Hit.model_validate(HIT)
     assert str(hit.amount) == "49.95"
     assert hit.at.utcoffset() is not None
+    assert Hit.model_validate(HIT | TRIAL_SEEN).version is Version.TREATMENT
 
 
 @pytest.mark.parametrize(
@@ -41,6 +43,13 @@ def test_a_hit_as_the_pixel_sends_it() -> None:
         ({"product": "9" * 19}, "should match pattern"),
         ({"country": "Netherlands"}, "should match pattern"),
         ({"name": "checkout_started"}, "without the token of its checkout"),
+        ({"trial": "low-button", "version": "control"}, "belong to trial_seen"),
+        ({"name": "trial_seen"}, "and both of them"),
+        ({"name": "trial_seen", "trial": "low-button"}, "and both of them"),
+        ({"name": "trial_seen", "version": "control"}, "and both of them"),
+        (TRIAL_SEEN | {"trial": "../etc"}, "should match pattern"),
+        (TRIAL_SEEN | {"trial": "a" * 61}, "at most 60 characters"),
+        (TRIAL_SEEN | {"version": "both"}, "Input should be 'control' or 'treatment'"),
     ],
 )
 def test_what_a_hit_may_not_be(change: dict[str, Any], message: str) -> None:

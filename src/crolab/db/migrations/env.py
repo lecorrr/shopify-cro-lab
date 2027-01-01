@@ -5,8 +5,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.pool import NullPool
 
 url = context.config.attributes["url"]
-with create_engine(url, poolclass=NullPool).connect() as connection:
-    context.configure(connection=connection)
+engine = create_engine(url, poolclass=NullPool, connect_args={"options": "-c lock_timeout=5s"})
+with engine.connect() as connection:
+    # Each by itself, so that what one of them has locked does not stay locked for the next.
+    context.configure(connection=connection, transaction_per_migration=True)
     with context.begin_transaction():
-        connection.exec_driver_sql("SET LOCAL lock_timeout = '5s'")
         context.run_migrations()
