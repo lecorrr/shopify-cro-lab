@@ -55,7 +55,7 @@ Nobody knows it yet. It is read once, after {{ plan.ran.last_day | day }}, when 
 {% elif result.trouble == "uneven" %}
 {{ uneven(look) }}
 {% elif result.trouble == "stopped" %}
-It was stopped on {{ plan.after.stopped | day }} although it did no harm. Nobody can know what it would have said.
+It was stopped on {{ plan.after.stopped | day }} although it did no harm, as far as anybody can tell today. Nobody can know what it would have said.
 {% elif result.trouble == "nobody" %}
 Nobody who was counted has seen either version.
 {% else %}
@@ -79,7 +79,7 @@ Nobody who was counted has seen either version.
   <div class="about">
     <h2>What came out</h2>
     <p>The dot is the change that we counted. The true one lies on its line 95 times out of 100.</p>
-    <p>A test is won if the whole line is to the right of the middle, and lost if it is to the left. Otherwise nobody can say.</p>
+    <p>A test is won if the whole line is to the right of the middle, and lost if it is to the left, or if the new version did harm on the way. Otherwise nobody can say.</p>
   </div>
   <table class="ideas ended">
     <thead>
@@ -197,7 +197,7 @@ Nobody who was counted has seen either version.
       {% if mondays | length > 1 %}
       <div>
         <dt>Week by week</dt>
-        <dd>Nobody acted on this before the end. It shows how a result gets clearer, and how far off it can be at first.</dd>
+        <dd>{% if result.trouble == "harm" %}On each of these Mondays somebody looked for harm, and for nothing else.{% else %}Nobody acted on this before the end. It shows how a result gets clearer, and how far off it can be at first.{% endif %}</dd>
         <dd>
           {% set scale = scale_of(mondays) %}
           <table class="results by-weeks">

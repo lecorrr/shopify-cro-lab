@@ -44,7 +44,7 @@ class Draft(Written):
 class After(Written):
     # On this Monday, because it did harm.
     stopped: date | None = None
-    # From this day on everybody has seen the new version.
+    # On this day everybody has got the new version.
     live: date | None = None
 
 

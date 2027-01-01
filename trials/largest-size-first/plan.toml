@@ -5,10 +5,10 @@ weeks = 4
 decides = "revenue"
 
 why = """
-This one is a wish of Hangwell. A print opens with its smallest size, and that is the one which most
-people take. Whoever sees the largest one first might come to like it, and pay more than twice as
-much. We see a risk in it, because the first price is then more than twice as high as well, and some
-may leave before they find the other two.
+This one is a wish of Hangwell. A print opens with its smallest size, and only one in six is sold in
+the largest. Whoever sees that one first might come to like it, and pay more than twice as much. We
+see a risk in it, because the first price is then more than twice as high as well, and some may leave
+before they find the other two.
 """
 change = """
 Every print opens with 70 × 100 cm and what that costs. The two smaller sizes stand in front of it, as
@@ -16,6 +16,9 @@ before.
 """
 expect = """
 The shop will take in more from each visitor, because orders get larger by more than they get fewer.
+In four weeks a rise of about 25% is seen in four tests of five. But if clearly fewer people put a
+print into the cart, or order one, the test is over on the next Monday and lost, even if those who do
+pay more. What it costs to lose customers does not show in four weeks.
 """
 
 [then]

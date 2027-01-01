@@ -245,8 +245,18 @@ Whoever comes back sees the same version again, so their second visit is no seco
 - Somebody with a phone and a computer is two visitors, and may see both versions. No shop can know that. It
   makes a difference look smaller than it is.
 
-The plan of a test comes from visits, because the audit has nothing else. There are fewer visitors than visits,
-but each of them is more likely to buy.
+What four weeks can show was worked out before the tests, and stands in their plans. It comes from those who
+looked at a print in the first and in the last four weeks of the baseline, with the formula for an undecided test
+further down:
+
+| What decides | What is seen in four tests of five |
+|---|---:|
+| Orders, on phones | a rise of 26 to 29% |
+| Money, all devices | 24 to 26% |
+| Carts, all devices | 10 to 11% |
+
+The audit says 28% for the first of them. It counts visits, of which there are more, but fewer of them end with an
+order.
 
 ## What a test says
 
@@ -299,10 +309,21 @@ every day until there is one, it is about 280.
         × 30.4 ÷ days of the test × what has changed
 
 So whoever did not want to be counted is taken to do as the others. In euros it is as many times the average
-order of the old half.
+order of the old half. The share that the pixel saw is that of all devices, because nothing in the orders that the
+desk reads says where they came from. Phones block it less often than computers, so for a test on phones the
+result is a few percent too high.
 
 On average that is a little too much. Luck helps to win, and is in the number of every winner. The fewer visitors
 a test had, the larger is that part.
+
+## What a test does not say
+
+- **Whether it lasts.** Whoever knows the shop may look twice at something new, and not a third time. Few of
+  Hangwell's visitors come back within four weeks, so here it is a small part.
+- **What comes after the last day.** Whoever saw a version on the last Sunday and buys on Monday is missing, in
+  both halves alike. So the shares are a little too low, and the change between them is not.
+- **What those do who did not agree to be counted.** They see both versions as well.
+- **Why.** Only people can say that.
 
 ## Days, devices and other small print
 

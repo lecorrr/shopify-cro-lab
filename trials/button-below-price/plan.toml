@@ -15,7 +15,8 @@ On a phone, sizes, frames and button stand right below the price, and the text c
 Nothing is taken away, and computers stay as they are.
 """
 expect = """
-More phones will end with an order, because people see how to buy while they still want to.
+More phones will end with an order, because people see how to buy while they still want to. In four
+weeks a rise of about 28% is seen in four tests of five, and a smaller one less often.
 """
 
 [then]
@@ -25,8 +26,8 @@ The shop stays as it is. Then the text sells more than we thought, and the next 
 of it.
 """
 undecided = """
-The shop stays as it is. What the new version may still bring is less than what this test could see,
-and the next idea is worth more than another month of waiting.
+The shop stays as it is. The new version may still bring something, but to find out how much would
+take months, and the next idea is worth more than that.
 """
 
 [draft]

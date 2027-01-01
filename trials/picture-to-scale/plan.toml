@@ -14,7 +14,8 @@ and with the frame.
 """
 expect = """
 More people will put a print into the cart, because they can see what they would get. What that means
-for the orders is too little to be seen in four weeks, so the carts decide.
+for the orders is too little to be seen in four weeks, so the carts decide. Of these a rise of about
+11% is seen in four tests of five.
 """
 
 [then]

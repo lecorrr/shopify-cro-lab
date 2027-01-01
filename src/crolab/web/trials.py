@@ -154,7 +154,7 @@ def _rows(tried: Tried) -> list[Row]:
 
 
 def _mondays(tried: Tried) -> list[Change | None]:
-    """How the one change that counts looked after each week. Nobody saw it before the end."""
+    """How the one change that counts looked after each week. The page kept it until the end."""
     if tried.change is None:
         return []
     return [look.change(tried.result.measure) for look in tried.result.mondays]

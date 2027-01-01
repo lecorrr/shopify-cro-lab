@@ -178,7 +178,11 @@ def test_a_test_that_does_harm_or_is_not_fair_should_be_stopped(reports: Reports
     ("mondays", "after", "why"),
     [
         ([UNEVEN] * 4, {}, "So something else has sorted them, and nothing that they did"),
-        ([SAME], {"stopped": MONDAY + timedelta(weeks=1)}, "although it did no harm. Nobody can"),
+        (
+            [SAME],
+            {"stopped": MONDAY + timedelta(weeks=1)},
+            "it did no harm, as far as anybody can tell",
+        ),
         ([NOBODY] * 4, {}, "Nobody who was counted has seen either version."),
     ],
 )
