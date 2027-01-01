@@ -87,10 +87,11 @@ services:
     environment:
       LAB_CLIENT_ID: ${SHOPIFY_CLIENT_ID:?run make env first}
       LAB_CLIENT_SECRET: ${SHOPIFY_CLIENT_SECRET:?run make env first}
+      LAB_TRIALS: /trials
       # Where the pixel finds the desk, seen from the browser.
       LAB_COLLECTOR_URL: http://localhost:${DESK_PORT:-8941}/collect
     ports: ["127.0.0.1:${SHOP_PORT:-8940}:8940"]
-    volumes: ["shop:/data"]
+    volumes: ["shop:/data", "./trials:/trials:ro"]
     healthcheck:
       <<: *healthcheck
       test: [CMD, python, -c, "import urllib.request as r; r.urlopen('http://127.0.0.1:8940/health', timeout=2)"]

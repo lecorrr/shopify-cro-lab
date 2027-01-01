@@ -15,7 +15,8 @@ from lab.shopify.store import Store
 from tests.shopify.customer import Customer
 from tests.shopify.orders import CLIENT_ID, CLIENT_SECRET
 
-NOW = datetime(2026, 9, 7, 12, tzinfo=UTC)
+# A Monday on which no A/B test runs, so every customer sees the same shop.
+NOW = datetime(2027, 1, 4, 12, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -24,18 +25,22 @@ def store(tmp_path: Path) -> Store:
 
 
 @pytest.fixture
-def shop(tmp_path: Path) -> FastAPI:
+def settings(tmp_path: Path) -> Shop:
     pictures = tmp_path / "pictures"
     pictures.mkdir()
     for handle in BY_HANDLE:
         for width in (600, 1200, 3000):
             (pictures / f"{handle}-{width}.jpg").write_text(f"{width}")
-    settings = Shop(
+    return Shop(
         client_id=CLIENT_ID,
         client_secret=SecretStr(CLIENT_SECRET),
         database=tmp_path / "shop.sqlite",
         pictures=pictures,
     )
+
+
+@pytest.fixture
+def shop(settings: Shop) -> FastAPI:
     return create_app(settings, lambda: NOW)
 
 

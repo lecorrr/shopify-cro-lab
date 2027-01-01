@@ -1,3 +1,3 @@
-from tests.shopify.conftest import client, customer, shop
+from tests.shopify.conftest import client, customer, settings, shop
 
-__all__ = ["client", "customer", "shop"]
+__all__ = ["client", "customer", "settings", "shop"]

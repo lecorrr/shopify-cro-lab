@@ -17,7 +17,8 @@ from lab.shopify.front.checkout import Checkout
 from lab.shopify.front.drops import ALL, PAGES, cart_drop, collection_drop, product_drop
 from lab.shopify.front.events import Event
 from lab.shopify.front.head import head
-from lab.shopify.front.theme import Page, Theme
+from lab.shopify.front.rollouts import COOKIE, YEAR, Rollouts
+from lab.shopify.front.theme import Page
 from lab.shopify.store import Line, Store
 
 CART = "cart"
@@ -34,8 +35,8 @@ class Added(BaseModel):
 
 
 class ShopFront:
-    def __init__(self, theme: Theme, store: Store) -> None:
-        self.theme, self.store = theme, store
+    def __init__(self, rollouts: Rollouts, store: Store) -> None:
+        self.rollouts, self.store = rollouts, store
 
     def cart_of(self, request: Request) -> list[Line]:
         return self.store.load_cart(request.cookies.get(CART, ""))
@@ -44,9 +45,12 @@ class ShopFront:
         added = _just_added(request)
         cart = cart_drop(self.cart_of(request))
         header = head([events.page_viewed(), *added, *seen])
+        shown = self.rollouts.choose(request)
         response = HTMLResponse(
-            self.theme.render(page, escape(request.url.path), cart, header), status
+            shown.theme.render(page, escape(request.url.path), cart, header), status
         )
+        if shown.version:
+            response.set_cookie(COOKIE, shown.version, max_age=YEAR, httponly=True, samesite="lax")
         if added:
             response.delete_cookie(JUST_ADDED)
         return response

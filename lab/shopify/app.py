@@ -12,10 +12,12 @@ from fastapi.responses import Response
 from pydantic import DirectoryPath, FilePath, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from crolab.trials_folder import read_plans
 from lab.shopify.admin import Access, Bucket, admin_api
 from lab.shopify.front.checkout_pages import checkout_pages
 from lab.shopify.front.files import COLLECTOR, files
 from lab.shopify.front.pages import ShopFront, cart_pages, product_pages, shop_pages
+from lab.shopify.front.rollouts import Rollouts
 from lab.shopify.front.theme import Page, Theme
 from lab.shopify.store import NewOrder, Store
 
@@ -27,6 +29,7 @@ class Shop(BaseSettings):
     client_secret: SecretStr
     database: Path = Path("out/shop.sqlite")
     theme: DirectoryPath = Path("theme")
+    trials: DirectoryPath = Path("trials")
     pictures: DirectoryPath = Path("out/pictures")
     pixel: FilePath = Path("pixel/pixel.js")
     collector_url: str = COLLECTOR
@@ -40,7 +43,8 @@ def create_app(shop: Shop, now: Callable[[], datetime] = _now) -> FastAPI:
     app = FastAPI(title="Stand-in for Shopify", docs_url=None, redoc_url=None, openapi_url=None)
     access = Access(shop.client_id, shop.client_secret.get_secret_value())
     store = Store(shop.database)
-    front = ShopFront(Theme(shop.theme), store)
+    rollouts = Rollouts(Theme(shop.theme), read_plans(shop.trials), lambda: now().date())
+    front = ShopFront(rollouts, store)
 
     app.include_router(admin_api(store, access, Bucket(20_000, 1_000)))
     app.include_router(files(shop.theme, shop.pictures, shop.pixel, shop.collector_url))
