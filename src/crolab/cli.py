@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from importlib.metadata import version
+from pathlib import Path
 
 import httpx2
 import psycopg
@@ -19,9 +21,11 @@ from crolab.db.schema import migrate as migrate_schema
 from crolab.folders import FolderError
 from crolab.refresh import refresh as refresh_desk
 from crolab.shopify.admin import AdminApi, ClientCredentials, ShopifyError
+from crolab.trials_folder import read_trials
 from crolab.web.app import create_app
 from crolab.web.audit import load_audit, render_audit
 from crolab.web.render import load_report, render_report, standalone_style
+from crolab.web.trials import load_trials, render_trials
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False, add_completion=False)
 
@@ -83,14 +87,18 @@ def report() -> None:
 def audit() -> None:
     """Print the audit as one HTML file that can be sent to the client."""
     desk = _read(Desk)
-    if desk.audit is None:
-        raise _stop("CROLAB_AUDIT: there is no audit without its folder")
-    try:
-        folder = read_audit(desk.audit)
-    except FolderError as error:
-        raise _stop(*error.wrong) from None
+    folder = _read_folder("CROLAB_AUDIT", desk.audit, read_audit)
     with psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection:
         typer.echo(render_audit(load_audit(connection, desk, folder), style=standalone_style()))
+
+
+@app.command("tests")
+def trials() -> None:
+    """Print the A/B tests as one HTML file that can be sent to the client."""
+    desk = _read(Desk)
+    planned = _read_folder("CROLAB_TRIALS", desk.trials, read_trials)
+    with psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection:
+        typer.echo(render_trials(load_trials(connection, desk, planned), style=standalone_style()))
 
 
 def _read[Settings: BaseSettings](settings: type[Settings]) -> Settings:
@@ -103,6 +111,15 @@ def _read[Settings: BaseSettings](settings: type[Settings]) -> Settings:
                 for problem in error.errors(include_input=False)
             )
         ) from None
+
+
+def _read_folder[Read](setting: str, folder: Path | None, read: Callable[[Path], Read]) -> Read:
+    if folder is None:
+        raise _stop(f"{setting}: this page is made of a folder, and there is none")
+    try:
+        return read(folder)
+    except FolderError as error:
+        raise _stop(*error.wrong) from None
 
 
 def _stop(*reasons: str) -> typer.Exit:

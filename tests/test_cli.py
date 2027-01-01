@@ -15,7 +15,7 @@ from tests.conftest import Database
 from tests.core.builders import facts
 
 MONDAY = "2026-09-07"
-HANGWELL = Path(__file__).parents[1] / "audit"
+ROOT = Path(__file__).parents[1]
 DESK = {
     "CROLAB_DATABASE_URL": "postgresql://desk:secret@db/desk",
     "CROLAB_SHOP_NAME": "Hangwell",
@@ -91,6 +91,7 @@ def test_the_refresh_is_told_how_old_the_orders_are_that_shopify_shows(
     [
         ("report", "Baseline of Hangwell, 7 September to 1 November 2026"),
         ("audit", "Audit of Hangwell, "),
+        ("tests", "A/B tests of Hangwell"),
     ],
 )
 def test_a_page_is_printed_and_nothing_else_with_it(
@@ -101,7 +102,8 @@ def test_a_page_is_printed_and_nothing_else_with_it(
         CROLAB_DATABASE_URL=database.commands,
         CROLAB_SHOP_NAME="Hangwell",
         CROLAB_BASELINE_FROM=MONDAY,
-        CROLAB_AUDIT=str(HANGWELL),
+        CROLAB_AUDIT=str(ROOT / "audit"),
+        CROLAB_TRIALS=str(ROOT / "trials"),
     )
     assert code == 0
     assert output.startswith("<!doctype html>")
@@ -122,8 +124,25 @@ def test_an_audit_that_contradicts_itself_stops_the_desk(tmp_path: Path, command
     ]
 
 
-def test_there_is_no_audit_without_its_folder(tmp_path: Path) -> None:
-    code, output = run("audit", **DESK)
-    assert (code, output) == (2, "CROLAB_AUDIT: there is no audit without its folder\n")
-    code, output = run("audit", **DESK, CROLAB_AUDIT=str(tmp_path / "nowhere"))
-    assert (code, output) == (2, "CROLAB_AUDIT: Path does not point to a directory\n")
+@pytest.mark.parametrize("command", ["serve", "tests"])
+def test_a_plan_without_its_pictures_stops_the_desk(tmp_path: Path, command: str) -> None:
+    (tmp_path / "picture-to-scale").mkdir()
+    plan = tmp_path / "picture-to-scale" / "plan.toml"
+    plan.write_text((ROOT / "trials" / "picture-to-scale" / "plan.toml").read_text())
+    code, output = run(command, **DESK, CROLAB_TRIALS=str(tmp_path))
+    assert code == 2
+    assert output.splitlines() == [
+        f"{plan.parent}/control.jpg: there is no such picture",
+        f"{plan.parent}/treatment.jpg: there is no such picture",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("command", "setting"), [("audit", "CROLAB_AUDIT"), ("tests", "CROLAB_TRIALS")]
+)
+def test_a_page_about_a_folder_needs_it(tmp_path: Path, command: str, setting: str) -> None:
+    code, output = run(command, **DESK)
+    assert (code, output) == (2, f"{setting}: this page is made of a folder, and there is none\n")
+    nowhere = {setting: str(tmp_path / "nowhere")}
+    code, output = run(command, **DESK, **nowhere)
+    assert (code, output) == (2, f"{setting}: Path does not point to a directory\n")

@@ -14,7 +14,7 @@ help:
 	@echo "  demo           build and start everything, let ten weeks of customers in, count them,"
 	@echo "                 and hold the result against what really happened"
 	@echo "  drill          the same, but killed twice in the middle: is anything lost, or counted twice? (after demo)"
-	@echo "  report         write the baseline and the audit into out/, as the client gets them"
+	@echo "  report         write baseline, audit and A/B tests into out/, as the client gets them"
 	@echo "  walk           go through the shop in a browser again, and write down what the audit is about"
 	@echo "  refresh        read new orders, and put new hits together to visits"
 	@echo "  down           stop everything and keep the data"
@@ -26,7 +26,7 @@ help:
 	@echo "  check          format, lint, import rules, types, tests, coverage, pixel, theme"
 	@echo "  browser        buy a print in a real browser and look for it on the desk (after demo)"
 	@echo "  versions       photograph both versions of every A/B test, for its plan (after demo)"
-	@echo "  docs           take the pictures of the README, and print both reports (after demo)"
+	@echo "  docs           take the pictures of the README, and print the three reports (after demo)"
 	@echo "  format         format and auto-fix lint findings"
 	@echo "  mutate         break the core on purpose, line by line, and see if a test notices"
 	@echo "  audit          look for known vulnerabilities in the dependencies"
@@ -54,6 +54,7 @@ demo: up shoppers refresh truth
 	@echo "The shop:      $(SHOP)"
 	@echo "The baseline:  $(DESK)"
 	@echo "The audit:     $(DESK)/audit"
+	@echo "The A/B tests: $(DESK)/tests"
 	@echo "Live hits:     $(DESK)/live"
 
 drill: .env
@@ -71,7 +72,9 @@ report: .env
 	@mv out/.report out/hangwell-baseline.html
 	docker compose --progress quiet run --rm --no-TTY report audit > out/.report
 	@mv out/.report out/hangwell-audit.html
-	@echo "wrote out/hangwell-baseline.html and out/hangwell-audit.html"
+	docker compose --progress quiet run --rm --no-TTY report tests > out/.report
+	@mv out/.report out/hangwell-tests.html
+	@echo "wrote hangwell-baseline.html, hangwell-audit.html and hangwell-tests.html into out/"
 
 # The stand-in shows the code to sign in with on its page, where a real shop sends it. And it is
 # ours, so it does not matter whether the browser finds a sandbox. Its audit was made in August, in
