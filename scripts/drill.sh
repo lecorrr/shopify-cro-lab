@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kills the work twice in the middle: while the hits of ten weeks arrive, and while the orders are
+# Kills the work twice in the middle: while the hits of 23 weeks arrive, and while the orders are
 # read. What the desk had called saved has to be there afterwards. Then everything is done again, and
 # the count has to be right as if nothing had happened.
 set -euo pipefail
@@ -30,7 +30,7 @@ sql "TRUNCATE hits, orders, orders_read"
 sql "REFRESH MATERIALIZED VIEW visits"
 compose run --rm --no-TTY shoppers > "$told" 2>&1 &
 shoppers=$!
-wait_for_rows hits 50000
+wait_for_rows hits 200000
 
 echo "2. The database and the desk are killed."
 compose kill postgres desk

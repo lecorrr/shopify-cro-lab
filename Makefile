@@ -11,7 +11,7 @@ export TEST_DATABASE_URL ?= postgresql://postgres:test@127.0.0.1:$(TEST_POSTGRES
 
 help:
 	@echo "To see it"
-	@echo "  demo           build and start everything, let ten weeks of customers in, count them,"
+	@echo "  demo           build and start everything, let 23 weeks of customers in, count them,"
 	@echo "                 and hold the result against what really happened"
 	@echo "  drill          the same, but killed twice in the middle: is anything lost, or counted twice? (after demo)"
 	@echo "  report         write baseline, audit and A/B tests into out/, as the client gets them"
