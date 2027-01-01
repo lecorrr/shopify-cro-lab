@@ -120,7 +120,7 @@ def _trials(versions: Mapping[str, list[VersionCount]], truth: Truth) -> Iterato
 def _groups(takers: Counter[Taker]) -> dict[_Group, VersionCount]:
     members: defaultdict[_Group, list[Taker]] = defaultdict(list)
     for taker in takers.elements():
-        members[taker.trial, Device(taker.device), taker.version].append(taker)
+        members[taker.trial, Device(taker.who.customer.device), taker.version].append(taker)
     return {
         group: VersionCount(
             device=group[1],

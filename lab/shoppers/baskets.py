@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from itertools import product
+from math import prod
 from random import Random
 
 from lab.shopify.catalogue import (
@@ -96,12 +99,21 @@ def some_basket(random: Random) -> Basket:
 
 def keep_what_is_chosen(random: Random, basket: Basket) -> Basket:
     """Where the largest size is chosen already, some who want a smaller one leave it so."""
+    return _keep(basket, [random.random() < KEEP_THE_LARGEST for _ in basket.lines])
+
+
+def what_is_kept(basket: Basket) -> Iterator[tuple[float, Basket]]:
+    """Everything that the basket can become there, and how likely each of it is."""
+    for keeps in product((True, False), repeat=len(basket.lines)):
+        chance = prod(KEEP_THE_LARGEST if each else 1 - KEEP_THE_LARGEST for each in keeps)
+        yield chance, _keep(basket, keeps)
+
+
+def _keep(basket: Basket, keeps: Sequence[bool]) -> Basket:
     return Basket(
         tuple(
-            Line(_LARGEST[line.variant], line.quantity)
-            if random.random() < KEEP_THE_LARGEST
-            else line
-            for line in basket.lines
+            Line(_LARGEST[line.variant], line.quantity) if keep else line
+            for line, keep in zip(basket.lines, keeps, strict=True)
         )
     )
 

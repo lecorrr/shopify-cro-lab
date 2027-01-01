@@ -16,9 +16,11 @@ from operator import attrgetter
 from crolab.contracts import Version
 from crolab.core.periods import Period
 from crolab.plans import Plan
+from lab.shoppers.crowd import Visit
 from lab.shoppers.footsteps import Footstep, Walk
 from lab.shoppers.history import Person
 from lab.shoppers.mending import Newcomer
+from lab.shoppers.versions import Looker
 from lab.shoppers.world import Reached
 
 HALF_AN_HOUR = timedelta(minutes=30)
@@ -51,7 +53,8 @@ class Taker:
     """Somebody who took part in an A/B test, and did this from the first version on they saw."""
 
     trial: str
-    device: str
+    # As they were when they saw it.
+    who: Looker
     # None if they saw both.
     version: Version | None
     had_a_cart: bool
@@ -103,24 +106,30 @@ def _takers(
 ) -> Iterator[Taker]:
     for name, plan in trials.items():
         during = [visit for visit in visits if _day(visit[0].footstep.at) in plan.ran]
-        while during and not _versions(during[0], name):
+        while during and not _sights(during[0], name):
             del during[0]
         if not during:
             continue
-        versions = set.union(*(_versions(visit, name) for visit in during))
         steps = [step for visit in during for step in visit]
+        sights = _sights(steps, name)
+        versions = {version for _, version in sights}
+        first, _ = sights[0]
         yield Taker(
             trial=name,
-            device=person.visitor.device,
+            who=Looker(first.channel, first.customer, first.basket),
             version=versions.pop() if len(versions) == 1 else None,
             had_a_cart=any(step.footstep.told.reached >= Reached.CART for step in steps),
             spent=sum((_spent_at(step) for step in steps), Decimal(0)),
         )
 
 
-def _versions(visit: list[_Step], trial: str) -> set[Version]:
-    told = [step.footstep.told.details for step in visit if step.footstep.told.name == "trial_seen"]
-    return {Version(str(details["version"])) for details in told if details["trial"] == trial}
+def _sights(steps: Iterable[_Step], trial: str) -> list[tuple[Visit, Version]]:
+    """Every time that somebody saw a version of it, and on which visit."""
+    return [
+        (step.walk.visit, Version(str(told.details["version"])))
+        for step in steps
+        if (told := step.footstep.told).name == "trial_seen" and told.details["trial"] == trial
+    ]
 
 
 def _day(moment: datetime) -> date:
