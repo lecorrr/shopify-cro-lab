@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date
 from random import Random
@@ -59,7 +59,7 @@ class Timetable:
         self, plans: Mapping[str, Plan], mistakes: frozenset[Mistake] = EVERY_MISTAKE
     ) -> None:
         self._plans, self._mistakes = plans, mistakes
-        self._running = {day: name for name, plan in plans.items() for day in plan.ran.each_day()}
+        self._running = {day: name for name, plan in plans.items() for day in _days_of(plan)}
         self._built: dict[tuple[date, Seen | None], Storefront] = {}
 
     def meet(self, random: Random, day: date, before: Seen | None = None) -> Storefront:
@@ -90,8 +90,17 @@ class Timetable:
         )
 
 
+# Whatever is decided on a Monday is done in the course of that day, and nobody meets it before
+# Tuesday. Otherwise it would change the last two hours that it was based on: in Amsterdam the
+# Monday begins while the desk still counts the Sunday.
+def _days_of(plan: Plan) -> Iterator[date]:
+    yield from plan.ran.each_day()
+    if plan.after.stopped:
+        yield plan.after.stopped
+
+
 def _is_live(plan: Plan, day: date) -> bool:
-    return plan.after.live is not None and plan.after.live <= day
+    return plan.after.live is not None and plan.after.live < day
 
 
 def _effect_of(trial: str) -> Effect:

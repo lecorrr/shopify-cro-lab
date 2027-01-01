@@ -51,7 +51,7 @@ def two_that_are_the_same(tested: Comparison) -> FalseAlarms:
 
 
 def _who_saw_the_old_version(tried: Tried, takers: Mapping[Taker, int]) -> Counter[Looker]:
-    """What they put into the cart is what they wanted, because nothing was chosen for them."""
+    """What they put into the cart is what they wanted, unless a size was chosen for them."""
     lookers: Counter[Looker] = Counter()
     for taker, people in takers.items():
         is_among_them = tried.plan.device in {None, taker.who.customer.device}
@@ -62,8 +62,9 @@ def _who_saw_the_old_version(tried: Tried, takers: Mapping[Taker, int]) -> Count
 
 def _hold(tried: Tried, lookers: Counter[Looker], timetable: Timetable) -> Comparison:
     plan, look = tried.plan, tried.result.so_far
+    # On its first day the shop has not got yet what was decided that morning.
     old, new = (
-        expect(lookers, timetable.shop_on(plan.begins, Seen(tried.trial.name, version)))
+        expect(lookers, timetable.shop_on(plan.ran.last_day, Seen(tried.trial.name, version)))
         for version in Version
     )
     # The same people come back later, and that is more in both versions. How much more is asked of

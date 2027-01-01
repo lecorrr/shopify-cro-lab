@@ -111,6 +111,11 @@ def _print_figures(figures: list[Figure]) -> bool:
         print(f"{figure.what:46}{figure.desk:14,}{figure.truth:14,}{ending}")
     right = sum(figure.is_equal for figure in figures)
     print(f"\n{right} of {len(figures)} equal what really happened.")
+    if right < len(figures):
+        print(
+            "Was a plan or this program changed after the customers had come? Then they have to "
+            "come anew:\nmake destroy, and make demo."
+        )
     return right == len(figures)
 
 

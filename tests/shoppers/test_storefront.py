@@ -60,18 +60,18 @@ def test_only_the_new_version_changes_something_and_later_it_does_so_for_everybo
     without = tuple(
         loss for mistake, loss in LOSSES.items() if mistake is not Mistake.BUTTON_BELOW_TEXT
     )
-    live = AFTER + timedelta(days=1)
-    shop = Timetable(four_weeks(BUTTON, after={"live": live}))
+    shop = Timetable(four_weeks(BUTTON, after={"live": AFTER}))
     assert shop.shop_on(MONDAY, Seen(BUTTON, OLD)).losses == as_ever.losses
     assert shop.shop_on(MONDAY, Seen(BUTTON, NEW)).losses == without
-    assert shop.shop_on(live - timedelta(days=1)) == as_ever
-    assert shop.shop_on(live) == Storefront(without)
+    assert shop.shop_on(AFTER) == as_ever
+    assert shop.shop_on(AFTER + timedelta(days=1)) == Storefront(without)
 
 
 def test_the_next_test_is_about_the_shop_as_the_one_before_has_left_it() -> None:
     largest = plan(written=MONDAY, begins=AFTER, weeks=4, draft={"theme": 2, "settings": {"b": 1}})
     shop = Timetable(four_weeks(BUTTON, after={"live": AFTER}) | {"largest-size-first": largest})
-    old, new = (shop.shop_on(AFTER, Seen("largest-size-first", version)) for version in Version)
+    tuesday = AFTER + timedelta(days=1)
+    old, new = (shop.shop_on(tuesday, Seen("largest-size-first", version)) for version in Version)
     button, sold_out = LOSSES[Mistake.BUTTON_BELOW_TEXT], LOSSES[Mistake.SOLD_OUT_FIRST]
     assert button not in {*old.losses, *new.losses}
     assert sold_out in old.losses
@@ -79,11 +79,11 @@ def test_the_next_test_is_about_the_shop_as_the_one_before_has_left_it() -> None
     assert (old.opens_with_largest, new.opens_with_largest) == (False, True)
 
 
-def test_from_the_monday_on_which_a_test_is_stopped_nobody_sees_it() -> None:
+def test_from_the_day_after_a_test_is_stopped_nobody_sees_it() -> None:
     stopped = MONDAY + timedelta(weeks=2)
     plans = four_weeks(BUTTON, after={"stopped": stopped})
-    assert None not in meet(plans, stopped - timedelta(days=1))
-    assert meet(plans, stopped) == {None: 4_000}
+    assert None not in meet(plans, stopped)
+    assert meet(plans, stopped + timedelta(days=1)) == {None: 4_000}
 
 
 def on_phones(people: Iterator[list[Visit]], trial: str) -> dict[Version, list[Visit]]:

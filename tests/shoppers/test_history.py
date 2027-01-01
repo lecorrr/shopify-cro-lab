@@ -1,6 +1,6 @@
 """What has happened stays as it was, whatever is decided later."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
 import pytest
@@ -11,9 +11,6 @@ from lab.shoppers.footsteps import Walk
 from lab.shoppers.history import everybody
 from lab.shoppers.storefront import Timetable
 from lab.shoppers.world import FIRST_DAY, PIXEL_SINCE, REPORTED, TODAY
-
-# The button test is over, and its new version may be for everybody from now on.
-DECIDED = datetime(2026, 9, 28, tzinfo=UTC)
 
 pytestmark = pytest.mark.usefixtures("quiet_shop")
 
@@ -33,13 +30,22 @@ def plans() -> dict[str, Plan]:
     return {name: plan.model_copy(update={"after": After()}) for name, plan in planned.items()}
 
 
-def test_a_decision_changes_nobody_who_came_before_it(plans: dict[str, Plan]) -> None:
+@pytest.mark.parametrize(
+    ("name", "after"),
+    [
+        ("button-below-price", After(live=date(2026, 9, 28))),
+        ("largest-size-first", After(stopped=date(2026, 10, 5))),
+    ],
+)
+def test_a_decision_changes_nothing_of_what_it_was_based_on(
+    plans: dict[str, Plan], name: str, after: After
+) -> None:
     as_planned = walks(plans)
-    live = After(live=DECIDED.date())
-    button = plans["button-below-price"].model_copy(update={"after": live})
-    decided = walks(plans | {"button-below-price": button})
-    # It is a Monday in Amsterdam two hours earlier than in Greenwich.
-    midnight = DECIDED.replace(day=27, hour=22)
+    decided = walks(plans | {name: plans[name].model_copy(update={"after": after})})
+    # On that Monday somebody looks at all days until then, and these end at midnight in Greenwich.
+    monday = after.live or after.stopped
+    assert monday
+    midnight = datetime.combine(monday, time(), UTC)
     assert len(before(midnight, as_planned)) > 4_000
     assert before(midnight, as_planned) == before(midnight, decided)
     assert as_planned != decided
