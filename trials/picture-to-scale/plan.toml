@@ -29,3 +29,14 @@ In January photographs of real rooms may get a test of their own.
 [draft]
 theme = 150000000103
 settings = { shows_a_room = true }
+
+# All of the above was written before the test, and this after it.
+[after]
+stopped = 2026-11-02
+note = """
+Nobody had expected that a picture could do that much harm, so we looked for a fault first, and found
+none. On a phone and on a computer every size can be chosen, is drawn as it should be and gets into the
+cart. A result that nobody can explain is often a false one. So before we ask customers about it, the
+same test runs once more in January. That was not our plan, and we decided it only after the result. So
+only the new numbers will count. If they decide nothing either, the shop stays as it is.
+"""
