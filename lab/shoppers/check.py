@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections import Counter, defaultdict
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 
 from psycopg import Connection
 
-from crolab.core.counts import DayOfOrders, PathCount, VisitCount
+from crolab.contracts import Device, Version
+from crolab.core.counts import DayOfOrders, PathCount, VersionCount, VisitCount
 from crolab.core.periods import Period
 from crolab.db.hits import count_paths, count_visits
 from crolab.db.orders import count_orders
-from lab.shoppers.truth import Kind, Truth, Way
+from crolab.db.trials import count_versions
+from crolab.plans import Plan
+from lab.shoppers.truth import Kind, Taker, Truth, Way
 from lab.shoppers.world import Reached
 
 STEPS = {
@@ -27,6 +31,10 @@ STEPS = {
 }
 
 
+# Of an A/B test, those with one device who saw the same version.
+type _Group = tuple[str, Device, Version | None]
+
+
 @dataclass(frozen=True, slots=True)
 class Figure:
     what: str
@@ -38,11 +46,18 @@ class Figure:
         return self.desk == self.truth
 
 
-def compare(connection: Connection, period: Period, truth: Truth) -> list[Figure]:
+def compare(
+    connection: Connection, baseline: Period, trials: Mapping[str, Plan], truth: Truth
+) -> list[Figure]:
+    versions = {
+        name: count_versions(connection, name, plan.ran.start, plan.ran.end)
+        for name, plan in trials.items()
+    }
     return [
-        *_orders(count_orders(connection, period), truth),
-        *_visits(count_visits(connection, period), truth),
-        _ways(count_paths(connection, period), truth),
+        *_orders(count_orders(connection, baseline), truth),
+        *_visits(count_visits(connection, baseline), truth),
+        _ways(count_paths(connection, baseline), truth),
+        *_trials(versions, truth),
     ]
 
 
@@ -84,3 +99,37 @@ def _ways(counts: list[PathCount], truth: Truth) -> Figure:
     }
     equal = sum(desk_found.get(way) == visits for way, visits in truth.ways.items())
     return Figure("ways through the shop with the right number", equal, len(truth.ways))
+
+
+def _trials(versions: Mapping[str, list[VersionCount]], truth: Truth) -> Iterator[Figure]:
+    desk_found = {
+        (name, count.device, count.version): count
+        for name, counts in versions.items()
+        for count in counts
+    }
+    yield Figure(
+        "visitors who saw a version of an A/B test",
+        sum(count.visitors for count in desk_found.values()),
+        truth.takers.total(),
+    )
+    really = _groups(truth.takers)
+    equal = sum(desk_found.get(group) == what for group, what in really.items())
+    yield Figure("  groups of them with the right numbers", equal, len(really))
+
+
+def _groups(takers: Counter[Taker]) -> dict[_Group, VersionCount]:
+    members: defaultdict[_Group, list[Taker]] = defaultdict(list)
+    for taker in takers.elements():
+        members[taker.trial, Device(taker.device), taker.version].append(taker)
+    return {
+        group: VersionCount(
+            device=group[1],
+            version=group[2],
+            visitors=len(everybody),
+            carts=sum(each.had_a_cart for each in everybody),
+            buyers=sum(each.spent > 0 for each in everybody),
+            revenue=sum((each.spent for each in everybody), Decimal(0)),
+            squares=sum((each.spent**2 for each in everybody), Decimal(0)),
+        )
+        for group, everybody in members.items()
+    }

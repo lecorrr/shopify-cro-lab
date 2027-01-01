@@ -75,10 +75,10 @@ def check() -> None:
     """Is what the desk has counted what really happened, and has the audit found every mistake?"""
     desk = Desk()
     trials = read_plans(desk.trials) if desk.trials else {}
-    truth = count(everybody(Timetable(trials)), desk.baseline.monday, desk.baseline.last_day)
+    truth = count(everybody(Timetable(trials)), desk.baseline, trials)
     found = None
     with psycopg.connect(desk.database_url.get_secret_value(), autocommit=True) as connection:
-        figures = compare(connection, desk.baseline, truth)
+        figures = compare(connection, desk.baseline, trials, truth)
         if desk.audit:
             audit = load_audit(connection, desk, read_audit(desk.audit)).audit
             found = find_mistakes(audit, what_mending_brings(truth.newcomers))

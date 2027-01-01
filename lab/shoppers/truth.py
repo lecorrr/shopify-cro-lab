@@ -7,12 +7,15 @@ both agree, one of them would have to make the mistake of the other.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from operator import attrgetter
 
+from crolab.contracts import Version
+from crolab.core.periods import Period
+from crolab.plans import Plan
 from lab.shoppers.footsteps import Footstep, Walk
 from lab.shoppers.history import Person
 from lab.shoppers.mending import Newcomer
@@ -43,11 +46,24 @@ class Way:
     reached: int
 
 
+@dataclass(frozen=True, slots=True)
+class Taker:
+    """Somebody who took part in an A/B test, and did this from the first version on they saw."""
+
+    trial: str
+    device: str
+    # None if they saw both.
+    version: Version | None
+    had_a_cart: bool
+    spent: Decimal
+
+
 @dataclass(slots=True)
 class Truth:
     # What the desk has to find.
     visits: Counter[Kind] = field(default_factory=Counter)
     ways: Counter[Way] = field(default_factory=Counter)
+    takers: Counter[Taker] = field(default_factory=Counter)
     money: defaultdict[Kind, Decimal] = field(default_factory=lambda: defaultdict(Decimal))
     orders: int = 0
     seen_orders: int = 0
@@ -65,18 +81,46 @@ class _Step:
     walk: Walk
 
 
-def count(people: Iterable[Person], first_day: date, last_day: date) -> Truth:
+def count(people: Iterable[Person], baseline: Period, trials: Mapping[str, Plan]) -> Truth:
     truth = Truth()
     for person in people:
         first_visit = person.walks[0].visit
-        if first_day <= _day(first_visit.at) <= last_day:
+        if _day(first_visit.at) in baseline:
             truth.newcomers[Newcomer.of(first_visit)] += 1
         for walk in person.walks:
-            _count_order(truth, person, walk, first_day, last_day)
-        for visit in _visits(person):
-            if first_day <= _day(visit[0].footstep.at) <= last_day:
+            _count_order(truth, person, walk, baseline)
+        visits = list(_visits(person))
+        for visit in visits:
+            if _day(visit[0].footstep.at) in baseline:
                 _count_visit(truth, person, visit)
+        if person.visitor.is_counted and any(walk.visit.seen for walk in person.walks):
+            truth.takers.update(_takers(person, visits, trials))
     return truth
+
+
+def _takers(
+    person: Person, visits: Sequence[list[_Step]], trials: Mapping[str, Plan]
+) -> Iterator[Taker]:
+    for name, plan in trials.items():
+        during = [visit for visit in visits if _day(visit[0].footstep.at) in plan.ran]
+        while during and not _versions(during[0], name):
+            del during[0]
+        if not during:
+            continue
+        versions = set.union(*(_versions(visit, name) for visit in during))
+        steps = [step for visit in during for step in visit]
+        yield Taker(
+            trial=name,
+            device=person.visitor.device,
+            version=versions.pop() if len(versions) == 1 else None,
+            had_a_cart=any(step.footstep.told.reached >= Reached.CART for step in steps),
+            spent=sum((_spent_at(step) for step in steps), Decimal(0)),
+        )
+
+
+def _versions(visit: list[_Step], trial: str) -> set[Version]:
+    told = [step.footstep.told.details for step in visit if step.footstep.told.name == "trial_seen"]
+    return {Version(str(details["version"])) for details in told if details["trial"] == trial}
 
 
 def _day(moment: datetime) -> date:
@@ -118,10 +162,16 @@ def _count_visit(truth: Truth, person: Person, visit: list[_Step]) -> None:
     )
     truth.visits[kind] += 1
     truth.ways[_way(person, visit, kind)] += 1
-    for step in visit:
-        order = step.walk.order
-        if step.footstep.told.reached is Reached.ORDER and order and not order.cancelled_at:
-            truth.money[kind] += Decimal(order.subtotal)
+    if spent := sum(map(_spent_at, visit)):
+        truth.money[kind] += spent
+
+
+def _spent_at(step: _Step) -> Decimal:
+    """The pixel tells of an order, and the shop knows what it was worth."""
+    order = step.walk.order
+    if step.footstep.told.reached is Reached.ORDER and order and not order.cancelled_at:
+        return Decimal(order.subtotal)
+    return Decimal(0)
 
 
 def _way(person: Person, visit: list[_Step], kind: Kind) -> Way:
@@ -136,11 +186,11 @@ def _way(person: Person, visit: list[_Step], kind: Kind) -> Way:
     )
 
 
-def _count_order(truth: Truth, person: Person, walk: Walk, first_day: date, last_day: date) -> None:
+def _count_order(truth: Truth, person: Person, walk: Walk, baseline: Period) -> None:
     order = walk.order
     if order is None or order.cancelled_at:
         return
-    if not first_day <= datetime.fromisoformat(order.created_at).date() <= last_day:
+    if datetime.fromisoformat(order.created_at).date() not in baseline:
         return
     truth.orders += 1
     truth.goods += Decimal(order.subtotal)

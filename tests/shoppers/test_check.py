@@ -14,6 +14,7 @@ from psycopg import Connection
 from pydantic import SecretStr
 
 from crolab.config import Desk
+from crolab.contracts import Version
 from crolab.core.periods import Period
 from crolab.refresh import refresh
 from crolab.shopify.admin import AdminApi
@@ -27,13 +28,15 @@ from lab.shoppers.crowd import Visit, Visitor
 from lab.shoppers.delivery import deliver
 from lab.shoppers.footsteps import Footstep, Told, Walk
 from lab.shoppers.history import Person, everybody
-from lab.shoppers.storefront import Timetable
-from lab.shoppers.truth import Kind, Way, count
+from lab.shoppers.storefront import Seen, Timetable
+from lab.shoppers.truth import Kind, Truth, Way, count
 from lab.shoppers.world import TODAY, Reached, Tags
 from tests.conftest import Database
+from tests.core.builders import plan
 from tests.shopify.orders import credentials
 
-MONDAY, SUNDAY = date(2026, 6, 29), date(2026, 8, 23)
+MONDAY = date(2026, 6, 29)
+EIGHT_WEEKS = Period(MONDAY, 8)
 EVENING = datetime(2026, 7, 9, 23, 20, tzinfo=UTC)
 CART = Told("cart_viewed", Reached.CART)
 PAID = Told("payment_info_submitted", Reached.PAYMENT, {"country": "NL"})
@@ -68,11 +71,13 @@ def person(*told: tuple[float, Told], order: NewOrder | None = None) -> Person:
     return Person(visitor, [Walk(visit, steps, order)])
 
 
+def truth_about(somebody: Person) -> Truth:
+    return count([somebody], EIGHT_WEEKS, {})
+
+
 def kinds(somebody: Person) -> list[tuple[int, str, str | None, int]]:
-    truth = count([somebody], MONDAY, SUNDAY)
-    return [
-        (kind.day.day, kind.channel, kind.country, kind.reached) for kind in truth.visits.elements()
-    ]
+    visits = truth_about(somebody).visits
+    return [(kind.day.day, kind.channel, kind.country, kind.reached) for kind in visits.elements()]
 
 
 @pytest.mark.parametrize(
@@ -92,7 +97,7 @@ def test_half_an_hour_and_midnight_end_a_visit(
 def test_midnight_ends_a_visit_in_the_middle_of_a_purchase() -> None:
     somebody = person((39, PAID), (41, THANKS), order=ORDER)
     assert kinds(somebody) == [(9, "Email", "NL", 7), (10, "Direct", "NL", 8)]
-    truth = count([somebody], MONDAY, SUNDAY)
+    truth = truth_about(somebody)
     second = Kind(date(2026, 7, 10), "phone", "Direct", "NL", 8)
     assert truth.money == {second: Decimal("24.95")}
     assert (truth.orders, truth.seen_orders, truth.everybody_who_bought) == (1, 1, 1)
@@ -100,7 +105,7 @@ def test_midnight_ends_a_visit_in_the_middle_of_a_purchase() -> None:
 
 def test_an_order_that_was_cancelled_is_no_money() -> None:
     cancelled = replace(ORDER, cancelled_at=ORDER.updated_at)
-    truth = count([person((0, PAID), (1, THANKS), order=cancelled)], MONDAY, SUNDAY)
+    truth = truth_about(person((0, PAID), (1, THANKS), order=cancelled))
     assert (truth.orders, truth.everybody_who_bought) == (0, 1)
     assert truth.goods + sum(truth.money.values()) == Decimal(0)
 
@@ -110,12 +115,47 @@ def test_a_way_has_the_print_that_was_opened_first_and_the_goods_of_its_checkout
         (minute, Told("product_viewed", Reached.PRODUCT, {"product": product}))
         for minute, product in enumerate(["8110", "8101"])
     ]
-    (way,) = count([person(*opened, (2, CART), (3, PAID))], MONDAY, SUNDAY).ways
+    (way,) = truth_about(person(*opened, (2, CART), (3, PAID))).ways
     assert way == Way("phone", 8110, Decimal("24.95"), "NL", 7)
-    (way,) = count([person(*opened, (2, CART))], MONDAY, SUNDAY).ways
+    (way,) = truth_about(person(*opened, (2, CART))).ways
     assert way == Way("phone", 8110, None, None, 3)
-    (way,) = count([person((0, CART))], MONDAY, SUNDAY).ways
+    (way,) = truth_about(person((0, CART))).ways
     assert way == Way("phone", None, None, None, 3)
+
+
+OLD, NEW = Version.CONTROL, Version.TREATMENT
+DAY = 24 * 60
+# A Monday, and four days after the people of these tests have come for the first time.
+TEST = {"button": plan(written=MONDAY, begins=date(2026, 7, 13), weeks=2)}
+
+
+def told(version: Version, trial: str = "button") -> Told:
+    return Told("trial_seen", details={"trial": trial, "version": version})
+
+
+@pytest.mark.parametrize(
+    ("steps", "took_part"),
+    [
+        # Before the version they had a cart, and that is no merit of the version.
+        ([(4 * DAY, CART), (5 * DAY, told(NEW))], (NEW, False, 0)),
+        ([(4 * DAY, told(NEW)), (5 * DAY, CART)], (NEW, True, 0)),
+        ([(4 * DAY, told(OLD)), (5 * DAY, PAID), (5 * DAY + 1, THANKS)], (OLD, True, 24.95)),
+        ([(4 * DAY, told(OLD)), (5 * DAY, told(NEW))], (None, False, 0)),
+        # When the test was over, and when it had not begun.
+        ([(17 * DAY, told(OLD)), (18 * DAY, CART)], (OLD, False, 0)),
+        ([(3 * DAY, told(OLD)), (4 * DAY, CART)], None),
+        ([(4 * DAY, told(OLD, "another")), (5 * DAY, CART)], None),
+    ],
+)
+def test_somebody_takes_part_from_the_first_version_on_that_they_saw(
+    steps: list[tuple[float, Told]], took_part: tuple[Version | None, bool, float] | None
+) -> None:
+    somebody = person(*steps, order=ORDER)
+    seen = Seen("button", OLD)
+    walks = [replace(walk, visit=replace(walk.visit, seen=seen)) for walk in somebody.walks]
+    takers = count([replace(somebody, walks=walks)], EIGHT_WEEKS, TEST).takers
+    found = [(taker.version, taker.had_a_cart, float(taker.spent)) for taker in takers.elements()]
+    assert found == ([took_part] if took_part else [])
 
 
 def desk_for(database: Database, oldest_hit_days: int) -> TestClient:
@@ -171,26 +211,26 @@ def test_the_desk_counts_what_really_happened(
     assert again["saved"] == 0
     assert again["repeated"] == first["saved"] + first["repeated"]
 
-    period = Period(MONDAY, 8)
-    refresh(AdminApi(client), connection, period.start, TODAY, TODAY - timedelta(days=200))
-    truth = count(people(), MONDAY, SUNDAY)
-    figures = compare(connection, period, truth)
+    refresh(AdminApi(client), connection, EIGHT_WEEKS.start, TODAY, TODAY - timedelta(days=200))
+    trials = read_plans(Path("trials"))
+    truth = count(people(), EIGHT_WEEKS, trials)
+    figures = compare(connection, EIGHT_WEEKS, trials, truth)
     assert [figure for figure in figures if not figure.is_equal] == []
     assert truth.orders > 40
+    assert {taker.trial for taker in truth.takers} == set(trials)
     assert numbers_go_back(connection) == 0
 
     with psycopg.connect(database.owner, autocommit=True) as owner:
         owner.execute("DELETE FROM hits WHERE step = 8")
         owner.execute("REFRESH MATERIALIZED VIEW visits")
-    wrong = {
-        figure.what.strip() for figure in compare(connection, period, truth) if not figure.is_equal
-    }
-    assert wrong == {
+    figures = compare(connection, EIGHT_WEEKS, trials, truth)
+    assert {figure.what.strip() for figure in figures if not figure.is_equal} == {
         "that the pixel saw",
         "that ordered",
         "paid in these visits",
         "kinds of visits with the right number and sum",
         "ways through the shop with the right number",
+        "groups of them with the right numbers",
     }
 
 
