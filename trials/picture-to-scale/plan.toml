@@ -1,0 +1,30 @@
+title = "A picture that shows how large a print is"
+written = 2026-08-27
+begins = 2026-10-26
+weeks = 4
+decides = "cart"
+
+why = """
+There is one picture of each print, and it is the same for 30 × 40 and for 70 × 100 cm. Whoever has no
+tape measure at hand has to guess, and then buys the wrong size or none.
+"""
+change = """
+Beside the sizes stands a room with the print above a sofa, drawn to scale. It changes with the size
+and with the frame.
+"""
+expect = """
+More people will put a print into the cart, because they can see what they would get. What that means
+for the orders is too little to be seen in four weeks, so the carts decide.
+"""
+
+[then]
+won = "Everybody gets the picture, in January."
+lost = "The shop stays as it is, and we ask a few customers what they thought that they saw."
+undecided = """
+The shop stays as it is. Nobody could say that the picture helps, so we would not call it a success.
+In January photographs of real rooms may get a test of their own.
+"""
+
+[draft]
+theme = 150000000103
+settings = { shows_a_room = true }

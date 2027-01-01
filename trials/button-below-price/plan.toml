@@ -1,0 +1,34 @@
+title = "The button to buy right below the price"
+written = 2026-08-27
+begins = 2026-08-31
+weeks = 4
+device = "phone"
+decides = "order"
+
+why = """
+On a phone the sizes, the frames and the button to buy come after all of the text about the print. On
+a computer they stand right below the price, and there far more of those who look at a print put it
+into the cart.
+"""
+change = """
+On a phone, sizes, frames and button stand right below the price, and the text comes after them.
+Nothing is taken away, and computers stay as they are.
+"""
+expect = """
+More phones will end with an order, because people see how to buy while they still want to.
+"""
+
+[then]
+won = "Every phone gets the new version, from the Monday after the test."
+lost = """
+The shop stays as it is. Then the text sells more than we thought, and the next test asks which part
+of it.
+"""
+undecided = """
+The shop stays as it is. What the new version may still bring is less than what this test could see,
+and the next idea is worth more than another month of waiting.
+"""
+
+[draft]
+theme = 150000000101
+settings = { form_on_a_phone = "below_the_price" }

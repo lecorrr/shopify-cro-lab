@@ -1,0 +1,31 @@
+title = "Every print opens with its largest size"
+written = 2026-08-27
+begins = 2026-09-28
+weeks = 4
+decides = "revenue"
+
+why = """
+This one is a wish of Hangwell. A print opens with its smallest size, and that is the one which most
+people take. Whoever sees the largest one first might come to like it, and pay more than twice as
+much. We see a risk in it, because the first price is then more than twice as high as well, and some
+may leave before they find the other two.
+"""
+change = """
+Every print opens with 70 × 100 cm and what that costs. The two smaller sizes stand in front of it, as
+before.
+"""
+expect = """
+The shop will take in more from each visitor, because orders get larger by more than they get fewer.
+"""
+
+[then]
+won = "Everybody gets the new version, from the Monday after the test."
+lost = "Every print goes on opening with its smallest size."
+undecided = """
+Every print goes on opening with its smallest size. A first price that is twice as high has to earn
+its place.
+"""
+
+[draft]
+theme = 150000000102
+settings = { opens_with = "largest_size" }

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from crolab.trials_folder import read_plans
 from lab.shopify.catalogue import BY_HANDLE
 from lab.shopify.front.drops import PAGES, Drop, cart_drop, collection_drop, product_drop
 from lab.shopify.front.theme import Page, Theme
@@ -88,6 +89,15 @@ def test_a_draft_differs_from_the_published_theme_in_its_settings(
     draft = published.set_otherwise(changes)
     assert shown in draft.render(eclipse, "/", cart_drop([]), "")
     assert shown not in published.render(eclipse, "/", cart_drop([]), "")
+
+
+def test_every_plan_changes_what_the_page_of_a_print_shows() -> None:
+    eclipse = Page("product", "Eclipse", {"product": product_drop(BY_HANDLE["eclipse"])})
+    published = Theme(THEME)
+    now = published.render(eclipse, "/", cart_drop([]), "")
+    for plan in read_plans(Path("trials")).values():
+        draft = published.set_otherwise(plan.draft.settings)
+        assert draft.render(eclipse, "/", cart_drop([]), "") != now
 
 
 @pytest.mark.parametrize(

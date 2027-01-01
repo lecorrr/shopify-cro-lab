@@ -10,7 +10,19 @@ PAPERS = {
     str(paper.relative_to(ROOT)): paper.read_text()
     for paper in [*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md")]
 }
-FOLDERS = ["src", "lab", "walk", "audit", "pixel", "theme", "tests", "scripts", "deploy", ".github"]
+FOLDERS = [
+    "src",
+    "lab",
+    "walk",
+    "audit",
+    "trials",
+    "pixel",
+    "theme",
+    "tests",
+    "scripts",
+    "deploy",
+    ".github",
+]
 
 
 def anchors_in(paper: str) -> set[str]:

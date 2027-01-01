@@ -1,4 +1,4 @@
-"""Counts of four weeks, what a walk through a shop has found, and what somebody says to it."""
+"""Counts of four weeks, what a walk has found, what somebody says to it, and the plan of a test."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from crolab.core.funnel import Step
 from crolab.core.periods import Period
 from crolab.facts import Facts, Page
 from crolab.findings import Finding, How
+from crolab.plans import Plan
 
 MONDAY = date(2026, 9, 7)
 FOUR_WEEKS = Period(MONDAY, 4)
@@ -127,3 +128,19 @@ def finding(*rules: str, **changes: Any) -> Finding:
         "days": 1,
     }
     return Finding.model_validate(usual | changes)
+
+
+def plan(**changes: Any) -> Plan:
+    usual: dict[str, Any] = {
+        "title": "A button that is higher up",
+        "written": MONDAY - timedelta(days=4),
+        "begins": MONDAY,
+        "weeks": 4,
+        "decides": "order",
+        "why": "It is far down.",
+        "change": "Move it up.",
+        "expect": "More orders.",
+        "then": {"won": "Keep it.", "lost": "Drop it.", "undecided": "Drop it too."},
+        "draft": {"theme": 101, "settings": {"button": "high"}},
+    }
+    return Plan.model_validate(usual | changes)
