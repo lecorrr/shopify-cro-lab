@@ -5,8 +5,10 @@ import pytest
 
 from crolab.contracts import Device
 from crolab.core.funnel import Step
+from crolab.core.outcomes import Outcome
 from crolab.core.periods import Period
 from crolab.core.rates import Rate
+from crolab.plans import Measure
 from crolab.web import words
 
 
@@ -36,6 +38,29 @@ def test_a_difference_has_a_sign_and_a_real_minus() -> None:
     assert words.points(0.000377) == "+0.04"
     assert words.points(-0.00167) == "−0.17"
     assert words.points(-0.000001) == "+0.00"
+
+
+@pytest.mark.parametrize(
+    ("share", "text"),
+    [
+        (0.2546, "+25%"),
+        (-0.1523, "−15%"),
+        (0.0424, "+4.2%"),
+        (-0.0996, "−10%"),
+        (0.0994, "+9.9%"),
+        (-0.0001, "+0.0%"),
+        (1.204, "+120%"),
+    ],
+)
+def test_a_change_has_a_sign_and_two_digits(share: float, text: str) -> None:
+    assert words.change(share) == text
+
+
+def test_tests_are_counted_by_how_they_ended() -> None:
+    won, lost, running = Outcome.WON, Outcome.LOST, Outcome.RUNNING
+    assert words.how_they_ended([lost, running, won, lost]) == "1 won, 2 lost, 1 running"
+    assert words.how_they_ended([lost]) == "lost"
+    assert words.how_they_ended([lost, lost]) == "2 lost"
 
 
 def test_what_nobody_knows_is_not_written_as_zero() -> None:
@@ -76,3 +101,9 @@ def test_groups_have_names_and_an_unknown_country_keeps_its_code() -> None:
 def test_every_step_has_its_words() -> None:
     assert list(words.GOT_THIS_FAR) == list(Step)
     assert list(words.DOING) == list(Step)[1:]
+
+
+def test_everything_that_a_test_can_be_has_its_words() -> None:
+    assert set(words.OUTCOMES) == set(Outcome)
+    assert set(words.MEASURES) == set(Measure)
+    assert set(words.WHO) == {None, *Device}

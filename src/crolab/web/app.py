@@ -12,6 +12,7 @@ from psycopg_pool import ConnectionPool
 
 from crolab.audit_folder import PICTURES, read_audit
 from crolab.config import Desk
+from crolab.trials_folder import read_trials
 from crolab.web.collect import collector
 from crolab.web.pages import pages
 from crolab.web.render import STATIC
@@ -28,6 +29,7 @@ _HEADERS = {
 
 def create_app(desk: Desk, now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> FastAPI:
     audit = read_audit(desk.audit) if desk.audit else None
+    trials = read_trials(desk.trials) if desk.trials else []
     pool = ConnectionPool(
         desk.database_url.get_secret_value(),
         min_size=1,
@@ -44,7 +46,7 @@ def create_app(desk: Desk, now: Callable[[], datetime] = lambda: datetime.now(UT
 
     app = FastAPI(title="shopify-cro-lab", lifespan=lifespan, openapi_url=None)
     app.include_router(collector(pool, now, timedelta(days=desk.oldest_hit_days)))
-    app.include_router(pages(pool, desk, audit))
+    app.include_router(pages(pool, desk, audit, trials))
     app.mount("/static", StaticFiles(directory=STATIC))
     if desk.audit:
         app.mount("/audit/pictures", StaticFiles(directory=desk.audit / PICTURES))

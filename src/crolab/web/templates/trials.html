@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% from "marks.html" import dot %}
+{% set here = "/tests" %}
+{% set icons = {"won": "M2 6.5 5 9.5 10 3", "lost": "M3 3 9 9 M9 3 3 9", "undecided": "M2 6H10"} %}
+
+{% macro badge(result) %}
+<span class="outcome {{ result.outcome }}">{% if result.outcome in icons %}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="{{ icons[result.outcome] }}"/></svg>{% endif %}{{ outcomes[result.outcome] }}</span>
+{% endmacro %}
+
+{% macro ends(scale) %}
+{# Nothing falls by more than all of it. #}
+<span class="scale around" aria-hidden="true"><span>{% if scale.high <= 1 %}−{{ scale.high | percent(0) }}{% endif %}</span><span>0</span><span>+{{ scale.high | percent(0) }}</span></span>
+{% endmacro %}
+
+{% macro figure(scale, change, kind="all") %}
+<td class="figure" aria-hidden="true">{% if change %}<svg><line class="zero" x1="50%" x2="50%" y1="0" y2="100%"/>{{ dot(scale, change, kind) }}</svg>{% endif %}</td>
+{% endmacro %}
+
+{% macro likely(change) %}
+{{ change.low | change }} to {{ change.high | change }}
+{%- endmacro %}
+
+{% macro compare(look, measure) %}
+{% set old, new = look.old.per_visitor(measure).value, look.new.per_visitor(measure).value %}
+{% if measure == "revenue" %}
+The shop took in {{ new | euros(2) }} from each visitor with the new version, and {{ old | euros(2) }} from each of the others.
+{% else %}
+Of the visitors with the new version {{ new | percent(2) }} {{ did[measure] }}, and of the others {{ old | percent(2) }}.
+{% endif %}
+{% endmacro %}
+
+{% macro harm(test) %}
+{% set weeks = test.weeks_to_harm %}
+After {{ weeks }} week{{ "s" if weeks > 1 }} the new version had done harm. {{ compare(test.result.mondays[weeks - 1], test.result.measure) }} Chance makes so large a gap less than once in a thousand times.
+{% endmacro %}
+
+{% macro uneven(look) %}
+{{ look.old.visitors | number }} visitors saw the old version and {{ look.new.visitors | number }} the new one. Chance makes such a difference less than once in a thousand times. So something else has sorted them, and nothing that they did can be believed.
+{% endmacro %}
+
+{% macro came_out(test) %}
+{% set plan, result, look = test.plan, test.result, test.result.so_far %}
+{% if result.outcome == "planned" %}
+Nobody has seen the new version yet.
+{% elif result.outcome == "running" %}
+{% if result.trouble == "harm" %}
+<strong>It should be stopped.</strong> {{ harm(test) }}
+{% elif result.trouble == "uneven" %}
+<strong>It should be stopped.</strong> {{ uneven(look) }}
+{% else %}
+Nobody knows it yet. It is read once, after {{ plan.ran.last_day | day }}, when every order until then is known.{% if report.read %} So far the desk knows those that last changed between {{ report.read.since | moment }} and {{ report.read.known_until | moment }}.{% endif %} Until then somebody looks every Monday whether it does harm{{ ", and so far it does not" if result.mondays }}.
+{% endif %}
+{% elif result.trouble == "harm" %}
+{{ harm(test) }}{% if plan.after.stopped %} So the test was stopped on {{ plan.after.stopped | day }}, as it was agreed before.{% endif %}
+{% elif result.trouble == "uneven" %}
+{{ uneven(look) }}
+{% elif result.trouble == "stopped" %}
+It was stopped on {{ plan.after.stopped | day }} although it did no harm. Nobody can know what it would have said.
+{% elif result.trouble == "nobody" %}
+Nobody who was counted has seen either version.
+{% else %}
+{{ compare(look, result.measure) }}{% if test.change %} That is <strong>{{ test.change.value | change }}</strong>, and the true change is likely between {{ test.change.low | change }} and {{ test.change.high | change }}.{% endif %}
+{% endif %}
+{% endmacro %}
+
+{% block title %}{{ report.shop }}, A/B tests{% endblock %}
+
+{% block main %}
+<header class="opening">
+  <p class="what">A/B tests of {{ report.shop }}</p>
+  <h1><em>{{ report.tried | length }}</em> test{{ "s" if report.tried | length > 1 }}: {{ ended }}</h1>
+  <p class="lead">While a test runs, half of the visitors see a new version of the shop, and the others see it as it is. What decides, how long it takes and what follows from each result was written down before it began.</p>
+  {% if report.note %}
+  <p class="note">{{ report.note }}</p>
+  {% endif %}
+</header>
+
+<section>
+  <div class="about">
+    <h2>What came out</h2>
+    <p>The dot is the change that we counted. The true one lies on its line 95 times out of 100.</p>
+    <p>A test is won if the whole line is to the right of the middle, and lost if it is to the left. Otherwise nobody can say.</p>
+  </div>
+  <table class="ideas ended">
+    <thead>
+      <tr>
+        <th scope="col" aria-label="Number"></th>
+        <th scope="col">What was new</th>
+        <th scope="col" class="how">Who saw it</th>
+        <th scope="col" class="figure">What it changed{{ ends(overview) }}</th>
+        <td></td>
+        <th scope="col">Result</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for test in report.tried %}
+      <tr>
+        <td class="rank">{{ loop.index }}</td>
+        <th scope="row"><a href="#{{ test.trial.name }}">{{ test.plan.title }}</a></th>
+        <td class="how">{{ who[test.plan.device] }}<span class="from">{{ test.plan.ran.monday | short_day }} to {{ test.plan.ran.last_day | short_day }}</span></td>
+        {{ figure(overview, test.change) }}
+        <td class="by">{% if test.change %}{{ measures[test.result.measure] }} <strong>{{ test.change.value | change }}</strong><span class="from">{{ likely(test.change) }}</span>{% endif %}</td>
+        <td>{{ badge(test.result) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% for test in report.tried %}
+{% set plan, result, look = test.plan, test.result, test.result.so_far %}
+<section class="finding test" id="{{ test.trial.name }}">
+  <div class="about">
+    <h2><span class="rank">{{ loop.index }}</span> {{ plan.title }}</h2>
+    {{ badge(result) }}
+    <dl class="brief">
+      <div><dt>Who saw it</dt><dd>{{ who[plan.device] }}</dd></div>
+      <div><dt>First day</dt><dd>{{ plan.ran.monday | day }}</dd></div>
+      <div><dt>Last day</dt><dd>{{ plan.ran.last_day | day }}</dd></div>
+      <div><dt>To be decided by</dt><dd>{{ measures[plan.decides] }}</dd></div>
+      {% if look.visitors %}
+      <div><dt>Visitors</dt><dd>{{ look.visitors | number }}</dd></div>
+      {% endif %}
+    </dl>
+  </div>
+  <div>
+    <div class="strip">
+    {% for version, caption in [("control", "The shop as it was"), ("treatment", "The new version")] %}
+      {% set picture = test.trial.pictures[version] %}
+      <figure{% if picture.height < 1.5 * picture.width %} class="square"{% endif %}>
+        <img src="{{ address_of(test, version) }}" width="{{ picture.width }}" height="{{ picture.height }}" alt="" loading="lazy">
+        <figcaption>{{ caption }}</figcaption>
+      </figure>
+    {% endfor %}
+    </div>
+    <dl class="sheet">
+      <div><dt>Why we asked</dt><dd>{{ plan.why | code }}</dd></div>
+      <div><dt>What was new</dt><dd>{{ plan.change | code }}</dd></div>
+      <div><dt>What we expected</dt><dd class="expect">{{ plan.expect | code }}</dd></div>
+      <div>
+        <dt>What came out</dt>
+        <dd>{{ came_out(test) }}</dd>
+        {% set rows = rows_of(test) %}
+        {% if rows %}
+        {% set scale = scale_of(rows | map(attribute="change")) %}
+        <dd>
+          <table class="results both">
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col" class="n">As it was</th>
+                <th scope="col" class="n">New</th>
+                <th scope="col" class="figure">Change{{ ends(scale) }}</th>
+                <td></td>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Visitors</th><td class="n">{{ look.old.visitors | number }}</td><td class="n">{{ look.new.visitors | number }}</td><td class="figure"></td><td></td></tr>
+              {% for row in rows %}
+              <tr{% if row.decides %} class="decides"{% endif %}>
+                <th scope="row">{{ row.what }}</th>
+                <td class="n">{{ row.old }}</td>
+                <td class="n">{{ row.new }}</td>
+                {{ figure(scale, row.change, "all" if row.decides else "usual") }}
+                <td class="by">{% if row.change %}<strong>{{ row.change.value | change }}</strong><span class="from">{{ likely(row.change) }}</span>{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </dd>
+        {% endif %}
+        {% if result.outcome == "undecided" and test.change %}
+        <dd>So it may have helped or harmed. A rise of {{ test.change.seen_from | percent(0) }} is seen in four tests of five like this one, and a smaller one less often.</dd>
+        {% endif %}
+        {% if result.trouble == "harm" and plan.decides != result.measure and test.change %}
+        {% set hoped = look.change(plan.decides) %}
+        <dd>It was to be decided by {{ measures[plan.decides] | lower }}.{% if hoped %} By then that had changed by {{ hoped.value | change }}, likely between {{ hoped.low | change }} and {{ hoped.high | change }}.{% endif %} Nobody will know it for sure.</dd>
+        {% endif %}
+        {% set gain = gain_of(test) %}
+        {% if gain %}
+        <dd>If it stays so, the shop gets about <strong>{{ gain.orders | roughly }}</strong> more orders a month (likely {{ gain.likely | map("roughly") | join(" to ") }}), or €{{ gain.revenue | roughly }}.</dd>
+        {% endif %}
+      </div>
+      {% if test.change %}
+      <div>
+        <dt>What follows</dt>
+        <dd>{{ plan.then[result.outcome] | code }}{% if plan.after.live %} That was on {{ plan.after.live | day }}.{% endif %}</dd>
+      </div>
+      {% endif %}
+      {% if look.visitors and result.trouble != "uneven" %}
+      <div>
+        <dt>Is it fair?</dt>
+        <dd>{{ look.old.visitors | number }} visitors saw the old version and {{ look.new.visitors | number }} the new one, which is as even as chance makes it. {{ look.saw_both | number }} more saw both, and count for neither.</dd>
+      </div>
+      {% endif %}
+      {% set mondays = mondays_of(test) %}
+      {% if mondays | length > 1 %}
+      <div>
+        <dt>Week by week</dt>
+        <dd>Nobody acted on this before the end. It shows how a result gets clearer, and how far off it can be at first.</dd>
+        <dd>
+          {% set scale = scale_of(mondays) %}
+          <table class="results by-weeks">
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col" class="figure">{{ measures[result.measure] }} until then{{ ends(scale) }}</th>
+                <td></td>
+              </tr>
+            </thead>
+            <tbody>
+              {% for change in mondays %}
+              <tr>
+                <th scope="row">{{ loop.index }} week{{ "s" if loop.index > 1 }}</th>
+                {{ figure(scale, change, "all" if loop.last else "usual") }}
+                <td class="by">{% if change %}<strong>{{ change.value | change }}</strong><span class="from">{{ likely(change) }}</span>{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </dd>
+      </div>
+      {% endif %}
+    </dl>
+  </div>
+</section>
+{% endfor %}
+
+<section>
+  <div class="about">
+    <h2>How it is tested</h2>
+  </div>
+  <dl class="terms">
+    <div><dt>At the same time</dt><dd>Shopify gives every visitor one of the two versions by chance, and keeps it for them in a cookie. Both run side by side, so the season, the weather and every campaign reach both alike.</dd></div>
+    <div><dt>Who is counted</dt><dd>Visitors who agreed to it, and who saw a page on which the versions differ. Each of them counts once, with all that they did from then until the last day.</dd></div>
+    <div><dt>When it ends</dt><dd>On the day that was agreed, whatever it says before. Whoever looks every day and stops on the first good one finds a winner in two versions that are the same.</dd></div>
+    <div><dt>Harm</dt><dd>Fewer carts or fewer orders with the new version than chance makes once in a thousand times. Somebody looks for that on every Monday, and it ends a test at once.</dd></div>
+    <div><dt>Likely</dt><dd>The true change lies there 95 times out of 100, if nothing but chance has moved it. So one of twenty tests finds something in two versions that are the same.</dd></div>
+    <div><dt>More orders a month</dt><dd>In a month like the weeks of the test, with all the orders that Shopify knows. Whoever did not want to be counted is taken to do as the others. What was won promises a little too much on average, because luck helps to win.</dd></div>
+  </dl>
+</section>
+
+<footer>
+  <p>{% if report.read %}Orders up to {{ report.read.newest_change | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>
+</footer>
+{% endblock %}

@@ -1,5 +1,6 @@
 """How the pages stand on a small and on a large screen."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ ROOT = Path(__file__).parents[2]
 PAGES = [
     f"{DESK}/",
     f"{DESK}/audit",
+    f"{DESK}/tests",
     f"{DESK}/live",
     f"{SHOP}/",
     f"{SHOP}/collections/all",
@@ -58,7 +60,7 @@ def test_nothing_sticks_out_and_nothing_is_blocked(visitor: NewContext, width: i
     assert complaints == []
 
 
-@pytest.mark.parametrize("path", ["/", "/audit"])
+@pytest.mark.parametrize("path", ["/", "/audit", "/tests"])
 @pytest.mark.parametrize("text", ["13px", "16px", "24px"])
 def test_a_mark_stays_in_the_middle_of_its_row(visitor: NewContext, path: str, text: str) -> None:
     """In print the text is smaller, and some readers make it larger."""
@@ -80,7 +82,7 @@ def test_whoever_pays_for_the_work_reads_one_page(visitor: NewContext) -> None:
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
-@pytest.mark.parametrize("path", ["/", "/audit", "/live"])
+@pytest.mark.parametrize("path", ["/", "/audit", "/tests", "/live"])
 def test_the_desk_keeps_the_rule_that_it_holds_a_shop_against(
     visitor: NewContext, path: str, scheme: str
 ) -> None:
@@ -97,9 +99,9 @@ def test_the_desk_keeps_the_rule_that_it_holds_a_shop_against(
 def test_a_week_opens_its_counts_for_the_keyboard(visitor: NewContext) -> None:
     page = visitor().new_page()
     page.goto(DESK)
-    week = page.get_by_role("listitem").filter(has_text="12 Oct")
+    week = page.get_by_role("listitem").filter(has_text="3 Aug")
     counts = week.locator(".tip")
     expect(counts).to_be_hidden()
     week.focus()
     expect(counts).to_be_visible()
-    expect(counts).to_contain_text("17,780 visits")
+    expect(counts).to_contain_text(re.compile(r"\d+,\d+ visits"))

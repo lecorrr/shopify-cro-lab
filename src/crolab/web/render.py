@@ -19,6 +19,7 @@ from crolab.core.funnel import NOBODY, Step
 from crolab.db.hits import count_visits
 from crolab.db.orders import OrdersRead, count_orders, find_orders_read
 from crolab.db.snapshot import at_one_moment
+from crolab.folders import Picture
 from crolab.web import words
 from crolab.web.figures import Scale, scale_for, weeks_figure
 
@@ -101,3 +102,8 @@ def standalone_style() -> str:
     font = b64encode((STATIC / FONT).read_bytes()).decode()
     style = (STATIC / "desk.css").read_text(encoding="utf-8")
     return style.replace(f"/static/{FONT}", f"data:font/woff2;base64,{font}")
+
+
+def embedded(picture: Picture) -> str:
+    """Its address in a page that has to hold it."""
+    return f"data:image/jpeg;base64,{b64encode(picture.path.read_bytes()).decode()}"

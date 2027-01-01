@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Iterable
 from datetime import date, datetime
 from decimal import Decimal
 from math import floor, log10
@@ -12,9 +14,11 @@ from crolab.contracts import Device
 from crolab.core.audit import Group
 from crolab.core.countries import country_name
 from crolab.core.funnel import Step
+from crolab.core.outcomes import Outcome
 from crolab.core.periods import Period
 from crolab.core.rates import Rate
 from crolab.findings import How
+from crolab.plans import Measure
 
 NOTHING = "n/a"
 
@@ -42,6 +46,21 @@ TO_DO = {
     How.TEST: "Test it",
     How.ASK: "Ask first",
     How.MUST: "Do it anyway",
+}
+OUTCOMES = {
+    Outcome.WON: "Won",
+    Outcome.LOST: "Lost",
+    Outcome.UNDECIDED: "Undecided",
+    Outcome.VOID: "Invalid",
+    Outcome.RUNNING: "Running",
+    Outcome.PLANNED: "Planned",
+}
+MEASURES = {Measure.CART: "Carts", Measure.ORDER: "Orders", Measure.REVENUE: "Revenue"}
+WHO = {
+    None: "Everybody",
+    Device.PHONE: "Phones",
+    Device.TABLET: "Tablets",
+    Device.COMPUTER: "Computers",
 }
 # The counted ones need no name, because they are what everybody looks for.
 GROUPS = {
@@ -79,6 +98,24 @@ def points(difference: float) -> str:
     """The difference between two percentages."""
     # Adding nothing makes a zero of the minus zero that is left of a small loss.
     return f"{round(100 * difference, 2) + 0:+.2f}".replace("-", "−")
+
+
+def change(share: float) -> str:
+    """By how much there is more or less. A small one gets a digit after the point."""
+    digits = 1 if abs(share) < 0.0995 else 0
+    return f"{round(share, digits + 2) + 0:+.{digits}%}".replace("-", "−")
+
+
+def how_they_ended(outcomes: Iterable[Outcome]) -> str:
+    """Such as "1 won, 2 lost", and without a number if there is only one."""
+    counted = Counter(outcomes)
+    if counted.total() == 1:
+        return OUTCOMES[counted.popitem()[0]].lower()
+    return ", ".join(
+        f"{counted[outcome]} {name.lower()}"
+        for outcome, name in OUTCOMES.items()
+        if counted[outcome]
+    )
 
 
 def euros(amount: Decimal | None, digits: int = 0) -> str:
@@ -125,6 +162,7 @@ FILTERS = {
     "likely": likely,
     "of_a_thousand": of_a_thousand,
     "points": points,
+    "change": change,
     "euros": euros,
     "roughly": roughly,
     "code": code,

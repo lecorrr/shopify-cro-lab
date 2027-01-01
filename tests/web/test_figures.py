@@ -3,8 +3,16 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from crolab.core.funnel import Step
+from crolab.core.means import Change
 from crolab.core.rates import Rate
-from crolab.web.figures import Dot, Scale, WeeksFigure, scale_for, weeks_figure
+from crolab.web.figures import (
+    Dot,
+    Scale,
+    WeeksFigure,
+    scale_around_nothing,
+    scale_for,
+    weeks_figure,
+)
 from tests.core.builders import build, visits
 
 rates = st.lists(
@@ -30,6 +38,17 @@ def test_every_rate_has_its_place_on_the_scale(some: list[Rate]) -> None:
             low, high = rate.interval
             assert scale.low <= low + 1e-9
             assert high - 1e-9 <= scale.high
+
+
+def test_a_change_stands_right_of_the_middle_if_there_is_more_and_left_if_less() -> None:
+    more, less = Change(0.25, 0.05, 0.48, seen_from=0.3), Change(-0.12, -0.2, -0.04, seen_from=0.1)
+    scale = scale_around_nothing([more, less], step=0.1)
+    assert (scale.low, scale.high) == (-0.5, 0.5)
+    assert scale.place(0) == "50.00%"
+    assert scale.dot(more) == Dot(at="75.00%", low="55.00%", high="98.00%")
+    assert scale.dot(less) == Dot(at="38.00%", low="30.00%", high="46.00%")
+    assert scale_around_nothing([less], step=0.1) == Scale(-0.2, 0.2)
+    assert scale_around_nothing([], step=0.1) == Scale(-0.1, 0.1)
 
 
 def figure_of(*shares: tuple[int, int]) -> WeeksFigure:
