@@ -142,21 +142,23 @@ def _group(counts: Iterable[VersionCount]) -> Group:
 
 
 def judge(plan: Plan, mondays: Sequence[Look], so_far: Look) -> Result:
-    trouble = _find_trouble(plan, mondays, so_far)
-    harmed = next((look.harm for look in mondays if look.harm), plan.decides)
+    harmed = next(filter(None, (look.harm for look in mondays)), None)
+    trouble = _find_trouble(plan, mondays, so_far, harmed)
     return Result(
         outcome=_outcome(plan, mondays, so_far, trouble),
         trouble=trouble,
-        measure=harmed if trouble is Trouble.HARM else plan.decides,
+        measure=harmed if harmed and trouble is Trouble.HARM else plan.decides,
         mondays=tuple(mondays),
         so_far=so_far,
     )
 
 
-def _find_trouble(plan: Plan, mondays: Sequence[Look], so_far: Look) -> Trouble | None:
+def _find_trouble(
+    plan: Plan, mondays: Sequence[Look], so_far: Look, harmed: Measure | None
+) -> Trouble | None:
     if any(look.is_uneven for look in mondays):
         return Trouble.UNEVEN
-    if any(look.harm for look in mondays):
+    if harmed:
         return Trouble.HARM
     if plan.after.stopped:
         return Trouble.STOPPED

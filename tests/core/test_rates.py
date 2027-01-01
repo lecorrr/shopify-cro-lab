@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from crolab.core.rates import Rate, chance_of_so_few, is_lower
+from crolab.core.rates import RARE, Rate, chance_of_so_few, is_lower
 
 counts = st.integers(1, 100_000).flatmap(
     lambda whole: st.tuples(st.integers(0, whole), st.just(whole))
@@ -91,3 +91,9 @@ def test_the_chance_of_so_few_is_fishers(some: Rate, others: Rate) -> None:
 )
 def test_lower_means_by_more_than_chance(some: Rate, others: Rate, expected: bool) -> None:
     assert is_lower(some, others) is expected
+
+
+@given(rates, rates)
+def test_a_rate_that_is_not_lower_is_never_called_so(some: Rate, others: Rate) -> None:
+    """It is not even worked out there, so the two must not contradict each other."""
+    assert is_lower(some, others) is (2 * chance_of_so_few(some, others) < RARE)

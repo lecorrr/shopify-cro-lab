@@ -52,7 +52,11 @@ class Rate:
 
 def is_lower(some: Rate, others: Rate) -> bool:
     """By more than chance."""
-    return 2 * chance_of_so_few(some, others) < RARE
+    # What is not even lower needs no long sum, and a test is played thousands of times.
+    return (
+        some.part * others.whole < others.part * some.whole
+        and 2 * chance_of_so_few(some, others) < RARE
+    )
 
 
 def chance_of_so_few(some: Rate, others: Rate) -> float:
