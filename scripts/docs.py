@@ -12,6 +12,8 @@ ROOT = Path(__file__).parents[1]
 PICTURES = ROOT / "docs" / "pictures"
 SHOP = os.environ.get("SHOP_URL", "http://localhost:8940")
 DESK = os.environ.get("DESK_URL", "http://localhost:8941")
+# Without it Playwright takes the browser that it has downloaded.
+CHROMIUM = os.environ.get("CHROMIUM")
 # Each with its address on the desk, and with the last thing that its picture shows.
 REPORTS = {"baseline": ("/", ".places"), "audit": ("/audit", ".ideas")}
 
@@ -53,7 +55,7 @@ def print_reports(browser: Browser) -> None:
 def main() -> None:
     PICTURES.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
+        browser = playwright.chromium.launch(executable_path=CHROMIUM)
         take_pictures(playwright, browser)
         print_reports(browser)
 
