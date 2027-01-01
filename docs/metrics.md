@@ -230,11 +230,87 @@ No estimate was changed after this was known. For a real shop two things can be 
   whoever comes back to a full cart opens no product, so nobody sees that they began with one that opens "Sold
   out". Both make an estimate too low.
 
+## Who counts in an A/B test
+
+Everything above counts visits. A test counts **visitors**, each of them once, and a visitor is one browser.
+Whoever comes back sees the same version again, so their second visit is no second throw of the coin.
+
+- They count from the visit on which they first saw a page where the versions differ, and with all that they did
+  until the last day of the test. Many who come back go to the cart at once and never see that page again. What
+  they buy belongs to the version they saw.
+- Whoever saw both versions counts for neither. They have lost the cookie that keeps it for them, or look at
+  drafts because they work on the shop. The report says how many they are.
+- Where the versions are the same for everybody with a computer, only phones count. The device is that of the
+  first visit that takes part.
+- Somebody with a phone and a computer is two visitors, and may see both versions. No shop can know that. It
+  makes a difference look smaller than it is.
+
+The plan of a test comes from visits, because the audit has nothing else. There are fewer visitors than visits,
+but each of them is more likely to buy.
+
+## What a test says
+
+For both versions it is the same three numbers. One of them decides, and which one stands in the plan.
+
+| | How |
+|---|---|
+| Had something in the cart | visitors with something in the cart ÷ visitors |
+| Ordered | visitors with an order that was not cancelled ÷ visitors. Two orders of one visitor count once |
+| Spent | the money of all orders ÷ visitors, and not ÷ orders. Somebody who buys nothing has spent nothing |
+
+What changed is the number of the new version ÷ that of the old one − 1. Where the true change lies, 95 times
+out of 100, comes from dividing and multiplying with w, as for the mistakes above. Here x is what one visitor
+has spent, and n is how many there are:
+
+    w = e^(1.96 × √(v₁ + v₂))    with  v = Σx² ÷ (Σx)² − 1 ÷ n
+
+Where x can only be 1 or 0, v is 1/a − 1/n, and this is Katz's formula again. Money needs the longer one, because
+a few large orders move it far.
+
+- **Won** if all of that range lies above zero, **lost** if all of it lies below, and **undecided** otherwise.
+- An undecided test has not shown that both versions are the same. So the report says what it could have seen: a
+  rise by w^(1 + 0.84 ÷ 1.96) − 1 is found in four tests of five.
+- Only the number that decides can win. The other two stand beside it. Whoever picks the best of the three
+  afterwards finds something in every ninth test of two equal shops, and not in every twentieth.
+
+## When a test ends
+
+On the day that was agreed. Somebody looks every Monday all the same, for two things that end it at once:
+harm, and halves that are not even.
+
+| | When | What then |
+|---|---|---|
+| **Harm** | Fewer visitors of the new version have something in the cart, or have ordered, than chance makes once in a thousand times. This is Fisher's exact test, as in the baseline | It is lost, whatever was to decide |
+| **The halves are not even** | n₁ and n₂ differ by more than 3.29 × √(n₁ + n₂), which chance does once in a thousand times as well | It is void. Something has sorted the visitors, and may have sorted the buyers too |
+
+For harm the bar is so high because there are several looks. With the usual one in twenty, every look would be
+another chance to stop a good idea. This way the end stays what it is without them. The rule is known as that of
+[Haybittle and Peto](https://en.wikipedia.org/wiki/Haybittle%E2%80%93Peto_boundary), from medicine, where it stops
+a trial that harms. For the halves, others take
+[the same one in a thousand](https://confidence.spotify.com/glossary/sample-ratio-mismatch).
+
+A good result ends nothing early. `make truth` shows why: it plays each test a thousand times with two versions
+that are the same. Judged once, after the last day, about 50 of them find a difference, as they have to. Judged
+every day until there is one, it is about 280.
+
+## What a won test brings
+
+    share of the old half who ordered × visitors of both halves ÷ share of Shopify's orders that the pixel saw
+        × 30.4 ÷ days of the test × what has changed
+
+So whoever did not want to be counted is taken to do as the others. In euros it is as many times the average
+order of the old half.
+
+On average that is a little too much. Luck helps to win, and is in the number of every winner. The fewer visitors
+a test had, the larger is that part.
+
 ## Days, devices and other small print
 
 - Days are days in UTC, as in Shopify's sessions. In summer an order at half past one at night in
   Amsterdam belongs to the day before.
 - Weeks begin on a Monday, and a period has whole weeks only.
+- A test begins by the clock of the shop, and in summer that is two hours before its first day in UTC. Whoever
+  comes in these two hours sees a version, and counts from their next visit on.
 - The device comes from the browser. Most iPads say that they are a Mac, and count as computers.
 - A hit that is more than 5 minutes in the future is refused, and so is one older than 7 days. A
   clock that is wrong by less stays unnoticed.

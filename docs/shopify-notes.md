@@ -33,6 +33,12 @@ as what it was copied from. So here is what the code takes for granted, and wher
 | `selected_or_first_available_variant` is the variant that the address names, or else the first that can be bought | [product](https://shopify.dev/docs/api/liquid/objects/product) |
 | Shopify makes a picture in every width that a theme asks for | [Use responsive images](https://shopify.dev/docs/storefronts/themes/best-practices/performance/use-responsive-images) |
 | iDEAL and Bancontact belong to Shopify Payments and need prices in euros. For iDEAL, Shopify first wants to know who runs the company | [Help, ways to pay in the Netherlands](https://help.shopify.com/en/manual/payments/shopify-payments/supported-countries/netherlands/payment-methods), [international](https://help.shopify.com/en/manual/international/payments) |
+| Rollouts can show half of the visitors another version of the theme, from one moment to another by the clock of the shop. For a test a shop needs the plan Grow or a larger one | [Help, creating a rollout](https://help.shopify.com/en/manual/markets/rollouts/create-a-rollout), [requirements](https://help.shopify.com/en/manual/markets/rollouts/requirements-and-considerations) |
+| Chance puts a visitor into one of the two groups, and a necessary cookie keeps them there. Whoever clears it, or comes with another browser, can get into the other one. Nobody is asked for it, and only those who agreed are counted | [Help, analytics of a rollout](https://help.shopify.com/en/manual/markets/rollouts/analytics) |
+| The old version is the theme that is published, and not a copy of it. Whoever edits it during a test changes what the new one is held against | [Help, managing rollouts](https://help.shopify.com/en/manual/markets/rollouts/managing-rollouts) |
+| Of a test of a theme Shopify shows how many leave at once and how many put something into the cart. It cannot be told apart by device, and nothing is said of chance. So the desk counts for itself | [Help, analytics of a rollout](https://help.shopify.com/en/manual/markets/rollouts/analytics) |
+| A theme can tell a pixel something of its own: `Shopify.analytics.publish('crolab:trial_seen', …)`, and the pixel finds it in `customData`. So can every visitor, from the console of their browser | [Emitting data](https://shopify.dev/docs/api/web-pixels-api/emitting-data) |
+| The object `theme`, which knows the number of a theme, is not to be relied on. So the name of the test and of the version are settings of the theme | [theme](https://shopify.dev/docs/api/liquid/objects/theme), [input settings](https://shopify.dev/docs/storefronts/themes/architecture/settings/input-settings) |
 
 ## Told by developers, and not documented
 
@@ -42,6 +48,8 @@ as what it was copied from. So here is what the code takes for granted, and wher
 | Whoever agrees to be counted [is missing on the page where they did](https://community.shopify.dev/t/shopify-pixels-shopify-consent-banner-and-google-consent-mode-v2/2123). Shopify promises only to the pixels of apps to tell them later what came before the consent | The pixel does not leave it to Shopify who is counted. It listens from the start, keeps what it hears in the memory of the page, and sends it when the visitor agrees |
 | [Shop Pay, PayPal and Google Pay](https://community.shopify.dev/t/no-checkout-webhooks-or-pixel-events-for-express-checkout-shop-pay-paypal-google-pay-what-is-the-recommended-way-to-track-them/40223) can leave out the events between the cart and the order | A visit counts for every step up to the furthest it reached |
 | An order that was made or changed is found by the search [some minutes later](https://community.shopify.dev/t/consistency-delay-for-graphql-orders-queries/38219), and Shopify promises no limit | Every run reads the last hour again, and says of no moment in it that all orders are there |
+| With [`?preview_theme_id=`](https://community.shopify.dev/t/automatically-generate-theme-preview-links/24376) in its address a page shows a draft of the theme | The plan of a test has the number of its draft, so that everybody can look at both versions. Nothing that is counted hangs on it |
+| Nothing in a page says [which group of a rollout](https://community.shopify.dev/t/a-rollouts-request/39627) somebody is in | Each version of the theme says it itself |
 
 ## Taken for granted, and still to be seen on a real store
 
@@ -62,6 +70,7 @@ Part 5 runs on a development store and settles these.
 | What everything costs stands after "Total" or "Order summary". On a phone the summary is folded, and may stay so | The audit would say that no page has a total |
 | Ways to pay stand on the page as text or as the names of pictures | One that the walk does not know it would leave out, so a person has to look at the picture of that page |
 | A question about cookies has the words "cookies" or "consent" in it, and one of the usual answers | The walk would take it for a window that opens over the page. It would press no button in it, so nobody has agreed to anything |
+| `Shopify.analytics.publish` is there when a script in the page of a product runs, and a pixel that loads later still gets what was told before | Visitors would be missing from a test, in both halves alike |
 
 ## What the stand-in does not do
 
@@ -70,13 +79,17 @@ Part 5 runs on a development store and settles these.
 - It has no discount codes. The cart asks for one, and whatever is typed there is ignored.
 - It throws away what is typed into the newsletter form.
 - It answers one query of the Admin API, the one for orders. It does not hide orders older than 60 days,
-  its tokens end when it is started again and not after a day, and it takes a point for every object,
-  where Shopify may take less.
+  its tokens end when it is started again and not after a day. It takes a point for every object, where
+  Shopify may take less, and gives back as many a second as a shop on the largest plan gets.
 - It has the checkout on three pages. Shopify also has it on one, and the walk of an audit does not know
   that one yet.
 - It tells the pixel about a payment on the page that follows, and not at the moment of the click.
 - It has no admin and no theme editor. The theme is read from its files.
+- It plays Rollouts by the plans in [trials](../trials): while one of them runs, a coin decides which version
+  somebody gets. The name of the cookie that keeps it is invented. A draft that somebody looks at with
+  `?preview_theme_id=` is there for one page, and Shopify keeps it for the next ones.
+- It tells the pixel the first size of a print in `product_viewed`, also where the page opens with another one.
 
-The invented customers do not click through the pages, because ten weeks of that would take days. They
+The invented customers do not click through the pages, because 23 weeks of that would take days. They
 send what the pixel would have sent. A test buys a print in the shop, lets the real pixel listen, and
 checks that an invented visit leaves the same hits.

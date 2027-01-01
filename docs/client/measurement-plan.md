@@ -59,6 +59,8 @@ they have given an address for the delivery, and the number of their checkout. T
 find the order that belongs to a visit. In your Shopify it leads to a customer, so all of this is
 personal data, and your privacy notice has to name it. We read no names from Shopify either.
 
+If we try out a new version of a page later on, the script also sends which of the two somebody has seen.
+
 ## How your links have to be marked
 
 Without these tags a click in a newsletter looks like somebody who typed your address.

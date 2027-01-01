@@ -13,6 +13,8 @@
 6. The audit claims what nobody has seen. Behind every finding stand a rule with its source, a place in
    the shop and what was measured there. What could not be looked at is listed too.
 7. The walk through a shop orders something there, or lets itself be counted as a visit.
+8. An A/B test is won because somebody looked until it was, or because they chose afterwards what was to
+   decide. What is counted, how long and what follows from it has been written down before.
 
 ## How much
 
@@ -34,7 +36,7 @@ and one PostgreSQL are enough, and there is no queue between them.
 ```mermaid
 flowchart LR
   subgraph B [Browser of a customer]
-    T[Theme] --> P[Pixel]
+    T[Theme, as it is or as it might be] --> P[Pixel]
   end
   subgraph S [Shopify, or its stand-in]
     F[Shop and checkout]
@@ -43,11 +45,12 @@ flowchart LR
   subgraph D [Desk]
     C["/collect"] --> DB[(PostgreSQL)]
     R[crolab refresh] --> DB
-    DB --> V[Baseline and audit: a page, and a file for the client]
+    DB --> V[Baseline, audit and A/B tests: a page each, and a file for the client]
   end
-  subgraph W [Whoever does the audit]
+  subgraph W [Whoever looks for what to change]
     K[Walk, in a browser] --> X[Facts and pictures]
     M[Findings, written by a person]
+    N[Plans of the tests, written before they begin]
   end
   F --> T
   F --> K
@@ -55,22 +58,25 @@ flowchart LR
   A -- orders, all of them --> R
   X --> V
   M --> V
+  N -- which half sees what --> F
+  N -- what decides, and when --> V
 ```
 
 | Part | What it owns | What it may use |
 |---|---|---|
-| `theme/` | The shop, in Liquid | Nothing but Shopify |
+| `theme/` | The shop, in Liquid. Every new version is a setting in it, and off | Nothing but Shopify |
 | `pixel/` | What leaves the browser | Nothing but Shopify |
 | `src/crolab/contracts.py` | The shape of a hit and of an order | Nothing |
-| `src/crolab/facts.py`, `findings.py` | The shape of what a walk finds, and of what a person writes about it | `contracts` |
-| `src/crolab/core/` | The rules. For the numbers: steps, channels, rates, what moved, what is worth mending. For the audit: what a shop should do, what a mistake costs, how long a test takes | `contracts`, `facts`, `findings` |
-| `src/crolab/audit_folder.py` | Reading an audit, and refusing one that contradicts itself | `core` and above |
+| `src/crolab/facts.py`, `findings.py`, `plans.py` | The shape of what a walk finds, of what a person writes about it, and of the plan of an A/B test | `contracts`, and the calendar of `core` |
+| `src/crolab/core/` | The rules. For the numbers: steps, channels, rates, what moved, what is worth mending. For the audit: what a shop should do, what a mistake costs, how long a test takes. For the tests: what has changed and how sure that is, whether one does harm, when it is won | `contracts`, `facts`, `findings`, `plans` |
+| `src/crolab/folders.py`, `audit_folder.py`, `trials_folder.py` | Reading an audit and the plans of the tests, and refusing what contradicts itself | `core` and above |
 | `src/crolab/db/` | The tables, and how hits become visits | `contracts`, `core` |
 | `src/crolab/shopify/` | Reading orders from the Admin API | `contracts` |
-| `src/crolab/web/` | The collector and the pages | `config`, `contracts`, `findings`, `core`, `db`, `audit_folder` |
+| `src/crolab/web/` | The collector and the pages | `config`, `contracts`, `findings`, `plans`, `core`, `db`, and the readers of the folders |
 | `src/crolab/cli.py`, `refresh.py`, `config.py` | Putting it together | Everything above |
 | `walk/` | Going through a shop in a browser, and writing down what is there | `contracts`, `core`, `facts`, `audit_folder` |
 | `audit/` | The audit of Hangwell: facts, pictures, findings | |
+| `trials/` | The A/B tests of Hangwell: for each one its plan, a picture of both versions, and what was done afterwards | |
 | `lab/` | The stand-in for Shopify, its customers, and the truth | Everything. Nothing may use it |
 
 Two of these rules fail the check when they are broken (`make lint`): the core has no files, network,
@@ -104,12 +110,18 @@ from it, and the pipeline fails if the two differ.
 | The findings leave out a rule that is broken, speak of one that holds, or name a picture that is missing or cut off | The desk does not start, and `crolab audit` prints no file. Both say everything that is wrong at once | `test_audit_folder.py`, `test_cli.py` |
 | The shop changes after the walk | The pipeline walks again, and fails when it finds anything else than stands in the audit. Loading times are left out, because they depend on the machine | `test_walk.py` |
 | Too few visits have met a mistake to tell what it costs | The finding stands in the audit without a number, below those that have one | `test_worth.py`, `test_audit.py` |
+| The new version of an A/B test does harm | The page says so on the next Monday, and that the test should be stopped. A person does that in Shopify, and writes the day into the plan. It counts as lost | `test_outcomes.py`, `web/test_trials.py` |
+| One of the two versions was seen by far more visitors than the other | Something other than chance has sorted them. The test counts for nothing, whatever it says | `test_outcomes.py` |
+| A visitor loses the cookie that keeps their version, and sees the other one | They count for neither, and the page says how many they are | `test_rollouts.py`, `db/test_trials.py` |
+| A test is over, but the orders of its last days have not been read | It counts as running, without a result | `web/test_trials.py` |
+| A plan was written after its test began, overlaps with another one, or stops it on a day when nobody looked | The desk and the stand-in do not start, and say everything that is wrong at once | `test_plans.py`, `test_trials_folder.py` |
 
 ## Who can do harm
 
 | Who sends what | What could go wrong | What is done |
 |---|---|---|
 | Any browser in the world to `/collect` | Invented hits | No amount in a hit is ever money. Invented visits do count, as in all web analytics, because a pixel has no secret that a visitor could not read |
+| | That they have seen a version which they have not. They can say so from the console of their browser, too | They count once, as one more visitor. Many of them on one side make the halves uneven, and then the test counts for nothing |
 | | A script in a path or a referrer | Every value is escaped, and the pages allow no script at all |
 | | Rewriting what is there | The desk signs in to the database as a user that reads and adds hits, and does nothing else. No hit and no order can be changed through it |
 | People who work on the shop, to the pages | Anybody else reads them | They have no sign-in and listen on this machine only. See below |
@@ -139,6 +151,12 @@ from it, and the pipeline fails if the two differ.
 | What a mistake costs is an estimate, from the visits that met it, held against those that did not. Where everybody met it, a survey of other shops is borrowed, or nobody knows | Everything else would be a number that somebody made up | Not every finding has a number, and those without one cannot be ranked |
 | The order is worth × confidence ÷ days of work | Whoever disagrees can say with which of the three | The days are the estimate of a person |
 | What a mistake really costs is worked out from the chances of the customers. Nobody is sent through a mended shop | The same crowd buys a different number of prints every time. A mistake that costs one order in a hundred is lost in that | The chances are used twice, by the crowd and by the sum. A test sends a crowd and compares |
+| Shopify's own Rollouts decides who sees which version, and the desk counts what they do | No script changes a page that somebody is looking at already, nothing slows the shop down, and no other company hears of its visitors. What Rollouts shows itself cannot be told apart by device, and says nothing of chance | Only the theme can be tested. One test at a time, because two would share the visitors |
+| An A/B test counts visitors and not visits | A visitor sees the same version each time. Two of their visits are not two throws of the coin, and would make every result look surer than it is | The page of the tests has other rates than the baseline, and both are right |
+| A test is judged once, after the last day that its plan names. Only harm ends it earlier | Whoever stops on the first good day finds a winner in every fourth pair of equal shops | A clear winner waits for four weeks as well |
+| The plan is a file with a date before the test, and what came afterwards is written below it | Nobody can choose later what was to decide, and git knows if somebody tries | A plan that turns out to be a bad one is carried out all the same, or the test begins anew |
+| What a new version does to the invented customers was written down before the first test was played, and every test was played once | It is easy to play on until one is won, one is lost and one is undecided. Then they would show nothing | The results are what they are, and the plan of this project had to take them |
+| The customers after the report have dice of their own, one for each of them | What is decided in October changes nothing of what somebody did in September | The crowd is played in two parts |
 
 ## Left out on purpose
 
@@ -147,6 +165,9 @@ from it, and the pipeline fails if the two differ.
 - **A limit on how much one sender may send.** The same proxy does that.
 - **Deleting hits.** A real shop has to say how long it keeps them. Also part 5.
 - **Several shops on one desk, and several currencies in one shop.** Nobody needs them yet.
+- **Ending a test early because it goes well.** There are methods that allow it, and each has a price: the
+  bar is higher, or every other test takes longer. With three tests in a quarter of a year nothing is gained.
+- **Several tests at once.** Hangwell has too few visitors for that.
 - **Watching people.** Invented customers cannot be filmed or asked, so the audit has no recordings, no
   survey and no user tests, and says so. Clarity comes with part 5.
 
@@ -161,6 +182,10 @@ from it, and the pipeline fails if the two differ.
 - **A rule for shops:** what it demands, why and who says so in `core/rules.py`, and in `core/checks.py`
   how to tell from the facts. If it needs a fact that nobody has written down yet: `facts.py`, `walk/look.js`
   and a small page in `test_look.py`. If some visits meet the mistake and others do not: `core/worth.py`.
+- **An A/B test:** the new version as a setting of the theme that is off at first, with `trial-seen` on the
+  pages where it makes a difference. A folder in `trials/` with a `plan.toml`, and `make versions` for its
+  pictures. What it does to the invented customers goes into `lab/shoppers/storefront.py`, before anybody has
+  seen a result. Then `make destroy` and `make demo`, because these customers live their autumn anew.
 - **An audit of another shop:** `uv run python -m walk https://shop.example folder --email you@example.com`,
   then a `findings.toml` in that folder, and the folder in `CROLAB_AUDIT`. The walk reads English and euros,
   and knows Shopify's checkout where it has three pages. It has not met a real shop yet. What themes and
