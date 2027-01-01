@@ -17,7 +17,7 @@ dependencies = [
     "pydantic-settings>=2.14,<3",
     "sqlalchemy>=2.0.45,<2.2",
     "typer>=0.20,<1",
-    "uvicorn>=0.45,<0.55",
+    "uvicorn>=0.45,<0.59",
 ]
 
 [project.scripts]
@@ -26,7 +26,7 @@ crolab = "crolab.cli:app"
 [dependency-groups]
 # Shopify and the shoppers, as far as this machine plays them. Nothing of it goes to a real shop.
 lab = [
-    "graphql-core>=3.2.7,<3.3",
+    "graphql-core>=3.2.7,<3.4",
     "python-liquid>=3.0,<4",
     "python-multipart>=0.0.20",
 ]
