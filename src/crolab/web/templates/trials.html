@@ -187,6 +187,9 @@ Nobody who was counted has seen either version.
         <dd>{{ plan.then[result.outcome] | code }}{% if plan.after.live %} That was on {{ plan.after.live | day }}.{% endif %}</dd>
       </div>
       {% endif %}
+      {% if plan.after.note %}
+      <div><dt>What we did then</dt><dd>{{ plan.after.note | code }}</dd></div>
+      {% endif %}
       {% if look.visitors and result.trouble != "uneven" %}
       <div>
         <dt>Is it fair?</dt>

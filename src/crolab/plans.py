@@ -46,6 +46,8 @@ class After(Written):
     stopped: date | None = None
     # On this day everybody has got the new version.
     live: date | None = None
+    # What else was done about a result that nobody had expected.
+    note: Text | None = None
 
 
 class Plan(Written):

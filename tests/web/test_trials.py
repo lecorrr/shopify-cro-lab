@@ -123,6 +123,16 @@ def test_a_test_that_did_harm_says_when_and_what_nobody_will_know(reports: Repor
     assert "What follows Drop it." in text
 
 
+def test_what_was_done_about_an_odd_result_is_told_whatever_it_is(reports: Reports) -> None:
+    week = MONDAY + timedelta(weeks=1)
+    for first_week in (FEWER_CARTS, SAME):
+        after = {"stopped": week, "note": "We found no fault in `hung-print`."}
+        page = reports.page(reports.one([first_week], after=after))
+        assert "We found no fault in <code>hung-print</code>." in page
+        assert read(page).text.count("What we did then") == 1
+    assert "What we did then" not in reports.read(reports.one([FEWER_CARTS])).text
+
+
 def test_an_undecided_test_says_what_it_could_have_seen(reports: Reports) -> None:
     text = reports.read(reports.one([SAME] * 4)).text
     assert "So it may have helped or harmed. A rise of 31% is seen in four tests of five" in text

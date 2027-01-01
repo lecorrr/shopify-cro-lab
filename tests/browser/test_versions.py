@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from playwright.sync_api import FloatRect, Locator, Playwright, expect
 
 from crolab.contracts import HitName
+from crolab.trials_folder import read_plans
+from lab.shopify.catalogue import SIZES
 from tests.browser.conftest import SHOP, NewContext
 from tests.browser.live import LiveView
 
@@ -44,6 +48,24 @@ def test_on_a_phone_the_button_moves_above_the_text(
     page.goto(PRINT + version)
     button, text = page.get_by_role("button", name="Add to cart"), page.locator(".product__text")
     assert (box_of(button)["y"] > box_of(text)["y"]) is is_below
+
+
+@pytest.mark.parametrize("device", ["iPhone 13", "Desktop Chrome"])
+@pytest.mark.parametrize("trial", read_plans(Path("trials")))
+def test_every_size_of_a_new_version_can_be_put_into_the_cart(
+    visitor: NewContext, playwright: Playwright, trial: str, device: str
+) -> None:
+    draft = read_plans(Path("trials"))[trial].draft.theme
+    page = visitor(**playwright.devices[device]).new_page()
+    broken: list[str] = []
+    page.on("pageerror", lambda error: broken.append(str(error)))
+    for size, _, _ in SIZES:
+        page.goto(f"{PRINT}?preview_theme_id={draft}")
+        page.get_by_role("radio", name=size).check()
+        page.get_by_role("button", name="Add to cart").click()
+        page.wait_for_url("**/cart")
+        expect(page.get_by_role("main")).to_contain_text(size)
+    assert not broken
 
 
 def test_the_room_shows_every_size_to_scale(visitor: NewContext) -> None:
