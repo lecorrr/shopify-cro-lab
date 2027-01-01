@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlsplit
@@ -49,6 +49,12 @@ def main(
     code_at: Annotated[
         str, typer.Option(help="Where a test shop shows the code that it does not send")
     ] = "",
+    on: Annotated[
+        datetime | None,
+        typer.Option(
+            formats=["%Y-%m-%d"], help="The day to write down, if the shop plays on another one"
+        ),
+    ] = None,
     sandbox: Annotated[
         bool, typer.Option(help="Go without only in a shop of yours, if it cannot start otherwise")
     ] = True,
@@ -65,10 +71,11 @@ def main(
             raise LookupError(f"nobody has typed {sent}") from error
 
     source = axe.read_text() if axe else None
+    today = (on or datetime.now(UTC)).date()
     buyer = Buyer(email, read_code)
     missed: list[str] = []
     try:
-        facts, photographs = asyncio.run(_walk(shop, buyer, source, sandbox=sandbox))
+        facts, photographs = asyncio.run(_walk(shop, buyer, source, today, sandbox=sandbox))
     except* (LookupError, Error) as errors:
         # Both devices may have been stopped by the same.
         missed.extend(dict.fromkeys(_reasons(errors)))
@@ -82,14 +89,14 @@ def main(
 
 
 async def _walk(
-    url: str, buyer: Buyer, axe: str | None, *, sandbox: bool
+    url: str, buyer: Buyer, axe: str | None, today: date, *, sandbox: bool
 ) -> tuple[Facts, Photographs]:
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(
             executable_path=os.environ.get("CHROMIUM"), chromium_sandbox=sandbox
         )
         shop = shop_at(url, playwright, browser)
-        return await walk(shop, buyer, axe=axe, today=datetime.now(UTC).date())
+        return await walk(shop, buyer, axe=axe, today=today)
 
 
 def _reasons(errors: BaseExceptionGroup[Exception]) -> Iterator[str]:

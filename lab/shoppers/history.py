@@ -56,7 +56,7 @@ def orders_of(people: Iterable[Person]) -> list[NewOrder]:
 
 def tests_by_the_agency() -> list[NewOrder]:
     """The checkout is tried out after every change of the theme, and no report may count that."""
-    days = [datetime(2026, 9, day, 9, 30, tzinfo=UTC) for day in (8, 14, 21, 28)]
+    days = [datetime(2026, 7, day, 9, 30, tzinfo=UTC) for day in (1, 6, 13, 20)]
     return [
         NewOrder(
             created_at=stamp(at),

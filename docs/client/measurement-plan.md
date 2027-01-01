@@ -1,11 +1,11 @@
 # Measurement plan for Hangwell
 
-31 August 2026, version 1
+22 June 2026, version 1
 
 > Hangwell is invented, and so is the agency that writes to it here. The plan is the one that the
 > code in this repository carries out.
 
-## What you will know on 3 November
+## What you will know on 25 August
 
 1. How many of your visitors buy, how much they spend, and what that comes to in a week.
 2. Where the others give up: before they have seen a print, in front of it, in the cart, or in the
@@ -65,7 +65,7 @@ Without these tags a click in a newsletter looks like somebody who typed your ad
 
 | A link in | utm_source | utm_medium | utm_campaign |
 |---|---|---|---|
-| an advertisement on Instagram or Facebook | `instagram`, `facebook` | `paid_social` | its name, as in `autumn-walls` |
+| an advertisement on Instagram or Facebook | `instagram`, `facebook` | `paid_social` | its name, as in `summer-walls` |
 | an advertisement on Google | `google` | `cpc` | its name |
 | the newsletter | `newsletter` | `email` | its subject, as in `new-print` |
 | your own posts and your profile | none needed | | |
@@ -73,8 +73,8 @@ Without these tags a click in a newsletter looks like somebody who typed your ad
 ## How the counting is accepted
 
 We go through this list on a phone and on a computer, with the live view of the desk open beside the
-shop. Every line has to hold on both. For this the desk counts from Monday 31 August. Then you sign,
-and on 7 September it begins anew. Whatever we try out in the shop after that, we do without agreeing
+shop. Every line has to hold on both. For this the desk counts from Monday 22 June. Then you sign,
+and on 29 June it begins anew. Whatever we try out in the shop after that, we do without agreeing
 to be counted.
 
 | | Do this | This has to show |
@@ -97,19 +97,19 @@ to be counted.
 
 | Until | What | Who |
 |---|---|---|
-| Wed 2 September | One of us has the role "App developer" in your Shopify | Hangwell |
-| Fri 4 September | An app of your own reads the orders, without names and addresses, and may do nothing else. The script is in the shop, and the list above has been gone through | Agency |
-| Sat 5 September | The list is signed | Hangwell |
-| Mon 7 September to Sun 1 November | Eight whole weeks are counted | |
+| Wed 24 June | One of us has the role "App developer" in your Shopify | Hangwell |
+| Fri 26 June | An app of your own reads the orders, without names and addresses, and may do nothing else. The script is in the shop, and the list above has been gone through | Agency |
+| Sat 27 June | The list is signed | Hangwell |
+| Mon 29 June to Sun 23 August | Eight whole weeks are counted | |
 | Every Monday | Orders in Shopify against orders on the desk, and how many of them the script saw, week by week | Agency |
-| Tue 3 November | The report, and a call about it | Both |
+| Tue 25 August | The report, and a call about it | Both |
 
 **Why eight weeks.** We expect to see about 1,500 visits a day, and an order from two in a hundred.
 After eight weeks that tells the conversion rate to a tenth of a point. If customers on a phone fall
 behind by five points somewhere in the checkout, it shows. After two weeks it would have to be ten.
 
-**Why it ends there.** Black Friday is on 27 November. A week like that says nothing about an
-ordinary one.
+**Why not longer.** What we try out afterwards takes a quarter of a year, and has to be over before
+Black Friday, on 27 November. A week like that says nothing about an ordinary one.
 
 ## What we need from you in these weeks
 

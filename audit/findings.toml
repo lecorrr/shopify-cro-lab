@@ -161,8 +161,8 @@ thirty days, but there is no button to withdraw from the purchase. The law wants
 change = """
 Write the pages and link them in the footer. In Shopify they belong under Settings, Policies, and
 then the checkout shows them too. Put “Withdraw from contract here” beside them, which has been the
-law since 19 June 2026. Since 27 September 2026 it also wants the European notice on the legal
-guarantee, and the shop shows none. Somebody who knows the law should read all of it, and look for
+law since 19 June 2026. From 27 September 2026 on it also wants the European notice on the legal
+guarantee, and the shop shows none yet. Somebody who knows the law should read all of it, and look for
 what we have not seen.
 """
 how = "must"

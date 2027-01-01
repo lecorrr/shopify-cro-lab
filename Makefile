@@ -73,12 +73,13 @@ report: .env
 	@echo "wrote out/hangwell-baseline.html and out/hangwell-audit.html"
 
 # The stand-in shows the code to sign in with on its page, where a real shop sends it. And it is
-# ours, so it does not matter whether the browser finds a sandbox.
+# ours, so it does not matter whether the browser finds a sandbox. Its audit was made in August, in
+# the calendar of its customers.
 walk: node_modules
 	@test -n "$$CHROMIUM" || uv run playwright install chromium
 	uv run python -m walk "$(SHOP)" audit \
 		--axe node_modules/axe-core/axe.min.js --email audit@example.com --code-at ".note strong" \
-		--no-sandbox
+		--on 2026-08-26 --no-sandbox
 
 down:
 	docker compose down

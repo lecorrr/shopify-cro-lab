@@ -13,9 +13,9 @@ from datetime import UTC, date, datetime
 from enum import IntEnum, StrEnum
 
 # People came before the pixel did, and the last ones come on the day before the report is written.
-FIRST_DAY = date(2026, 8, 24)
-PIXEL_SINCE = datetime(2026, 9, 6, tzinfo=UTC)
-TODAY = datetime(2026, 11, 3, tzinfo=UTC)
+FIRST_DAY = date(2026, 6, 15)
+PIXEL_SINCE = datetime(2026, 6, 28, tzinfo=UTC)
+TODAY = datetime(2026, 8, 25, tzinfo=UTC)
 
 # First visits. Every tenth person comes a second time.
 VISITS_A_DAY = 2050
@@ -67,8 +67,8 @@ SOURCES = (
     Source(
         *("Paid social", 0.34, 0.88, 0.90, 0.70),
         (
-            Tags("l.instagram.com", "instagram", "paid_social", "autumn-walls"),
-            Tags("lm.facebook.com", "facebook", "paid_social", "autumn-walls"),
+            Tags("l.instagram.com", "instagram", "paid_social", "summer-walls"),
+            Tags("lm.facebook.com", "facebook", "paid_social", "summer-walls"),
         ),
     ),
     Source(
@@ -102,7 +102,7 @@ SOURCES = (
 SOURCES_OF_RETURNS = {"Direct": 0.5, "Organic search": 0.2, "Email": 0.18, "Paid search": 0.12}
 
 # Win a print: one week on Instagram that brings many people who only look.
-CAMPAIGN_DAYS = (date(2026, 10, 12), date(2026, 10, 18))
+CAMPAIGN_DAYS = (date(2026, 8, 3), date(2026, 8, 9))
 CAMPAIGN_TIMES = 3.2
 CAMPAIGN = Tags("l.instagram.com", "instagram", "paid_social", "win-a-print")
 

@@ -29,15 +29,15 @@ from lab.shoppers.world import Reached, Tags
 from tests.conftest import Database
 from tests.shopify.orders import credentials
 
-MONDAY, SUNDAY = date(2026, 9, 7), date(2026, 11, 1)
-NOW = datetime(2026, 11, 3, tzinfo=UTC)
-EVENING = datetime(2026, 9, 9, 23, 20, tzinfo=UTC)
+MONDAY, SUNDAY = date(2026, 6, 29), date(2026, 8, 23)
+NOW = datetime(2026, 8, 25, tzinfo=UTC)
+EVENING = datetime(2026, 7, 9, 23, 20, tzinfo=UTC)
 CART = Told("cart_viewed", Reached.CART)
 PAID = Told("payment_info_submitted", Reached.PAYMENT, {"country": "NL"})
 THANKS = Told("checkout_completed", Reached.ORDER, {"country": "NL"})
 ORDER = NewOrder(
-    created_at="2026-09-09T23:30:00Z",
-    updated_at="2026-09-10T12:00:00Z",
+    created_at="2026-07-09T23:30:00Z",
+    updated_at="2026-07-10T12:00:00Z",
     cancelled_at=None,
     test=False,
     checkout_token="c" * 32,
@@ -90,7 +90,7 @@ def test_midnight_ends_a_visit_in_the_middle_of_a_purchase() -> None:
     somebody = person((39, PAID), (41, THANKS), order=ORDER)
     assert kinds(somebody) == [(9, "Email", "NL", 7), (10, "Direct", "NL", 8)]
     truth = count([somebody], MONDAY, SUNDAY)
-    second = Kind(date(2026, 9, 10), "phone", "Direct", "NL", 8)
+    second = Kind(date(2026, 7, 10), "phone", "Direct", "NL", 8)
     assert truth.money == {second: Decimal("24.95")}
     assert (truth.orders, truth.seen_orders, truth.everybody_who_bought) == (1, 1, 1)
 
