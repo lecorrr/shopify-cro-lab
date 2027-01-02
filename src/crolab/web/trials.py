@@ -139,14 +139,14 @@ def _rows(tried: Tried) -> list[Row]:
         ),
         row("Ordered", Measure.ORDER, lambda group: words.percent(group.bought, 2)),
         Row(
-            "Spent by each who ordered",
+            "Revenue per buyer",
             words.euros(old.average_order.value, 2),
             words.euros(new.average_order.value, 2),
             change_of(old.average_order, new.average_order),
             decides=False,
         ),
         row(
-            "Taken in from each visitor",
+            "Revenue per visitor",
             Measure.REVENUE,
             lambda group: words.euros(group.per_visitor(Measure.REVENUE).value, 2),
         ),

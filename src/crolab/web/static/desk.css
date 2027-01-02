@@ -351,8 +351,10 @@ figure.square { flex-basis: 20rem; }
 .by .from,
 .ended .how .from { display: block; font-size: 0.875rem; }
 .ended thead .figure { padding-right: 1.25rem; }
-.ended .figure { width: 22%; padding-right: 1.25rem; }
+.ended .figure { width: 27%; padding-right: 1.25rem; }
 .ended .figure svg { height: 3rem; }
+/* Small enough to leave something to see of the line on which it stands. */
+.ended .dot { r: 3.5px; }
 .results thead td { border: 0; }
 .results .figure { width: auto; padding-inline: 1.25rem; }
 .results .n { width: 4.5rem; padding-left: 0.75rem; }
@@ -454,7 +456,7 @@ code { font: 0.875em ui-monospace, 'SFMono-Regular', Consolas, monospace; }
   .about p { max-width: none; }
   .ideas tbody :is(th, td) { padding-block: 0.45rem; }
   .ideas .figure { width: 12%; }
-  .ended .figure { width: 20%; }
+  .ended .figure { width: 26%; }
   .brief { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
   .brief div { gap: 0.5rem; padding: 0; white-space: nowrap; }
   .strip { margin-bottom: 1rem; }

@@ -97,7 +97,7 @@ def test_a_test_that_was_won_says_by_how_much_and_what_that_brings(reports: Repo
     assert "and the true change is likely between +7.7% and +54%." in page.text
     assert page.rows_of("Visitors") == [["Visitors", "7,000", "7,000", "", ""]]
     assert page.rows_of("Ordered") == [["Ordered", "3.00%", "3.86%", "", "+29% +7.7% to +54%"]]
-    spent = "Spent by each who ordered"
+    spent = "Revenue per buyer"
     assert page.rows_of(spent) == [[spent, "€60.00", "€60.00", "", "+0.0% +0.0% to +0.0%"]]
     # As worked out in tests/core/test_gains.py.
     assert "about 260 more orders a month (likely 70 to 490), or €16,000." in page.text
@@ -164,7 +164,7 @@ def test_as_long_as_it_runs_nobody_learns_who_is_ahead(reports: Reports, so_far:
     page = reports.read(reports.one([SAME, SAME], so_far))
     assert "1 test: running" in page.text
     assert "Nobody knows it yet. It is read once, after 4 October 2026" in page.text
-    assert "looks every Monday whether it does harm, and so far it does not." in page.text
+    assert "checks every Monday whether it does harm, and so far it does not." in page.text
     assert "Visitors 14,000" in page.text
     for told in ("3.86%", "+29%", "10.00%", "−22%", "Keep it.", "Drop it.", "Ordered"):
         assert told not in page.text
@@ -172,7 +172,7 @@ def test_as_long_as_it_runs_nobody_learns_who_is_ahead(reports: Reports, so_far:
 
 def test_before_its_first_monday_nobody_has_looked_for_harm(reports: Reports) -> None:
     text = reports.read(reports.one([], SAME)).text
-    assert "looks every Monday whether it does harm. " in text
+    assert "checks every Monday whether it does harm. " in text
     assert "So far the desk knows those that last changed between 31 August 2026, 12:00" in text
 
 

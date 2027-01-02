@@ -360,6 +360,6 @@
 </section>
 
 <footer>
-  <p>{% if report.read %}Orders up to {{ report.read.newest_change | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>
+  <p>{% if report.read %}Orders as they stood on {{ report.read.newest_change | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>
 </footer>
 {% endblock %}

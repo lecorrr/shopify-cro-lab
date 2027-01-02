@@ -203,7 +203,7 @@
   <dl class="terms">
     <div><dt>What is wrong</dt><dd>A browser went through the shop on {{ walked_on | day }}, from the first page to the payment, and wrote down what is there. Whether that is right follows from {{ audit.answers | length }} rules.</dd></div>
     <div><dt>What it costs</dt><dd>If those who meet a mistake went on at this one step as often as the others, and then did as before, at the prices that they pay now. Counted with the visits of {{ period | span }}, as in the baseline.</dd></div>
-    <div><dt>A month</dt><dd>One like these {{ period.weeks }} weeks, with all the orders that Shopify knows. Whoever did not want to be counted is taken to do as the others.</dd></div>
+    <div><dt>A month</dt><dd>One like these {{ period.weeks }} weeks, with all the orders that Shopify knows. We assume that those who did not want to be counted do as the others.</dd></div>
     <div><dt>Likely</dt><dd>The true number lies there 95 times out of 100, if nothing but chance has moved it. What else may have done so is said with every gap.</dd></div>
     <div><dt>How sure</dt><dd>80% if the shop's own numbers show a gap that is more than chance. 50% if there would be a gap without the mistake as well, or if we only know it from other shops. Nothing gets 100% before it was tested.</dd></div>
     <div><dt>The order</dt><dd>Orders a month, times how sure we are, divided by the days of work. This is known as RICE.</dd></div>
@@ -212,6 +212,6 @@
 </section>
 
 <footer>
-  <p>{% if report.read %}Orders up to {{ report.read.newest_change | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>
+  <p>{% if report.read %}Orders as they stood on {{ report.read.newest_change | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>
 </footer>
 {% endblock %}

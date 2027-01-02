@@ -48,10 +48,10 @@ Nobody has seen the new version yet.
 {% elif result.trouble == "uneven" %}
 <strong>It should be stopped.</strong> {{ uneven(look) }}
 {% else %}
-Nobody knows it yet. It is read once, after {{ plan.ran.last_day | day }}, when every order until then is known.{% if report.read %} So far the desk knows those that last changed between {{ report.read.since | moment }} and {{ report.read.known_until | moment }}.{% endif %} Until then somebody looks every Monday whether it does harm{{ ", and so far it does not" if result.mondays }}.
+Nobody knows it yet. It is read once, after {{ plan.ran.last_day | day }}, when every order until then is known.{% if report.read %} So far the desk knows those that last changed between {{ report.read.since | moment }} and {{ report.read.known_until | moment }}.{% endif %} Until then somebody checks every Monday whether it does harm{{ ", and so far it does not" if result.mondays }}.
 {% endif %}
 {% elif result.trouble == "harm" %}
-{{ harm(test) }}{% if plan.after.stopped %} So the test was stopped on {{ plan.after.stopped | day }}, as it was agreed before.{% endif %}
+{{ harm(test) }}{% if plan.after.stopped %} So the test was stopped on {{ plan.after.stopped | day }}, by a rule that holds for every test.{% endif %}
 {% elif result.trouble == "uneven" %}
 {{ uneven(look) }}
 {% elif result.trouble == "stopped" %}
@@ -78,8 +78,8 @@ Nobody who was counted has seen either version.
 <section>
   <div class="about">
     <h2>What came out</h2>
-    <p>The dot is the change that we counted. The true one lies on its line 95 times out of 100.</p>
-    <p>A test is won if the whole line is to the right of the middle, and lost if it is to the left, or if the new version did harm on the way. Otherwise nobody can say.</p>
+    <p>In bold stands the change that we counted. 95 times out of 100 the true one lies between the two numbers below it. If harm has ended a test, it is often smaller, because the test was stopped while the gap was wide.</p>
+    <p>A test is won if both of these numbers are above zero, and lost if both are below it, or if the new version did harm on the way. Otherwise nobody can say.</p>
   </div>
   <table class="ideas ended">
     <thead>
@@ -236,14 +236,14 @@ Nobody who was counted has seen either version.
   <dl class="terms">
     <div><dt>At the same time</dt><dd>Shopify gives every visitor one of the two versions by chance, and keeps it for them in a cookie. Both run side by side, so the season, the weather and every campaign reach both alike.</dd></div>
     <div><dt>Who is counted</dt><dd>Visitors who agreed to it, and who saw a page on which the versions differ. Each of them counts once, with all that they did from then until the last day.</dd></div>
-    <div><dt>When it ends</dt><dd>On the day that was agreed, whatever it says before. Whoever looks every day and stops on the first good one finds a winner in two versions that are the same.</dd></div>
-    <div><dt>Harm</dt><dd>Fewer carts or fewer orders with the new version than chance makes once in a thousand times. Somebody looks for that on every Monday, and it ends a test at once.</dd></div>
-    <div><dt>Likely</dt><dd>The true change lies there 95 times out of 100, if nothing but chance has moved it. So one of twenty tests finds something in two versions that are the same.</dd></div>
-    <div><dt>More orders a month</dt><dd>In a month like the weeks of the test, with all the orders that Shopify knows. Whoever did not want to be counted is taken to do as the others. What was won promises a little too much on average, because luck helps to win.</dd></div>
+    <div><dt>When it ends</dt><dd>On the day that was agreed, unless it does harm before. Whoever looks every day and stops as soon as the two differ finds a difference in every fourth pair of versions that are the same.</dd></div>
+    <div><dt>Harm</dt><dd>So many fewer carts or orders with the new version that chance makes such a gap less than once in a thousand times. Somebody checks that on every Monday, and it ends any test at once.</dd></div>
+    <div><dt>Likely</dt><dd>The true change lies there 95 times out of 100, if nothing but chance has moved it. So of twenty tests of two equal versions one finds a difference.</dd></div>
+    <div><dt>More orders a month</dt><dd>In a month like the weeks of the test, with all the orders that Shopify knows. We assume that those who did not want to be counted do as the others. What was won promises too much on average, because luck helps to win.</dd></div>
   </dl>
 </section>
 
 <footer>
-  <p>{% if report.read %}Orders up to {{ report.read.newest_change | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>
+  <p>{% if report.read %}Orders as they stood on {{ report.read.newest_change | moment }}. {% endif %}shopify-cro-lab {{ version }}</p>
 </footer>
 {% endblock %}
