@@ -292,6 +292,15 @@ def test_nothing_follows_from_a_test_that_is_worth_nothing(
     assert not page.rows_of("Ordered")
 
 
+def test_a_version_that_went_live_stays_so_whatever_is_cancelled_later(reports: Reports) -> None:
+    live = {"live": MONDAY + timedelta(weeks=4)}
+    text = reports.read(reports.one([SAME] * 4, after=live)).text
+    assert "1 test: undecided" in text
+    assert "What followed The shop has had the new version since 5 October 2026." in text
+    assert "By the orders as they stand today the test was not won." in text
+    assert "Drop it too." not in text
+
+
 def test_where_nobody_bought_before_there_is_no_change_to_show(reports: Reports) -> None:
     first_buyers = look(group(0), group(30))
     page = reports.read(reports.one([first_buyers] * 4))

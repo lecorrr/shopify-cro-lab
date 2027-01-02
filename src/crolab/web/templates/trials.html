@@ -185,7 +185,12 @@ Nobody who was counted has seen either version.
         <dd>If it stays so, the shop gets about <strong>{{ test.gain.orders | roughly }}</strong> more orders a month (likely {{ test.gain.likely | map("roughly") | join(" to ") }}), or €{{ test.gain.revenue | roughly }}.</dd>
         {% endif %}
       </div>
-      {% if test.is_judged %}
+      {% if plan.after.live and result.outcome != "won" %}
+      <div>
+        <dt>What followed</dt>
+        <dd>The shop has had the new version since {{ plan.after.live | day }}.{% if test.is_judged %} By the orders as they stand today the test was not won. Some of them may have been cancelled since.{% endif %}</dd>
+      </div>
+      {% elif test.is_judged %}
       <div>
         <dt>What follows</dt>
         <dd>{{ plan.then[result.outcome] | code }}{% if plan.after.live %} That was on {{ plan.after.live | day }}.{% endif %}</dd>
