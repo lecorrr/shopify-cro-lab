@@ -1,5 +1,8 @@
 """What the database itself refuses, whoever asks."""
 
+import os
+from collections.abc import Iterator
+
 import psycopg
 import pytest
 from psycopg import Connection, errors
@@ -157,6 +160,36 @@ def test_migrating_again_changes_nothing(database: Database, server: str) -> Non
     with psycopg.connect(database.owner) as owner:
         name = owner.info.dbname
     migrate(f"{server.rsplit('/', 1)[0]}/{name}")
+
+
+@pytest.fixture
+def old_database(database: Database, server: str) -> Iterator[str]:
+    """As version 0.2.0 has left it, with one visit that ended with an order."""
+    name = f"crolab_{os.getpid()}_old"
+    with psycopg.connect(server, autocommit=True) as admin:
+        admin.execute(f"CREATE DATABASE {name}")
+        address = f"{server.rsplit('/', 1)[0]}/{name}"
+        migrate(address, "0005")
+        bought = {"name": "'checkout_completed'", "step": "8", "checkout_token": "'checkout-1'"}
+        with psycopg.connect(address) as owner:
+            insert(owner, "hits", {"product_id": "8101", "name": "'product_viewed'", "step": "2"})
+            insert(owner, "hits", bought | {"hit_id": "'event-000002'", "amount": "59.90"})
+            insert(owner, "orders", {"checkout_token": "'checkout-1'"})
+            owner.execute("REFRESH MATERIALIZED VIEW visits")
+        yield address
+        admin.execute(f"DROP DATABASE {name} WITH (FORCE)")
+
+
+def test_what_the_version_before_has_saved_is_still_there(old_database: str) -> None:
+    visits = "SELECT visitor_id, began_at, first_product, goods, furthest_step, revenue FROM visits"
+    with psycopg.connect(old_database) as owner:
+        (before,) = owner.execute(visits).fetchall()
+    assert [str(each) for each in before[2:]] == ["8101", "59.90", "8", "59.90"]
+    migrate(old_database)
+    with psycopg.connect(old_database) as owner:
+        assert owner.execute(visits).fetchall() == [before]
+        assert owner.execute("SELECT versions FROM visits").fetchall() == [(None,)]
+        insert(owner, "hits", SEEN | {"hit_id": "'event-000003'"})
 
 
 def test_types_names_and_indexes_follow_the_rules(connection: Connection) -> None:
