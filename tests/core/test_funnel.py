@@ -39,7 +39,6 @@ def test_whoever_bought_has_passed_every_step() -> None:
 def test_the_rates_of_a_shop() -> None:
     assert SHOP.conversion.value == 0.05
     assert SHOP.cart_abandonment.value == 0.8
-    assert SHOP.checkout_abandonment.value == 1 - 5 / 16
     assert SHOP.share(Step.CART).value == 0.25
     assert SHOP.revenue_per_visit == Decimal("3.10")
 

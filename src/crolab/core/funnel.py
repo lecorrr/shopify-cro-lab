@@ -88,10 +88,6 @@ class Funnel:
         return Rate(self.reached(Step.ORDER), self.reached(Step.CART)).others
 
     @property
-    def checkout_abandonment(self) -> Rate:
-        return Rate(self.reached(Step.ORDER), self.reached(Step.CHECKOUT)).others
-
-    @property
     def revenue_per_visit(self) -> Decimal | None:
         return self.revenue / self.visits if self.visits else None
 
