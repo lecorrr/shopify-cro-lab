@@ -59,7 +59,9 @@ def read_picture(jpeg: Path) -> Picture:
         while raw[at + 1] not in {0xC0, 0xC1, 0xC2}:
             at += 2 + int.from_bytes(raw[at + 2 : at + 4])
         height, width = struct.unpack_from(">HH", raw, at + 5)
-    except (IndexError, struct.error):
+        # The mark of its end, which stands nowhere else from here on.
+        raw.index(b"\xff\xd9", at)
+    except (IndexError, ValueError, struct.error):
         raise FolderError(f"{jpeg}: this JPEG is cut off") from None
     return Picture(jpeg, width, height)
 

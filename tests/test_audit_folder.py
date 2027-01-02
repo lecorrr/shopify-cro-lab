@@ -98,8 +98,9 @@ def test_a_picture_that_was_not_written_to_its_end_is_named(folder: Path) -> Non
     picture = folder / PICTURES / "cart.jpg"
     whole = picture.read_bytes()
     frame = whole.index(b"\xff\xc0")
-    for written in (2, 3, 20, frame + 1, frame + 2, frame + 8):
+    for written in (2, 3, 20, frame + 1, frame + 2, frame + 8, frame + 9, len(whole) - 1):
         picture.write_bytes(whole[:written])
         assert wrong_in(folder) == (f"{picture}: this JPEG is cut off",)
-    picture.write_bytes(whole[: frame + 9])
+    # Some programs leave a note behind the end.
+    picture.write_bytes(whole + b"made by hand")
     assert read_audit(folder).pictures["cart"] == Picture(picture, 412, 839)
