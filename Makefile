@@ -6,7 +6,8 @@
 # of the virtual environment's.
 unexport PYTHONPATH
 
-export TEST_POSTGRES_PORT ?= 55438
+# From 32768 on, Linux gives the ports to outgoing connections, and one of those could be there first.
+export TEST_POSTGRES_PORT ?= 18438
 export TEST_DATABASE_URL ?= postgresql://postgres:test@127.0.0.1:$(TEST_POSTGRES_PORT)/postgres
 
 help:
