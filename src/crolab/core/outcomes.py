@@ -42,6 +42,8 @@ class Trouble(StrEnum):
     # Before its last day, although it did no harm.
     STOPPED = "stopped"
     NOBODY = "nobody"
+    # The desk may have missed some of its orders, and nobody shows them to it any more.
+    FORGOTTEN = "forgotten"
 
 
 @dataclass(frozen=True, slots=True)

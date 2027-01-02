@@ -409,6 +409,22 @@ def test_nothing_counts_from_the_day_on_which_a_test_was_stopped(
 
 
 @pytest.mark.integration
+def test_nobody_waits_for_orders_that_shopify_no_longer_shows(
+    settings: Desk, connection: Connection, two_weeks: PlannedTrial
+) -> None:
+    woke_up = NOON + timedelta(days=90)
+    note_orders_read(connection, OrdersRead(NOON, woke_up, woke_up))
+    with psycopg.connect(settings.database_url.get_secret_value(), autocommit=True) as reader:
+        report = load_trials(reader, settings, [two_weeks])
+    (tried,) = report.tried
+    assert (tried.result.outcome, tried.result.trouble) == (Outcome.VOID, Trouble.FORGOTTEN)
+    text = read(render_trials(report)).text
+    assert "1 test: invalid" in text
+    assert "The desk has every order only since 9 September 2026, 12:00 UTC, and this" in text
+    assert "Is it fair?" not in text
+
+
+@pytest.mark.integration
 def test_every_week_is_counted_as_of_one_moment(
     settings: Desk,
     connection: Connection,

@@ -58,6 +58,8 @@ Nobody knows it yet. It is read once, after {{ plan.ran.last_day | day }}, when 
 {{ harm(test) }}{% if plan.after.stopped %} So the test was stopped on {{ plan.after.stopped | day }}, by a rule that holds for every test.{% endif %}
 {% elif result.trouble == "uneven" %}
 {{ uneven(test) }}
+{% elif result.trouble == "forgotten" %}
+Nobody can know it any more. The desk has every order only since {{ report.read.since | moment }}, and this test began before.
 {% elif result.trouble == "stopped" %}
 It was stopped on {{ plan.after.stopped | day }} although it did no harm, as far as anybody can tell today. Nobody can know what it would have said.
 {% elif result.trouble == "nobody" %}
@@ -192,7 +194,7 @@ Nobody who was counted has seen either version.
       {% if plan.after.note %}
       <div><dt>What we did then</dt><dd>{{ plan.after.note | code }}</dd></div>
       {% endif %}
-      {% if look.visitors and result.trouble != "uneven" %}
+      {% if look.visitors and result.trouble not in ["uneven", "forgotten"] %}
       <div>
         <dt>Is it fair?</dt>
         <dd>{{ look.old.visitors | number }} visitors saw the old version and {{ look.new.visitors | number }} the new one{% if look.is_uneven %}. Chance makes such a difference less than once in a thousand times, so if it is still there on Monday, the test is worth nothing{% else %}, which is as even as chance makes it{% endif %}. {{ look.saw_both | number }} more saw both, and count for neither.</dd>

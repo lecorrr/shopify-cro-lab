@@ -16,7 +16,7 @@ from crolab.contracts import Version
 from crolab.core.counts import Sales, sales_of
 from crolab.core.gains import Gain, gain_from
 from crolab.core.means import Change, change_of
-from crolab.core.outcomes import Group, Look, Outcome, Result, judge, look_at
+from crolab.core.outcomes import Group, Look, Outcome, Result, Trouble, judge, look_at
 from crolab.core.periods import Period
 from crolab.db.orders import OrdersRead, count_orders, find_orders_read
 from crolab.db.snapshot import at_one_moment
@@ -110,10 +110,15 @@ def _load(connection: Connection, trial: PlannedTrial, read: OrdersRead | None) 
         counts = count_versions(connection, trial.name, period.start, period.end)
         return look_at(counts, plan.device)
 
+    sales = sales_of(count_orders(connection, plan.ran))
+    if read and read.since > plan.ran.start:
+        # No later day will mend that, so this test does not run for ever.
+        unknown = Result(Outcome.VOID, Trouble.FORGOTTEN, plan.decides, (), look(plan.ran))
+        return Tried(trial, unknown, sales)
     until_each_monday = [Period(plan.begins, weeks) for weeks in range(1, plan.ran.weeks + 1)]
     mondays = [look(period) for period in until_each_monday if read and read.covers(period)]
     so_far = mondays[-1] if len(mondays) == plan.ran.weeks else look(plan.ran)
-    return Tried(trial, judge(plan, mondays, so_far), sales_of(count_orders(connection, plan.ran)))
+    return Tried(trial, judge(plan, mondays, so_far), sales)
 
 
 def render_trials(
