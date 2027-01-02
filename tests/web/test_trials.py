@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Sequence
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -17,16 +19,16 @@ from psycopg import Connection
 from crolab.config import Desk
 from crolab.contracts import Device, HitName, Version
 from crolab.core.counts import Sales, VersionCount
-from crolab.core.outcomes import Look, Outcome, judge
+from crolab.core.outcomes import Look, Outcome, Trouble, judge
 from crolab.db.hits import rebuild_visits, save_hits
-from crolab.db.orders import OrdersRead, note_orders_read
+from crolab.db.orders import OrdersRead, note_orders_read, save_orders
 from crolab.db.trials import count_versions
 from crolab.folders import Picture
 from crolab.trials_folder import PlannedTrial
 from crolab.web.app import create_app
 from crolab.web.render import standalone_style
 from crolab.web.trials import TrialsReport, Tried, load_trials, render_trials
-from tests.builders import NOON, hit
+from tests.builders import NOON, hit, order
 from tests.conftest import Database
 from tests.core.builders import MONDAY, group, look, plan
 from tests.web.reading import Page, read
@@ -41,6 +43,7 @@ BETTER = look(group(210), group(270))
 WORSE = look(group(210), group(150))
 FEWER_CARTS = look(group(210, carts=900), group(215, carts=700))
 UNEVEN = look(group(210, of=7200), group(270, of=6700))
+FEW_AND_UNEVEN = look(group(6, of=200, carts=24), group(3, of=100, carts=12))
 
 
 @pytest.fixture(scope="module")
@@ -104,6 +107,32 @@ def test_a_test_that_was_won_says_by_how_much_and_what_that_brings(reports: Repo
     assert "What follows Keep it. That was on 5 October 2026." in page.text
 
 
+def test_old_and_new_are_told_apart(reports: Reports) -> None:
+    unlike = look(group(210, of=6900), group(270, of=7050, each=70))
+    won = reports.one([unlike] * 4, decides="revenue", title="A <b>low</b> button")
+    html, page = reports.page(won), reports.read(won)
+    assert "took in €2.68 from each visitor with the new version, and €1.83 from" in page.text
+    assert page.rows_of("Visitors") == [["Visitors", "6,900", "7,050", "", ""]]
+    assert page.rows_of("Ordered")[0][1:3] == ["3.04%", "3.83%"]
+    assert page.rows_of("Revenue per buyer")[0][1:3] == ["€60.00", "€70.00"]
+    assert page.rows_of("Revenue per visitor")[0][1:3] == ["€1.83", "€2.68"]
+    assert "6,900 visitors saw the old version and 7,050 the new one, which is as" in page.text
+    captions = re.findall(r'low-button/(\w+)\.jpg"[^>]*>\s*<figcaption>([^<]+)<', html)
+    assert captions == [("control", "The shop as it was"), ("treatment", "The new version")]
+    assert html.count("A &lt;b&gt;low&lt;/b&gt; button") == 2
+    assert "<b>low</b>" not in html
+
+
+def test_the_row_that_decides_is_marked_and_every_change_has_a_dot(reports: Reports) -> None:
+    week = {"stopped": MONDAY + timedelta(weeks=1)}
+    for decides, harmed in (("revenue", "Had something in the cart"), ("cart", "Ordered")):
+        first_week = FEWER_CARTS if decides == "revenue" else look(group(210), group(110))
+        html = reports.page(reports.one([first_week], decides=decides, after=week))
+        assert re.findall(r'class="decides">\s*<th scope="row">([^<]+)', html) == [harmed]
+        # One among all tests, and one in each of the four rows.
+        assert html.count('<circle class="dot') == 5
+
+
 def test_what_was_won_by_carts_says_nothing_of_orders(reports: Reports) -> None:
     more_carts = look(group(210), group(215, carts=1000))
     text = reports.read(reports.one([more_carts] * 4, decides="cart")).text
@@ -111,16 +140,43 @@ def test_what_was_won_by_carts_says_nothing_of_orders(reports: Reports) -> None:
     assert "more orders a month (likely" not in text
 
 
+def test_what_was_lost_promises_nothing(reports: Reports) -> None:
+    text = reports.read(reports.one([SAME, SAME, SAME, WORSE])).text
+    assert "That is −29%" in text
+    assert "more orders a month (likely" not in text
+    assert "What follows Drop it." in text
+
+
 def test_a_test_that_did_harm_says_when_and_what_nobody_will_know(reports: Reports) -> None:
     stopped = {"stopped": MONDAY + timedelta(weeks=2)}
-    text = reports.read(reports.one([SAME, FEWER_CARTS], decides="revenue", after=stopped)).text
+    page = reports.read(reports.one([SAME, FEWER_CARTS], decides="revenue", after=stopped))
+    text = page.text
     assert (
         "After 2 weeks the new version had done harm. Of the visitors with the new version 10.00%"
         " had something in the cart, and of the others 12.86%. Chance makes so large a gap less"
         " than once in a thousand times. So the test was stopped on 21 September 2026" in text
     )
-    assert "It was to be decided by revenue. By then that had changed by +2.4%, likely" in text
+    assert "decided by revenue. By its last day that had changed by +2.4%, likely" in text
     assert "What follows Drop it." in text
+    assert "Last day 20 September 2026" in text
+    assert "On each of these Mondays somebody looked for harm, and for nothing else." in text
+    assert page.rows[-1] == ["2 weeks", "", "−22% −29% to −15%"]
+
+
+def test_harm_to_what_was_to_decide_leaves_nothing_open(reports: Reports) -> None:
+    fewer_orders = look(group(210), group(110))
+    text = reports.read(reports.one([fewer_orders, SAME, SAME, SAME])).text
+    assert "After 1 week the new version had done harm." in text
+    assert "It was to be decided by" not in text
+
+
+def test_harm_is_told_as_it_was_when_it_was_first_seen(reports: Reports) -> None:
+    fewer_still = look(group(210, carts=900), group(210, carts=600))
+    text = reports.read(reports.one([SAME, FEWER_CARTS, fewer_still, SAME])).text
+    assert (
+        "After 2 weeks the new version had done harm. Of the visitors with the new version 10.0"
+        in text
+    )
 
 
 def test_what_was_done_about_an_odd_result_is_told_whatever_it_is(reports: Reports) -> None:
@@ -150,6 +206,7 @@ def test_after_the_end_it_shows_how_each_week_looked(reports: Reports) -> None:
     assert [row[0] for row in page.rows[-4:]] == ["1 week", "2 weeks", "3 weeks", "4 weeks"]
     assert page.rows[-4][2] == "−29% −42% to −12%"
     assert page.rows[-1][2] == "+29% +7.7% to +54%"
+    assert "Nobody acted on this before the end." in page.text
 
 
 def test_no_axis_shows_a_fall_by_more_than_everything(reports: Reports) -> None:
@@ -170,6 +227,12 @@ def test_as_long_as_it_runs_nobody_learns_who_is_ahead(reports: Reports, so_far:
         assert told not in page.text
 
 
+def test_a_stopped_test_waits_for_its_orders_too(reports: Reports) -> None:
+    stopped = {"stopped": MONDAY + timedelta(weeks=2)}
+    text = reports.read(reports.one([SAME], after=stopped)).text
+    assert "Nobody knows it yet. It is read once, after 20 September 2026" in text
+
+
 def test_before_its_first_monday_nobody_has_looked_for_harm(reports: Reports) -> None:
     text = reports.read(reports.one([], SAME)).text
     assert "checks every Monday whether it does harm. " in text
@@ -180,8 +243,31 @@ def test_a_test_that_does_harm_or_is_not_fair_should_be_stopped(reports: Reports
     harm = reports.read(reports.one([SAME, FEWER_CARTS])).text
     assert "It should be stopped. After 2 weeks the new version had done harm." in harm
     uneven = reports.read(reports.one([UNEVEN])).text
-    assert "It should be stopped. 7,200 visitors saw the old version and 6,700 the new" in uneven
+    assert "It should be stopped. After 1 week 7,200 visitors had seen the old version" in uneven
+    assert "and 6,700 the new one. Chance makes such a difference less than once" in uneven
     assert "which is as even as chance makes it" not in uneven
+
+
+def test_halves_that_are_uneven_between_two_mondays_may_still_get_even(reports: Reports) -> None:
+    text = reports.read(reports.one([SAME], UNEVEN)).text
+    assert "Nobody knows it yet." in text
+    assert "7,200 visitors saw the old version and 6,700 the new one. Chance makes such a" in text
+    assert "if it is still there on Monday, the test is worth nothing." in text
+    assert "which is as even as chance makes it" not in text
+
+
+def test_halves_that_were_uneven_once_are_told_as_they_were_then(reports: Reports) -> None:
+    text = reports.read(reports.one([FEW_AND_UNEVEN, SAME, SAME, SAME])).text
+    assert "After 1 week 200 visitors had seen the old version and 100 the new one." in text
+    assert "7,000" not in text
+
+
+def test_a_test_that_nobody_sees_is_noticed_on_its_first_monday(reports: Reports) -> None:
+    text = reports.read(reports.one([NOBODY])).text
+    assert "1 test: running" in text
+    assert "Something is wrong. 1 week is over, and nobody who was counted has seen" in text
+    assert "the name of this test has to be low-button ." in text
+    assert "so far it does not" not in text
 
 
 @pytest.mark.parametrize(
@@ -211,6 +297,8 @@ def test_where_nobody_bought_before_there_is_no_change_to_show(reports: Reports)
     page = reports.read(reports.one([first_buyers] * 4))
     assert page.rows_of("1")[0][4:] == ["", "Undecided"]
     assert "0.43% ordered, and of the others 0.00%." in page.text
+    assert page.rows_of("Ordered") == [["Ordered", "0.00%", "0.43%", "", ""]]
+    assert "What follows Drop it too." in page.text
     assert "None" not in page.text
 
 
@@ -243,8 +331,8 @@ def settings(database: Database) -> Desk:
     )
 
 
-def saw(version: Version, visitor: int, day: int) -> Any:
-    changes = {"trial": "low-button", "version": version}
+def saw(version: Version, visitor: int, day: int, device: Device = Device.PHONE) -> Any:
+    changes = {"trial": "low-button", "version": version, "device": device}
     who = f"visitor-{visitor:04}"
     return hit(HitName.TRIAL_SEEN, minutes=day * 24 * 60, visitor=who, **changes)
 
@@ -289,6 +377,35 @@ def test_a_monday_is_known_when_every_order_before_it_was_read(
     assert result.so_far.visitors == 3
     is_over = len(visitors) == 2
     assert result.outcome is (Outcome.UNDECIDED if is_over else Outcome.RUNNING)
+
+
+@pytest.mark.integration
+def test_a_test_on_phones_counts_only_phones(
+    settings: Desk, connection: Connection, pictures: dict[Version, Picture]
+) -> None:
+    save_hits(connection, [saw(Version.CONTROL, 1, 0), saw(Version.CONTROL, 2, 0, Device.COMPUTER)])
+    rebuild_visits(connection)
+    for device, visitors in ((Device.PHONE, 1), (None, 2)):
+        trial = PlannedTrial("low-button", plan(device=device), pictures)
+        assert load(settings, trial).result.so_far.visitors == visitors
+
+
+@pytest.mark.integration
+def test_nothing_counts_from_the_day_on_which_a_test_was_stopped(
+    settings: Desk, connection: Connection, two_weeks: PlannedTrial
+) -> None:
+    next_monday = MONDAY + timedelta(weeks=1)
+    stopped = replace(two_weeks, plan=plan(after={"stopped": next_monday}))
+    in_each_week = [order(order_id=n, created_at=NOON + timedelta(weeks=n)) for n in range(2)]
+    save_orders(connection, in_each_week)
+    tried = load(settings, stopped)
+    assert (tried.result.outcome, tried.result.so_far.visitors) == (Outcome.RUNNING, 2)
+    weeks_later = NOON + timedelta(weeks=5)
+    note_orders_read(connection, OrdersRead(READ.since, weeks_later, weeks_later))
+    tried = load(settings, stopped)
+    assert [look.visitors for look in tried.result.mondays] == [2]
+    assert tried.result.trouble is Trouble.STOPPED
+    assert tried.sales.orders == 1
 
 
 @pytest.mark.integration

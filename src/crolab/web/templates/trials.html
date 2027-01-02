@@ -34,8 +34,10 @@ Of the visitors with the new version {{ new | percent(2) }} {{ did[measure] }}, 
 After {{ weeks }} week{{ "s" if weeks > 1 }} the new version had done harm. {{ compare(test.result.mondays[weeks - 1], test.result.measure) }} Chance makes so large a gap less than once in a thousand times.
 {% endmacro %}
 
-{% macro uneven(look) %}
-{{ look.old.visitors | number }} visitors saw the old version and {{ look.new.visitors | number }} the new one. Chance makes such a difference less than once in a thousand times. So something else has sorted them, and nothing that they did can be believed.
+{% macro uneven(test) %}
+{% set weeks = test.weeks_to_uneven_halves %}
+{% set look = test.result.mondays[weeks - 1] %}
+After {{ weeks }} week{{ "s" if weeks > 1 }} {{ look.old.visitors | number }} visitors had seen the old version and {{ look.new.visitors | number }} the new one. Chance makes such a difference less than once in a thousand times. So something else has sorted them, and nothing that they did can be believed.
 {% endmacro %}
 
 {% macro came_out(test) %}
@@ -46,14 +48,16 @@ Nobody has seen the new version yet.
 {% if result.trouble == "harm" %}
 <strong>It should be stopped.</strong> {{ harm(test) }}
 {% elif result.trouble == "uneven" %}
-<strong>It should be stopped.</strong> {{ uneven(look) }}
+<strong>It should be stopped.</strong> {{ uneven(test) }}
+{% elif result.trouble == "nobody" %}
+<strong>Something is wrong.</strong> {{ result.mondays | length }} week{{ "s are" if result.mondays | length > 1 else " is" }} over, and nobody who was counted has seen either version. In the settings of both themes the name of this test has to be <code>{{ test.trial.name }}</code>.
 {% else %}
 Nobody knows it yet. It is read once, after {{ plan.ran.last_day | day }}, when every order until then is known.{% if report.read %} So far the desk knows those that last changed between {{ report.read.since | moment }} and {{ report.read.known_until | moment }}.{% endif %} Until then somebody checks every Monday whether it does harm{{ ", and so far it does not" if result.mondays }}.
 {% endif %}
 {% elif result.trouble == "harm" %}
 {{ harm(test) }}{% if plan.after.stopped %} So the test was stopped on {{ plan.after.stopped | day }}, by a rule that holds for every test.{% endif %}
 {% elif result.trouble == "uneven" %}
-{{ uneven(look) }}
+{{ uneven(test) }}
 {% elif result.trouble == "stopped" %}
 It was stopped on {{ plan.after.stopped | day }} although it did no harm, as far as anybody can tell today. Nobody can know what it would have said.
 {% elif result.trouble == "nobody" %}
@@ -140,9 +144,8 @@ Nobody who was counted has seen either version.
       <div>
         <dt>What came out</dt>
         <dd>{{ came_out(test) }}</dd>
-        {% set rows = rows_of(test) %}
-        {% if rows %}
-        {% set scale = scale_of(rows | map(attribute="change")) %}
+        {% if test.rows %}
+        {% set scale = scale_of(test.rows | map(attribute="change")) %}
         <dd>
           <table class="results both">
             <thead>
@@ -156,7 +159,7 @@ Nobody who was counted has seen either version.
             </thead>
             <tbody>
               <tr><th scope="row">Visitors</th><td class="n">{{ look.old.visitors | number }}</td><td class="n">{{ look.new.visitors | number }}</td><td class="figure"></td><td></td></tr>
-              {% for row in rows %}
+              {% for row in test.rows %}
               <tr{% if row.decides %} class="decides"{% endif %}>
                 <th scope="row">{{ row.what }}</th>
                 <td class="n">{{ row.old }}</td>
@@ -174,14 +177,13 @@ Nobody who was counted has seen either version.
         {% endif %}
         {% if result.trouble == "harm" and plan.decides != result.measure and test.change %}
         {% set hoped = look.change(plan.decides) %}
-        <dd>It was to be decided by {{ measures[plan.decides] | lower }}.{% if hoped %} By then that had changed by {{ hoped.value | change }}, likely between {{ hoped.low | change }} and {{ hoped.high | change }}.{% endif %} Nobody will know it for sure.</dd>
+        <dd>It was to be decided by {{ measures[plan.decides] | lower }}.{% if hoped %} By its last day that had changed by {{ hoped.value | change }}, likely between {{ hoped.low | change }} and {{ hoped.high | change }}.{% endif %} Nobody will know it for sure.</dd>
         {% endif %}
-        {% set gain = gain_of(test) %}
-        {% if gain %}
-        <dd>If it stays so, the shop gets about <strong>{{ gain.orders | roughly }}</strong> more orders a month (likely {{ gain.likely | map("roughly") | join(" to ") }}), or €{{ gain.revenue | roughly }}.</dd>
+        {% if test.gain %}
+        <dd>If it stays so, the shop gets about <strong>{{ test.gain.orders | roughly }}</strong> more orders a month (likely {{ test.gain.likely | map("roughly") | join(" to ") }}), or €{{ test.gain.revenue | roughly }}.</dd>
         {% endif %}
       </div>
-      {% if test.change %}
+      {% if test.is_judged %}
       <div>
         <dt>What follows</dt>
         <dd>{{ plan.then[result.outcome] | code }}{% if plan.after.live %} That was on {{ plan.after.live | day }}.{% endif %}</dd>
@@ -193,16 +195,15 @@ Nobody who was counted has seen either version.
       {% if look.visitors and result.trouble != "uneven" %}
       <div>
         <dt>Is it fair?</dt>
-        <dd>{{ look.old.visitors | number }} visitors saw the old version and {{ look.new.visitors | number }} the new one, which is as even as chance makes it. {{ look.saw_both | number }} more saw both, and count for neither.</dd>
+        <dd>{{ look.old.visitors | number }} visitors saw the old version and {{ look.new.visitors | number }} the new one{% if look.is_uneven %}. Chance makes such a difference less than once in a thousand times, so if it is still there on Monday, the test is worth nothing{% else %}, which is as even as chance makes it{% endif %}. {{ look.saw_both | number }} more saw both, and count for neither.</dd>
       </div>
       {% endif %}
-      {% set mondays = mondays_of(test) %}
-      {% if mondays | length > 1 %}
+      {% if test.mondays | length > 1 %}
       <div>
         <dt>Week by week</dt>
         <dd>{% if result.trouble == "harm" %}On each of these Mondays somebody looked for harm, and for nothing else.{% else %}Nobody acted on this before the end. It shows how a result gets clearer, and how far off it can be at first.{% endif %}</dd>
         <dd>
-          {% set scale = scale_of(mondays) %}
+          {% set scale = scale_of(test.mondays) %}
           <table class="results by-weeks">
             <thead>
               <tr>
@@ -212,7 +213,7 @@ Nobody who was counted has seen either version.
               </tr>
             </thead>
             <tbody>
-              {% for change in mondays %}
+              {% for change in test.mondays %}
               <tr>
                 <th scope="row">{{ loop.index }} week{{ "s" if loop.index > 1 }}</th>
                 {{ figure(scale, change, "all" if loop.last else "usual") }}

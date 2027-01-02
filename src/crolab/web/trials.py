@@ -5,7 +5,7 @@ As long as a test runs the page has no result in it, not even one that nobody sh
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -27,8 +27,18 @@ from crolab.web import words
 from crolab.web.figures import scale_around_nothing
 from crolab.web.render import Link, embedded, environment
 
-_ENDED = {Outcome.WON, Outcome.LOST, Outcome.UNDECIDED}
+_JUDGED = {Outcome.WON, Outcome.LOST, Outcome.UNDECIDED}
 _STEP = 0.1
+
+
+class Row(NamedTuple):
+    """What those did who saw the one version, and what those did who saw the other."""
+
+    what: str
+    old: str
+    new: str
+    change: Change | None
+    decides: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,16 +53,39 @@ class Tried:
         return self.trial.plan
 
     @property
+    def is_judged(self) -> bool:
+        """As long as it is not, the page says nothing of what the visitors did."""
+        return self.result.outcome in _JUDGED
+
+    @property
     def change(self) -> Change | None:
-        """The one that says whether it was won. None as long as nobody may know it."""
-        if self.result.outcome not in _ENDED:
+        """The one that says whether it was won."""
+        return self.result.so_far.change(self.result.measure) if self.is_judged else None
+
+    @property
+    def mondays(self) -> list[Change | None]:
+        """How that change looked after each week. The page has kept it until the end."""
+        measure = self.result.measure
+        return [look.change(measure) for look in self.result.mondays] if self.is_judged else []
+
+    @property
+    def rows(self) -> list[Row]:
+        return _rows(self.result) if self.is_judged else []
+
+    @property
+    def gain(self) -> Gain | None:
+        """What it brings in a month, if it was won by the orders."""
+        if (self.result.outcome, self.result.measure) != (Outcome.WON, Measure.ORDER):
             return None
-        return self.result.so_far.change(self.result.measure)
+        return gain_from(self.result.so_far, self.sales, self.plan.ran.weeks)
 
     @property
     def weeks_to_harm(self) -> int | None:
-        found = [weeks for weeks, look in enumerate(self.result.mondays, 1) if look.harm]
-        return found[0] if found else None
+        return _first(look.harm for look in self.result.mondays)
+
+    @property
+    def weeks_to_uneven_halves(self) -> int | None:
+        return _first(look.is_uneven for look in self.result.mondays)
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,16 +94,6 @@ class TrialsReport:
     tried: Sequence[Tried]
     read: OrdersRead | None
     note: str | None = None
-
-
-class Row(NamedTuple):
-    """What those did who saw the one version, and what those did who saw the other."""
-
-    what: str
-    old: str
-    new: str
-    change: Change | None
-    decides: bool
 
 
 def load_trials(connection: Connection, desk: Desk, trials: Sequence[PlannedTrial]) -> TrialsReport:
@@ -105,9 +128,6 @@ def render_trials(
         ended=words.how_they_ended(tried.result.outcome for tried in report.tried),
         overview=scale_around_nothing(filter(None, changes), _STEP),
         address_of=_embedded if style else _address,
-        rows_of=_rows,
-        mondays_of=_mondays,
-        gain_of=_gain,
         scale_of=lambda changes: scale_around_nothing(filter(None, changes), _STEP),
         outcomes=words.OUTCOMES,
         measures=words.MEASURES,
@@ -124,14 +144,16 @@ def _embedded(tried: Tried, version: Version) -> str:
     return embedded(tried.trial.pictures[version])
 
 
-def _rows(tried: Tried) -> list[Row]:
-    if tried.change is None:
-        return []
-    look, old, new = tried.result.so_far, tried.result.so_far.old, tried.result.so_far.new
+def _first(signs: Iterable[object]) -> int | None:
+    """On which Monday there was one, counted from 1."""
+    return next((number for number, sign in enumerate(signs, 1) if sign), None)
+
+
+def _rows(result: Result) -> list[Row]:
+    look, old, new = result.so_far, result.so_far.old, result.so_far.new
 
     def row(what: str, measure: Measure, write: Callable[[Group], str]) -> Row:
-        decides = measure is tried.result.measure
-        return Row(what, write(old), write(new), look.change(measure), decides)
+        return Row(what, write(old), write(new), look.change(measure), measure is result.measure)
 
     return [
         row(
@@ -151,16 +173,3 @@ def _rows(tried: Tried) -> list[Row]:
             lambda group: words.euros(group.per_visitor(Measure.REVENUE).value, 2),
         ),
     ]
-
-
-def _mondays(tried: Tried) -> list[Change | None]:
-    """How the one change that counts looked after each week. The page kept it until the end."""
-    if tried.change is None:
-        return []
-    return [look.change(tried.result.measure) for look in tried.result.mondays]
-
-
-def _gain(tried: Tried) -> Gain | None:
-    if tried.result.outcome is not Outcome.WON or tried.result.measure is not Measure.ORDER:
-        return None
-    return gain_from(tried.result.so_far, tried.sales, tried.plan.ran.weeks)
